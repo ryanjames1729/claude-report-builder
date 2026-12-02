@@ -1,0 +1,153 @@
+# PLAN: Report Builder
+
+Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tick a milestone only after its verification has run.
+
+## Stack
+
+| Part | Choice | Why |
+|---|---|---|
+| App | Vite + React + TypeScript, built to static files | No server needed; runs from any static host |
+| CSV | Papaparse | Handles the multi-line quoted ticket messages in the HappyFox export |
+| XLSX | read-excel-file (fallback: ExcelJS) | Read-only and small. The npm `xlsx` package is stale (0.18.5, open advisories) and its maintained build is not on npm |
+| Storage | IndexedDB through `idb` | Datasets are too large for localStorage |
+| Templates | JSON files in `templates/`, checked against a zod schema | Templates stay data, not code, so a builder or uploaded templates can come later |
+| Charts | Observable Plot (SVG) | SVG prints sharply and copies straight into the HTML export |
+| Tests | Vitest for the engine, Playwright for the app | Both already available in this environment |
+
+## Ground rules
+
+- **The repo is public.** Real exports never go in it. Real-data tests read from a folder outside the repo, named by the `REPORT_BUILDER_REAL_DATA` environment variable, and skip when it is not set. Everything committed under `samples/` is made-up data.
+- Templates use a fixed vocabulary (below). A template never contains code.
+- Anything not in `SCOPE.md` goes to `LATER.md`.
+
+## Template vocabulary (the contract M1 and M3 implement)
+
+- **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key.
+- **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds).
+- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `bucket` (number into ranges), `valueMap` (rename or group values), `emailDomainClass`.
+- **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
+- **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), and point-in-time (rows "open" at a given moment from a start and end date field).
+- **periods**: month, quarter, fiscal year to date, custom range. Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
+- **blocks**: KPI tiles, chart (bar, grouped bar, line, horizontal bar with comparison marker), table (with conditional highlight), heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
+
+---
+
+## M1: Project skeleton, file loading, template loader
+
+- [ ] Done
+
+**Builds:** the Vite project; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
+
+**Files:** `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/data/parse.ts`, `src/templates/schema.ts`, `src/templates/registry.ts`, `src/ui/UploadScreen.tsx`, `src/ui/TemplatePicker.tsx`, `templates/generic-spreadsheet.json` (stub), `tests/parse.test.ts`, `tests/schema.test.ts`
+
+**Verified by:** unit tests pass. With real data: the HappyFox CSV parses to 2,947 rows and the workbook's Tickets tab to 3,262. Playwright loads the app, uploads a made-up CSV and sees the preview.
+
+**Routing:** sonnet, medium effort, main thread.
+
+## M2: Column mapping and the saved dataset
+
+- [ ] Done
+
+**Builds:** the mapping screen (auto-matches columns by alias, user confirms or corrects); type conversion (dates such as `19 Nov 2026 15:48`, numbers, blanks); saving the dataset in IndexedDB with only mapped columns kept; merge of a later file by the key field with a summary of added, updated and unchanged; backup to a file and restore.
+
+**Files:** `src/data/mapping.ts`, `src/data/coerce.ts`, `src/data/merge.ts`, `src/data/store.ts`, `src/data/backup.ts`, `src/ui/MappingScreen.tsx`, `src/ui/DatasetScreen.tsx`, `tests/coerce.test.ts`, `tests/merge.test.ts`, `samples/tickets-sample.csv`, `scripts/make-samples.ts`
+
+**Verified by:** unit tests for conversion and merge. Acceptance check 2 with real data: CSV alone gives 2,947; adding the Tickets tab gives 3,262 with no duplicates. Acceptance check 3: Playwright goes offline after page load, uploads and saves, and it works. Original Message is absent from the saved dataset and the backup file.
+
+**Routing:** sonnet, medium effort, main thread.
+
+## M3: Metric engine and the IT Tickets Monthly numbers
+
+- [ ] Done
+
+**Builds:** the engine with no screen: derived fields, filters, metrics, periods and comparisons from the vocabulary above, covering counts, sums and ratios from the start. The full `it-tickets-monthly.json` template (fields, settings with the workbook's topic rules and targets, derived fields, every metric the November PDF uses).
+
+**Files:** `src/engine/derive.ts`, `src/engine/filter.ts`, `src/engine/aggregate.ts`, `src/engine/periods.ts`, `src/engine/evaluate.ts`, `templates/it-tickets-monthly.json`, `tests/engine/*.test.ts`, `tests/real/it-monthly.real.test.ts`
+
+**Verified by:** unit tests on small hand-checked tables for every metric type, including a sum, a ratio and a rate so budget and attendance are not blocked later. Acceptance check 1 at engine level with real data: 282, 292, 44, 74.5% (102 of 137), 52.4%, 22.7. Topic counts for November match the PDF's topic table.
+
+**Routing:** opus, high effort, main thread. This is the design the other templates depend on.
+
+## M4: Report view
+
+- [ ] Done
+
+**Builds:** the report screen: template, dataset and period pickers; KPI tiles with change against the prior period; charts; tables with highlight rules; fact sentences. IT Tickets Monthly laid out to match the November PDF's three pages, without the hand-written sections.
+
+**Files:** `src/report/ReportView.tsx`, `src/report/blocks/KpiTiles.tsx`, `src/report/blocks/Chart.tsx`, `src/report/blocks/DataTable.tsx`, `src/report/blocks/Facts.tsx`, `src/report/format.ts`, `src/engine/facts.ts`, `src/report/report.css`, `tests/facts.test.ts`, `tests/e2e/report.spec.ts`
+
+**Verified by:** Playwright builds November 2026 from real data and reads the six tile values from the page. A screenshot is compared by eye with the PDF: 13-month opened and resolved bars, targets line chart, backlog line, topic bars with October markers, topic table, day-by-day chart, age-by-owner table. Charts follow the dataviz skill's rules.
+
+**Routing:** sonnet, medium effort, main thread.
+
+## M5: Narrative, settings and saved edits
+
+- [ ] Done
+
+**Builds:** narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period.
+
+**Files:** `src/report/blocks/Narrative.tsx`, `src/report/drafter.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
+
+**Verified by:** acceptance check 8 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
+
+**Routing:** sonnet, medium effort, main thread.
+
+## M6: Export
+
+- [ ] Done
+
+**Builds:** print styles (page size, margins, no chart or table row split across pages, app controls hidden) and a "Download HTML" button that writes one file with styles and charts inlined and no scripts or network references.
+
+**Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`
+
+**Verified by:** acceptance check 9: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
+
+**Routing:** sonnet, medium effort, main thread.
+
+## M7: IT Tickets Quarterly and Generic Spreadsheet
+
+- [ ] Done
+
+**Builds:** `it-tickets-quarterly.json` (quarter periods, part-quarter handling, scorecard by quarter, EO against CDS staff table, topic-by-quarter heat table) and the full `generic-spreadsheet.json`. Adds the heat table block.
+
+**Files:** `templates/it-tickets-quarterly.json`, `templates/generic-spreadsheet.json`, `src/report/blocks/HeatTable.tsx`, `samples/generic-sample.csv`, `tests/real/it-quarterly.real.test.ts`, `tests/e2e/generic.spec.ts`
+
+**Verified by:** with real data, the quarterly scorecard rows for Q1 to Q4 2026 match the PDF (for example Q4: 72.3% first reply, 50.2% resolved within 24 hours, 23.9 median hours, 71.4% closed by EO). Acceptance check 4 with the made-up generic file. Acceptance check 7: copy the generic template, change title and one chart, and it appears in the picker.
+
+**Routing:** sonnet, medium effort, main thread. If the quarterly template needs an engine change larger than one new period type, stop and switch to opus.
+
+## M8: Department Budget and Division Attendance
+
+- [ ] Done
+
+**Builds:** both templates and a made-up sample file for each, on the assumed file shapes in `SCOPE.md`. If real sample exports have arrived by then, build against those shapes and keep the made-up files for the repo.
+
+**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `samples/budget-sample.csv`, `samples/attendance-sample.csv`, `scripts/make-samples.ts`, `tests/budget.test.ts`, `tests/attendance.test.ts`
+
+**Verified by:** acceptance checks 5 and 6. Budget totals and variances match sums worked out independently in the test. Attendance rates per division match hand-counted values on a small file, and no student identifier appears in the report or the HTML export with the names setting off.
+
+**Routing:** two sonnet subagents in parallel, medium effort, one per template. They are independent and each returns a summary. Main thread reviews and runs the checks.
+
+## M9: Hosting and user guide
+
+- [ ] Done
+
+**Builds:** a GitHub Actions workflow that builds and publishes to GitHub Pages, and a README covering how to use the app, how to back up data, and how to add a template.
+
+**Files:** `.github/workflows/deploy.yml`, `README.md`, `vite.config.ts` (base path)
+
+**Verified by:** the published URL loads, and acceptance check 3 is repeated against it.
+
+**Routing:** haiku for the README and workflow boilerplate, low effort, main thread.
+
+**Decision needed before this milestone:** GitHub Pages is the default. The site would be public, like the repo. That is safe because the app holds no data, but anyone could use it. Say so if it should sit somewhere private.
+
+---
+
+## After M9: Phase 4 review
+
+One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff only. It reports bugs, missed acceptance checks and scope creep.
+
+## Order and dependencies
+
+M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6.
