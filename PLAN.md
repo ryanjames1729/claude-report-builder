@@ -16,7 +16,7 @@ Builds what `SCOPE.md` describes. Ten milestones (M0 to M9), each testable on it
 
 ## Ground rules
 
-- **The repo is public.** Real exports never go in it. Real-data tests read from a folder outside the repo, named by the `REPORT_BUILDER_REAL_DATA` environment variable, and skip when it is not set. Everything committed under `samples/` is made-up data.
+- **The repo is public.** Real exports never go in it. Real-data tests read from a folder outside the repo, named by the `REPORT_BUILDER_REAL_DATA` environment variable, and skip when it is not set. In a working session the folder's location is noted in `.local/REAL_DATA.md`, which is ignored by git. Everything committed under `samples/` is made-up data.
 - Templates use a fixed vocabulary (below). A template never contains code.
 - **The app makes no outside requests.** Fonts and libraries are bundled, there is no analytics, and a Content-Security-Policy tag tells the browser to block any connection the app tries to make. The promise "nothing is uploaded" is then enforced by the browser, not only by how the code is written.
 - Anything not in `SCOPE.md` goes to `LATER.md`.

@@ -1,0 +1,3 @@
+# Never commit real exports or notes about them
+.local/
+local-data/
