@@ -49,7 +49,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 ## M0: Design directions (pick the look before building)
 
-- [ ] Done
+- [x] Done
 
 **Builds:** three clearly different design directions, each a clickable mock-up of the same four screens: start (pick a template), load data and map columns, the report with its editing controls, and the printed report page. Each direction makes its own choices on layout (for example a step-by-step flow against a single workspace with a side panel), type, colour, density and chart styling, in light and dark. All numbers and names in the mock-ups are made up, because the comparison page is hosted outside the app.
 
@@ -65,7 +65,7 @@ Published as one private design canvas with a row per direction (A · Guided, B 
 
 - [ ] Done
 
-**Builds:** the Vite project, styled from the M0 tokens, with the Content-Security-Policy tag in place; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
+**Builds:** the Vite project, styled from the M0 tokens and `design/DESIGN.md`, with both fonts bundled locally, with the Content-Security-Policy tag in place; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
 
 **Files:** `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/data/parse.ts`, `src/templates/schema.ts`, `src/templates/registry.ts`, `src/ui/UploadScreen.tsx`, `src/ui/TemplatePicker.tsx`, `templates/generic-spreadsheet.json` (stub), `tests/parse.test.ts`, `tests/schema.test.ts`
 
@@ -115,7 +115,7 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 - [ ] Done
 
-**Builds:** narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period.
+**Builds:** narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period. The step 1 "Pick up where you left off" list reads from this saved state; a report whose dataset was session-only or deleted stays listed, marked as needing its file again.
 
 **Files:** `src/report/blocks/Narrative.tsx`, `src/report/drafter.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
 

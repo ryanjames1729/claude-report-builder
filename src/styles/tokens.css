@@ -1,0 +1,132 @@
+/*
+ * Design tokens for Report Builder. Chosen at M0: direction D
+ * (guided four-step flow around an editorial report page).
+ * See design/DESIGN.md for how to use them. Components reference these
+ * roles, never raw hex values.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Type */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+
+  /* App surfaces and ink */
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --field: #ffffff;
+  --ink: #101828;
+  --ink-2: #475467;
+  --line: #e3e7ee;
+  --line-strong: #c5cad3;
+
+  /* Accent: one blue, used for the current step, primary button, selection */
+  --accent: #2f5bea;
+  --on-accent: #ffffff;
+  --accent-ink: #2449c8;
+  --accent-soft: #eef2ff;
+
+  /* Meaning: always paired with a sign, icon or word, never colour alone */
+  --good: #006c10;
+  --bad: #b42318;
+
+  /* Shape and depth */
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-field: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-page: 0 1px 2px rgba(16, 24, 40, 0.08), 0 24px 48px -28px rgba(16, 24, 40, 0.28);
+  --ring: 0 0 0 4px var(--accent-soft);
+
+  /* Space scale (px): 4 8 12 16 24 28 40 48 64 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 28px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+
+  /* Sizes */
+  --control-height: 46px; /* never below 44px */
+  --content-width: 1104px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0b1020;
+    --card: #151b2e;
+    --field: #0f1526;
+    --ink: #f2f4f8;
+    --ink-2: #a3acbf;
+    --line: #2a3350;
+    --line-strong: #3a4463;
+    --accent-ink: #a9bcff;
+    --accent-soft: #1c2647;
+    --good: #53c556;
+    --bad: #ff9c8f;
+    --shadow-card: none;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --card: #151b2e;
+  --field: #0f1526;
+  --ink: #f2f4f8;
+  --ink-2: #a3acbf;
+  --line: #2a3350;
+  --line-strong: #3a4463;
+  --accent-ink: #a9bcff;
+  --accent-soft: #1c2647;
+  --good: #53c556;
+  --bad: #ff9c8f;
+  --shadow-card: none;
+}
+
+/*
+ * The report page. It is paper: these values do not change in dark mode,
+ * because the page on screen is the page that prints and exports.
+ * Apply the class to the report root on screen, in print and in the HTML export.
+ */
+.report-page {
+  color-scheme: light;
+  --page: #ffffff;
+  --page-ink: #0e1620;
+  --page-ink-2: #4a5564;
+  --page-rule: #d3d9e0;
+  --page-kicker: #8a5a00;
+  --page-good: #006c10;
+  --page-bad: #b42318;
+  --page-editing: #2f5bea;
+
+  /* Charts: two-series pair, validated for colour-blind separation on white */
+  --series-1: #1b64be;
+  --series-2: #f2a600;
+  /* Three or more series: fixed order, never cycled, never re-ranked */
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+  /* Sequential (heat table): one hue, light to dark */
+  --seq-1: #cce3fd;
+  --seq-2: #9dc8f7;
+  --seq-3: #6aabf1;
+  --seq-4: #338ced;
+  --seq-5: #2370cd;
+  --seq-6: #1757ac;
+  --seq-7: #0e3d7e;
+  --chart-grid: #e9ecf0;
+  --chart-axis: #b9c0c9;
+}

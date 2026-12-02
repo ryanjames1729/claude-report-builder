@@ -1,0 +1,97 @@
+# Design rules
+
+Chosen at M0: **direction D**, a guided four-step flow (from direction A) around an editorial report page (from direction C). The mock-ups are row D on the design canvas. Token values live in `src/styles/tokens.css`; this file says how to use them. Every later milestone follows both.
+
+## Principles
+
+1. **One decision per screen.** People in other departments use this once a month. Each step asks one thing and says what happens next.
+2. **The page on screen is the page that prints.** The report is paper: white, the same in light and dark mode, the same in the PDF and the HTML export.
+3. **Say where the data is.** Every screen shows "Stays on this computer". Screens that save or drop data say what is saved and what is not.
+4. **The numbers are the loud part.** Colour, borders and shadows stay quiet so figures and charts carry the page.
+
+## The flow
+
+Four steps, always visible in the top bar: **Report → Data → Review → Export**. Finished steps show a filled dark number, the current step a blue pill, later steps an outline.
+
+| Step | Screen | What the user decides |
+|---|---|---|
+| 1 Report | Report type cards, then Monthly / Quarterly / Annual | What to report on and how much time it covers |
+| 2 Data | File, merge summary, column matching, how long to keep it | Whether the columns are right and how long data stays |
+| 3 Review | Period controls above the report page | Which period, what the narrative says, any target or rule changes |
+| 4 Export | Print dialog or HTML download | PDF or HTML |
+
+- Step 1 lists report types as cards (one selected), then the period choice as three option cards below.
+- Step 3 repeats the period choice as a segmented control beside the period picker, so switching does not mean going back.
+- "Pick up where you left off" on step 1 lists recent reports from browser storage. A report whose dataset was session-only, or was deleted, stays listed but is marked as needing its file again.
+- Each screen ends with Back on the left and one primary action on the right. The primary button names the outcome ("Build the report", "Export PDF"), not "Next".
+
+## Type
+
+| Use | Face | Size / weight |
+|---|---|---|
+| App headings | Plus Jakarta Sans | 36px / 800, tight tracking |
+| App section titles | Plus Jakarta Sans | 18px / 700 |
+| App body | Plus Jakarta Sans | 15px / 400, 1.5 line height |
+| Secondary and help text | Plus Jakarta Sans | 13px, `--ink-2` |
+| Report headline | Newsreader | 56px / 500 on screen, 40px in print |
+| Report section titles | Newsreader | 28px / 500 |
+| Report standfirst | Newsreader | 22px on screen, 17px in print |
+| Figure captions, first table column | Newsreader | 18px, 16px in print |
+| Key figures | Plus Jakarta Sans | 44px / 700 on screen, 30px in print |
+| Report body, labels, numbers | Plus Jakarta Sans | 15px on screen, 13px in print |
+
+- Both faces are bundled with the app (they are open-licence). The app never loads fonts from another site.
+- Big standalone numbers use normal figures. Table columns and axis ticks use `font-variant-numeric: tabular-nums`.
+- Nothing in print is smaller than 12px.
+
+## Colour
+
+- **App:** a cool off-white ground, white cards, one blue accent. The accent marks the current step, the primary button and the selected option, and nothing else.
+- **Report page:** near-black ink on white, grey rules, a dark-gold kicker line. No accent blue except the editing outline.
+- **Good and bad** (`--good`, `--bad`) always come with a sign, icon or word ("−7", "8% · slow"). Never colour alone.
+- **Dark mode** changes the app frame only. Use the `data-theme` attribute and the media query as set up in the tokens file.
+
+## Components
+
+- **Cards:** white, 1px `--line` border, 18px radius, 24px padding, `--shadow-card`.
+- **Choice cards** (report types, period, how long to keep data): real `<button>` elements with `aria-pressed`. Selected is a 1.5px accent border plus the soft ring. Period and retention choices carry a radio dot and a one-line description.
+- **Buttons:** 46px tall, 12px radius, 700 weight. One primary (accent fill) per screen; the rest are white with a border.
+- **Fields and selects:** at least 44px tall, 10px radius, visible label or `aria-label`.
+- **Status chip:** pill with a lock icon, "Stays on this computer", in the top bar on every screen.
+- **Column matching:** one row per field the report needs: field name, a select of the file's columns, an example value in monospace, and a status. Required and optional are labelled in words.
+- **Icons:** inline stroke SVG, 2px stroke, `currentColor`. No emoji.
+- **Touch targets:** nothing interactive under 44px.
+
+## The report page
+
+- A white sheet with `--shadow-page`, 64px by 72px padding on screen, inside the app's ground colour.
+- **Head:** kicker (department and report name, uppercase, dark gold), serif headline, serif standfirst written from the numbers.
+- **Key figures:** a three-column grid, each figure under a 1px ink rule: label, big number, change against the prior period. No boxes.
+- **Sections:** open with a 2px ink rule and a serif title. A short note on the right may give scope ("Tickets opened in March, by topic").
+- **Figures and tables** are numbered and captioned in serif: "Fig. 1 · …", "Table 1 · …". The caption states the finding when there is one.
+- **Auto-written text** is labelled "Written from the numbers". **User-written text** is labelled "Yours to write". While editing, the block has a 2px accent outline and soft halo; the outline never prints.
+- **Tables:** header row in small uppercase with an ink rule beneath, numbers right-aligned, first column in serif. Wide tables scroll inside their own box on small screens.
+
+## Charts
+
+Follow the dataviz skill. The rules that matter most here:
+
+- **Two series** (opened and resolved, the two targets): `--series-1` blue and `--series-2` amber. This pair passed the colour-blind and contrast validator on white; the amber is below 3:1 against white, so those charts always have a legend plus end labels or a table.
+- **Three or more series:** `--cat-1` to `--cat-8` in that fixed order. A ninth series folds into "Other". Colour follows the category, not its rank.
+- **Heat tables:** the `--seq` ramp, one hue, light to dark.
+- **Marks:** bars at most 24px wide with a 4px rounded top and square base, 2px gap between neighbours; lines 2px; end dots 10px with a 2px white ring.
+- **Axes and grid:** hairline, `--chart-grid` and `--chart-axis`. One y-axis per chart, never two.
+- **Labels:** a legend whenever there are two or more series; label line ends and extremes only, not every point. Text is ink-coloured, never series-coloured.
+- **Hover:** every bar and point has a tooltip on screen. Each chart has a text description for screen readers.
+- Re-run the palette validator whenever a chart colour changes.
+
+## Print and export
+
+- Letter, 60px by 64px margins. Charts and table rows never split across pages.
+- App chrome, controls, editing outlines and hover states do not print.
+- Each page has a footer rule with the data-through date and "Page n of m".
+- The HTML export is the report page alone, with styles, fonts and charts inlined, no scripts, and no references to other sites.
+
+## Small screens
+
+Below 640px: the step bar wraps, grids fall to one column (key figures to two), column matching stacks to two columns, and report padding drops to 28px by 20px. No page scrolls sideways.
