@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from './backup';
-import { saveMappedFile, type SaveRequest, type SaveResult } from './datasets';
+import { saveMappedFile, touchDataset, type SaveRequest, type SaveResult } from './datasets';
 import { purgeExpired } from './retention';
-import { browserStore, memoryStore, routedStore, type DatasetMeta, type Retention } from './store';
+import { browserStore, memoryStore, routedStore, type DatasetMeta, type Retention, type StoredDataset } from './store';
 
 // One store for the life of the tab. The session part lives in memory and is gone on reload.
 const store = routedStore(browserStore(), memoryStore());
@@ -14,6 +14,8 @@ export interface Datasets {
   /** Datasets removed when the app opened because they had gone unused past their limit. */
   removedOnOpen: DatasetMeta[];
   save(request: SaveRequest): Promise<SaveResult>;
+  /** Reads a dataset's rows for a report, and marks it as used now. */
+  open(id: string): Promise<StoredDataset | undefined>;
   remove(id: string): Promise<void>;
   removeAll(): Promise<void>;
   setRetention(meta: DatasetMeta, retention: Retention): Promise<void>;
@@ -55,6 +57,13 @@ export function useDatasets(): Datasets {
       if (result.meta.retention.kind !== 'session') void navigator.storage?.persist?.().catch(() => false);
       await refresh();
       return result;
+    },
+    async open(id) {
+      const stored = await store.get(id);
+      if (!stored) return undefined;
+      const meta = await touchDataset(store, stored.meta, Date.now());
+      await refresh();
+      return { meta, rows: stored.rows };
     },
     async remove(id) {
       await store.remove(id);

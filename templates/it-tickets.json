@@ -595,13 +595,278 @@
       "format": "hours",
       "decimals": 1,
       "better": "down"
+    },
+    {
+      "kind": "pointInTime",
+      "key": "openOverThirtyDays",
+      "label": "Open more than 30 days",
+      "startField": "created",
+      "endField": "resolved",
+      "at": "asOf",
+      "where": {
+        "field": "ageDays",
+        "op": "gt",
+        "value": 30
+      },
+      "better": "down"
     }
   ],
   "views": {
     "monthly": {
       "summary": "One month against the month before, with a 13-month trend.",
       "dateField": "created",
-      "blocks": []
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "opened",
+              "detail": "{opened@yearEarlier} in {yearEarlier}"
+            },
+            {
+              "metric": "resolved"
+            },
+            {
+              "metric": "openAtEnd",
+              "label": "Open at month end"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours",
+              "detail": "{firstReplyOnTarget.hits} of {firstReplyOnTarget.rows} that got a reply"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours",
+              "detail": "{resolvedOnTarget.hits} of {resolvedOnTarget.rows} closed"
+            },
+            {
+              "metric": "medianHoursToResolve"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "year",
+          "title": "The year behind the month"
+        },
+        {
+          "kind": "columns",
+          "id": "volume",
+          "caption": "Tickets opened and resolved, last 13 months.",
+          "series": [
+            {
+              "metric": "opened",
+              "label": "Opened"
+            },
+            {
+              "metric": "resolved",
+              "label": "Resolved"
+            }
+          ],
+          "range": {
+            "trailing": 13
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "targets",
+          "caption": "Share of tickets meeting each target.",
+          "series": [
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours"
+            }
+          ],
+          "range": {
+            "trailing": 13
+          },
+          "width": "half"
+        },
+        {
+          "kind": "lines",
+          "id": "backlog",
+          "caption": "Open tickets at month end.",
+          "series": [
+            {
+              "metric": "openAtEnd",
+              "label": "Open at month end"
+            }
+          ],
+          "range": {
+            "trailing": 13
+          },
+          "width": "half"
+        },
+        {
+          "kind": "section",
+          "id": "topics",
+          "title": "What the tickets were about",
+          "note": "Tickets opened in {period.name}, by topic"
+        },
+        {
+          "kind": "bars",
+          "id": "topicBars",
+          "caption": "Tickets opened by topic, {period.name} against {previous.name}.",
+          "metric": "opened",
+          "by": "topic",
+          "compare": "previous"
+        },
+        {
+          "kind": "table",
+          "id": "topicTable",
+          "caption": "How each topic was handled.",
+          "by": "topic",
+          "rowLabel": "Topic",
+          "columns": [
+            {
+              "metric": "opened",
+              "label": "{period.name}"
+            },
+            {
+              "metric": "opened",
+              "at": "previous",
+              "label": "{previous.name}"
+            },
+            {
+              "metric": "opened",
+              "at": "yearEarlier",
+              "label": "{yearEarlier.short}"
+            },
+            {
+              "metric": "closedSoFar",
+              "label": "Closed so far"
+            },
+            {
+              "metric": "closedOnTarget",
+              "label": "Closed within {setting.resolveTargetHours} h",
+              "flag": {
+                "op": "lt",
+                "value": 0.3334,
+                "word": "slow"
+              }
+            },
+            {
+              "metric": "medianHoursToClose",
+              "label": "Median hours to close"
+            },
+            {
+              "metric": "stillOpen",
+              "label": "Still open"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "backlogSection",
+          "title": "The backlog"
+        },
+        {
+          "kind": "columnsAndLine",
+          "id": "daily",
+          "caption": "{period.name} day by day.",
+          "columns": {
+            "metric": "opened",
+            "label": "Opened that day"
+          },
+          "line": {
+            "metric": "openAtEnd",
+            "label": "Open at end of day"
+          },
+          "range": {
+            "each": "day"
+          },
+          "width": "half"
+        },
+        {
+          "kind": "crossTable",
+          "id": "aging",
+          "caption": "Open tickets by age and owner, as of {asOf}.",
+          "metric": "openNow",
+          "rows": "ageBand",
+          "rowLabel": "Age",
+          "columns": "assignedTo",
+          "width": "half"
+        },
+        {
+          "kind": "facts",
+          "id": "patterns",
+          "title": "Patterns worth raising",
+          "items": [
+            {
+              "group": {
+                "by": "topic",
+                "metric": "opened",
+                "pick": "highest",
+                "exclude": [
+                  "Other"
+                ]
+              },
+              "text": "{group} is the largest topic at {opened} tickets, {trend:opened|up from|down from|the same as} {opened@previous} in {previous.name}."
+            },
+            {
+              "group": {
+                "by": "topic",
+                "metric": "closedOnTarget",
+                "pick": "lowest",
+                "exclude": [
+                  "Other"
+                ],
+                "atLeast": {
+                  "metric": "closedSoFar",
+                  "value": 5
+                }
+              },
+              "text": "{group} tickets were the slowest to close: a median of {medianHoursToClose} hours, and {closedOnTarget} closed within {setting.resolveTargetHours} hours."
+            },
+            {
+              "when": {
+                "metric": "noReplyLogged",
+                "part": "hits",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Of {requestsOpened} IT requests, {noReplyLogged.hits} ({noReplyLogged}) have no agent reply logged."
+            },
+            {
+              "when": {
+                "metric": "resolvedAfterAWeek",
+                "part": "hits",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{resolvedAfterAWeek.hits} of the {resolved} tickets closed in {period.name} ({resolvedAfterAWeek}) had been open more than seven days."
+            },
+            {
+              "when": {
+                "metric": "openOverThirtyDays",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Of {openNow} tickets open as of {asOf}, {openOverThirtyDays} are more than 30 days old."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Recommended next steps",
+          "prompt": "What should happen next, and who decides?"
+        }
+      ],
+      "kicker": "Monthly ticket report",
+      "title": "IT Tickets: {period}",
+      "standfirst": "{period.name} {trend:opened|was busier than|was quieter than|matched} {previous.name}: {opened} tickets came in, {resolved} were closed, and the open backlog ended at {openAtEnd}, {trend:openAtEnd|up from {openAtEnd@previous}|down from {openAtEnd@previous}|where it started}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} tickets in all.",
+        "Times are clock hours from created to final close, nights, weekends and holidays included.",
+        "First reply counts only tickets that received an agent reply. Topics come from keyword rules on the subject and tags; Other is whatever no rule caught."
+      ]
     },
     "quarterly": {
       "summary": "A quarter by quarter scorecard, for vendor and leadership reviews.",

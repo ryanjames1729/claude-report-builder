@@ -184,7 +184,7 @@ export function SavedSummary({ meta, summary, fileName, onAddAnother }: SavedSum
 }
 
 /** Saved data of this report type, shown before a file is added. */
-export function SavedData({ datasets }: { datasets: DatasetMeta[] }) {
+export function SavedData({ datasets, onUse }: { datasets: DatasetMeta[]; onUse: (id: string) => void }) {
   if (datasets.length === 0) return null;
   return (
     <section className="card" aria-labelledby="saved-data-heading">
@@ -199,10 +199,13 @@ export function SavedData({ datasets }: { datasets: DatasetMeta[] }) {
                 {describeRetention(meta.retention).toLowerCase()}
               </span>
             </div>
+            <button type="button" className="btn" onClick={() => onUse(meta.id)}>
+              Build the report from this
+            </button>
           </div>
         ))}
       </div>
-      <p className="muted small">Add a newer export below and it will be merged in.</p>
+      <p className="muted small">Or add a newer export below and it will be merged in first.</p>
     </section>
   );
 }

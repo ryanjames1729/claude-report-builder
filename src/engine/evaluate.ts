@@ -41,6 +41,8 @@ export interface Engine {
   span: { earliest: number; latest: number } | null;
   /** The view's period containing a moment (by default, the end of the data). */
   period(at?: number): Period;
+  /** False for a period the data does not reach: before its first date, or after its last. Such a period has no figures, not zeros. */
+  covers(period: Period): boolean;
   /** True when the data stops before the period does, so its totals are not final. */
   isPartial(period: Period): boolean;
   value(metricKey: string, period: Period, where?: Filter): MetricResult;
@@ -201,6 +203,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     yearStart,
     span,
     period: (at = asOf) => periodOf(grain, at, yearStart),
+    covers: (period) => span !== null && period.end > span.earliest && period.start <= asOf,
     isPartial: (period) => asOf < period.end,
     value,
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),

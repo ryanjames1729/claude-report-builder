@@ -58,10 +58,12 @@ interface UploadScreenProps {
   onLoaded: (file: LoadedFile | undefined) => void;
   onSheet: (index: number) => void;
   onBack: () => void;
+  /** Moves on to the report, built from the given saved dataset. */
+  onBuild: (datasetId: string) => void;
 }
 
 /** Step 2: add a file, match its columns, choose how long to keep it, and save. */
-export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoaded, onSheet, onBack }: UploadScreenProps) {
+export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoaded, onSheet, onBack, onBuild }: UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const sheetSelectId = useId();
   const [busy, setBusy] = useState(false);
@@ -185,7 +187,7 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
         </p>
       </div>
 
-      {!loaded && data.ready && <SavedData datasets={existing} />}
+      {!loaded && !saved && data.ready && <SavedData datasets={existing} onUse={onBuild} />}
 
       {saved ? (
         <SavedSummary meta={saved.meta} summary={saved.summary} fileName={saved.fileName} onAddAnother={addAnother} />
@@ -290,12 +292,10 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
           Back
         </button>
         {saved ? (
-          <div className="row">
-            <span className="muted small">The report itself is the next part to be built.</span>
-            <button type="button" className="btn btn-primary" disabled>
-              Build the report
-            </button>
-          </div>
+          <button type="button" className="btn btn-primary" onClick={() => onBuild(saved.meta.id)}>
+            Build the report
+            <Icon name="arrow" />
+          </button>
         ) : (
           <div className="row">
             {sheet && !empty && missing.length > 0 && (

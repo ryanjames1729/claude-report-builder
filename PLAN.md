@@ -102,11 +102,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M4: Report view
 
-- [ ] Done
+- [x] Done
 
 **Builds:** the four-step flow from the chosen design (Report, Data, Review, Export), with step 1 picking a report type and then monthly, quarterly or annual; the report screen with dataset and period pickers; KPI tiles with change against the prior period; charts; tables with highlight rules; fact sentences. The IT Tickets monthly view laid out with the November PDF's content in the chosen report style, without the hand-written sections.
 
-**Files:** `src/report/ReportView.tsx`, `src/report/blocks/KpiTiles.tsx`, `src/report/blocks/Chart.tsx`, `src/report/blocks/DataTable.tsx`, `src/report/blocks/Facts.tsx`, `src/report/format.ts`, `src/engine/facts.ts`, `src/report/report.css`, `tests/facts.test.ts`, `tests/e2e/report.spec.ts`
+**Files:** `src/report/ReportView.tsx`, `src/report/blocks/KpiTiles.tsx`, `src/report/blocks/Chart.tsx`, `src/report/blocks/DataTable.tsx`, `src/report/blocks/Facts.tsx`, `src/report/format.ts`, `src/engine/facts.ts`, `src/report/report.css`, `tests/facts.test.ts`, `tests/e2e/report.spec.ts`. As built: number formatting lives in `src/engine/format.ts`, the page in `src/report/ReportPage.tsx`, and the chart helpers in `src/report/scale.ts` and `src/report/useWidth.ts`
 
 **Verified by:** Playwright builds November 2026 from real data and reads the six tile values from the page. A screenshot is compared by eye with the PDF: 13-month opened and resolved bars, targets line chart, backlog line, topic bars with October markers, topic table, day-by-day chart, age-by-owner table. Charts follow the dataviz skill's rules.
 

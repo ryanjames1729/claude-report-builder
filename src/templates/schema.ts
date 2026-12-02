@@ -193,19 +193,129 @@ export const metricSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-export const blockSchema = z
-  .object({
+const seriesSchema = z.object({ metric: key, label: z.string().min(1) });
+const width = z.enum(['full', 'half']).default('full');
+
+/** Which periods a chart runs over: the last N of the view's size, or each smaller period inside the current one. */
+const rangeSchema = z.union([
+  z.object({ trailing: z.number().int().min(2).max(36) }),
+  z.object({ each: z.enum(['day', 'month', 'quarter']) }),
+]);
+
+/** Which period a table column or comparison is about. */
+const whenSchema = z.enum(['current', 'previous', 'yearEarlier']);
+
+/**
+ * One auto-written sentence. Text holds placeholders in braces, such as {opened},
+ * {opened@previous}, {period.name} or {trend:opened|up from|down from|level with}.
+ * A sentence whose numbers are missing, or whose `when` test fails, is left out.
+ */
+export const factSchema = z.object({
+  text: z.string().min(1),
+  /** Write the sentence about one group: the highest or lowest value of a metric across a field. */
+  group: z
+    .object({
+      by: key,
+      metric: key,
+      pick: z.enum(['highest', 'lowest']),
+      exclude: z.array(z.string()).default([]),
+      /** Only consider groups where this other metric is at least this large. */
+      atLeast: z.object({ metric: key, value: z.number() }).optional(),
+    })
+    .optional(),
+  when: z
+    .object({
+      metric: key,
+      part: z.enum(['value', 'hits', 'rows']).default('value'),
+      op: z.enum(['lt', 'lte', 'gt', 'gte']),
+      value: z.number(),
+    })
+    .optional(),
+});
+
+export const blockSchema = z.discriminatedUnion('kind', [
+  /** Starts a new section of the page. */
+  z.object({ kind: z.literal('section'), id: key, title: z.string().min(1), note: z.string().optional() }),
+  /** The row of large numbers, each with its change against the period before. */
+  z.object({
+    kind: z.literal('keyFigures'),
     id: key,
-    kind: z.enum(['keyFigures', 'chart', 'table', 'heatTable', 'facts', 'narrative']),
-    title: z.string().optional(),
-  })
-  .loose();
+    figures: z
+      .array(z.object({ metric: key, label: z.string().optional(), detail: z.string().optional() }))
+      .min(1)
+      .max(6),
+  }),
+  /** Vertical bars over time, one group of bars per period. */
+  z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width }),
+  /** Lines over time. */
+  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width }),
+  /** Bars for one metric with a line for another, both counted on the same axis. */
+  z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width }),
+  /** Horizontal bars, one per value of a field, with an optional marker for a comparison period. */
+  z.object({
+    kind: z.literal('bars'),
+    id: key,
+    caption: z.string().min(1),
+    metric: key,
+    by: key,
+    compare: z.enum(['previous', 'yearEarlier']).optional(),
+    limit: z.number().int().min(1).max(30).default(15),
+    width,
+  }),
+  /** One row per value of a field, one column per metric. */
+  z.object({
+    kind: z.literal('table'),
+    id: key,
+    caption: z.string().min(1),
+    by: key,
+    /** Heading of the first column. */
+    rowLabel: z.string().min(1),
+    columns: z
+      .array(
+        z.object({
+          metric: key,
+          at: whenSchema.default('current'),
+          label: z.string().min(1),
+          /** Marks a cell in words when its value passes a test, such as a share below a third. */
+          flag: z.object({ op: z.enum(['lt', 'lte', 'gt', 'gte']), value: z.number(), word: z.string().min(1) }).optional(),
+        }),
+      )
+      .min(1)
+      .max(8),
+    limit: z.number().int().min(1).max(50).default(20),
+    width,
+  }),
+  /** One metric counted by two fields at once: rows by one, columns by the other, with totals. */
+  z.object({
+    kind: z.literal('crossTable'),
+    id: key,
+    caption: z.string().min(1),
+    metric: key,
+    rows: key,
+    rowLabel: z.string().min(1),
+    columns: key,
+    maxColumns: z.number().int().min(1).max(6).default(3),
+    width,
+  }),
+  /** Sentences written from the numbers. */
+  z.object({ kind: z.literal('facts'), id: key, title: z.string().min(1), items: z.array(factSchema).min(1) }),
+  /** A section the user writes. */
+  z.object({ kind: z.literal('narrative'), id: key, title: z.string().min(1), prompt: z.string().optional() }),
+]);
 
 export const viewSchema = z.object({
   /** One line shown under the period choice on step 1. */
   summary: z.string().min(1),
   /** The date field that places rows in this view's periods. */
   dateField: key,
+  /** Small line above the headline, such as "Monthly ticket report". */
+  kicker: z.string().optional(),
+  /** The headline. Defaults to the report type and the period. */
+  title: z.string().default('{template}: {period}'),
+  /** The opening paragraph, written from the numbers. */
+  standfirst: z.string().optional(),
+  /** Small print at the foot of the page. */
+  notes: z.array(z.string()).default([]),
   blocks: z.array(blockSchema),
 });
 
@@ -252,6 +362,9 @@ export type TemplateView = z.infer<typeof viewSchema>;
 export type Setting = z.infer<typeof settingSchema>;
 export type Derived = z.infer<typeof derivedSchema>;
 export type Metric = z.infer<typeof metricSchema>;
+export type Block = z.infer<typeof blockSchema>;
+export type Fact = z.infer<typeof factSchema>;
+export type BlockOf<K extends Block['kind']> = Extract<Block, { kind: K }>;
 
 /** The value of a keywordRules setting: the first rule with a keyword found in the text wins. */
 export interface KeywordRule {
@@ -448,6 +561,48 @@ export function validateTemplate(raw: unknown): ValidationResult {
     }
     for (const name of duplicates(view.blocks.map((b) => b.id))) {
       problems.push(`views.${v}.blocks: "${name}" is used more than once`);
+    }
+    const needMetric = (where: string, name: string) => {
+      if (!metricByKey.has(name)) problems.push(`${where}: "${name}" is not a metric in this template`);
+    };
+    for (const block of view.blocks) {
+      const where = `views.${v}.blocks.${block.id}`;
+      switch (block.kind) {
+        case 'keyFigures':
+          block.figures.forEach((figure) => needMetric(where, figure.metric));
+          break;
+        case 'columns':
+        case 'lines':
+          block.series.forEach((series) => needMetric(where, series.metric));
+          break;
+        case 'columnsAndLine':
+          needMetric(where, block.columns.metric);
+          needMetric(where, block.line.metric);
+          break;
+        case 'bars':
+          needMetric(where, block.metric);
+          needField(where, block.by);
+          break;
+        case 'table':
+          block.columns.forEach((column) => needMetric(where, column.metric));
+          needField(where, block.by);
+          break;
+        case 'crossTable':
+          needMetric(where, block.metric);
+          needField(where, block.rows);
+          needField(where, block.columns);
+          break;
+        case 'facts':
+          for (const item of block.items) {
+            if (item.when) needMetric(where, item.when.metric);
+            if (item.group) {
+              needMetric(where, item.group.metric);
+              needField(where, item.group.by);
+              if (item.group.atLeast) needMetric(where, item.group.atLeast.metric);
+            }
+          }
+          break;
+      }
     }
   }
 

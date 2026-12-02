@@ -14,6 +14,8 @@ export interface Period {
   end: number;
   /** "November 2026", "Q4 2026", "2026–27". */
   label: string;
+  /** The name without the year, for use in a sentence: "November", "Q4". A year keeps its label. */
+  name: string;
   /** For chart axes: "Nov ’26", "Q4 ’26", "12". */
   shortLabel: string;
 }
@@ -47,23 +49,23 @@ function build(grain: Exclude<Grain, 'day'>, startIndex: number, yearStart: numb
   const month = mod(startIndex, 12);
 
   if (grain === 'month') {
-    return { grain, start, end, label: `${MONTHS[month]} ${year}`, shortLabel: `${short(month)} ${yy(year)}` };
+    return { grain, start, end, label: `${MONTHS[month]} ${year}`, name: MONTHS[month], shortLabel: `${short(month)} ${yy(year)}` };
   }
   if (grain === 'quarter') {
     // Quarters are three-month blocks counted from the year start. When those line up with
     // calendar quarters (a January, April, July or October start) they get the familiar name.
     if (month % 3 === 0) {
       const q = month / 3 + 1;
-      return { grain, start, end, label: `Q${q} ${year}`, shortLabel: `Q${q} ${yy(year)}` };
+      return { grain, start, end, label: `Q${q} ${year}`, name: `Q${q}`, shortLabel: `Q${q} ${yy(year)}` };
     }
     const last = mod(month + 2, 12);
     const lastYear = Math.floor((startIndex + 2) / 12);
     const label = `${short(month)}${lastYear !== year ? ` ${year}` : ''} to ${short(last)} ${lastYear}`;
-    return { grain, start, end, label, shortLabel: `${short(month)}–${short(last)} ${yy(lastYear)}` };
+    return { grain, start, end, label, name: `${short(month)} to ${short(last)}`, shortLabel: `${short(month)}–${short(last)} ${yy(lastYear)}` };
   }
-  if (yearStart === 1) return { grain, start, end, label: String(year), shortLabel: String(year) };
+  if (yearStart === 1) return { grain, start, end, label: String(year), name: String(year), shortLabel: String(year) };
   const span = `${year}–${String((year + 1) % 100).padStart(2, '0')}`;
-  return { grain, start, end, label: span, shortLabel: span };
+  return { grain, start, end, label: span, name: span, shortLabel: span };
 }
 
 /** The period of the given size that contains a moment. */
@@ -76,6 +78,7 @@ export function periodOf(grain: Grain, at: number, yearStart = DEFAULT_YEAR_STAR
       start,
       end: start + DAY,
       label: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`,
+      name: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`,
       shortLabel: String(d.getUTCDate()),
     };
   }

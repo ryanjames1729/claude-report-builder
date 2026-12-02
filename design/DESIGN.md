@@ -33,12 +33,15 @@ Four steps, always visible in the top bar: **Report → Data → Review → Expo
 | App section titles | Plus Jakarta Sans | 18px / 700 |
 | App body | Plus Jakarta Sans | 15px / 400, 1.5 line height |
 | Secondary and help text | Plus Jakarta Sans | 13px, `--ink-2` |
-| Report headline | Newsreader | 56px / 500 on screen, 40px in print |
-| Report section titles | Newsreader | 28px / 500 |
-| Report standfirst | Newsreader | 22px on screen, 17px in print |
-| Figure captions, first table column | Newsreader | 18px, 16px in print |
-| Key figures | Plus Jakarta Sans | 44px / 700 on screen, 30px in print |
-| Report body, labels, numbers | Plus Jakarta Sans | 15px on screen, 13px in print |
+| Report headline | Newsreader | 42px / 500 |
+| Report section titles | Newsreader | 26px / 500 |
+| Report standfirst | Newsreader | 19px |
+| Figure captions, first table column | Newsreader | 16px |
+| Key figures | Plus Jakarta Sans | 34px / 700 |
+| Report body, tables | Plus Jakarta Sans | 14px, tables 13px |
+| Chart axis and legend text | Plus Jakarta Sans | 12px to 13px |
+
+The report page has one set of sizes, used on screen, in print and in the export. The first mock-ups drew the on-screen page larger than the printed one; M4 dropped that so the screen shows exactly what prints.
 
 - Both faces are bundled with the app (they are open-licence). The app never loads fonts from another site.
 - Big standalone numbers use normal figures. Table columns and axis ticks use `font-variant-numeric: tabular-nums`.
@@ -64,7 +67,7 @@ Four steps, always visible in the top bar: **Report → Data → Review → Expo
 
 ## The report page
 
-- A white sheet with `--shadow-page`, 64px by 72px padding on screen, inside the app's ground colour.
+- A white sheet with `--shadow-page`, the width of a Letter page (816px) with 60px by 64px padding, centred in the app's ground colour. Charts are drawn at their real size (688px full width, 328px half width), so their text is the size it prints at. Below 720px wide the sheet goes fluid and charts redraw to fit.
 - **Head:** kicker (department and report name, uppercase, dark gold), serif headline, serif standfirst written from the numbers.
 - **Key figures:** a three-column grid, each figure under a 1px ink rule: label, big number, change against the prior period. No boxes.
 - **Sections:** open with a 2px ink rule and a serif title. A short note on the right may give scope ("Tickets opened in March, by topic").
@@ -82,7 +85,10 @@ Follow the dataviz skill. The rules that matter most here:
 - **Marks:** bars at most 24px wide with a 4px rounded top and square base, 2px gap between neighbours; lines 2px; end dots 10px with a 2px white ring.
 - **Axes and grid:** hairline, `--chart-grid` and `--chart-axis`. One y-axis per chart, never two.
 - **Labels:** a legend whenever there are two or more series; label line ends and extremes only, not every point. Text is ink-coloured, never series-coloured.
-- **Hover:** every bar and point has a tooltip on screen. Each chart has a text description for screen readers.
+- **Hover:** every period or bar has a readout on screen. Each chart carries its numbers as a hidden table for screen readers.
+- **Relief for the amber series:** a column chart's legend carries the latest period's values, and line charts label their ends, so no value depends on the amber fill alone.
+- **One line alone is drawn in ink.** Colour is for telling two or more series apart.
+- **No data is not zero.** A period before the data begins, or after it ends, is left blank in charts and tables and is never quoted in a sentence.
 - Re-run the palette validator whenever a chart colour changes.
 
 ## Print and export
