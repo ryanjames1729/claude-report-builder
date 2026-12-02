@@ -63,11 +63,11 @@ Published as one private design canvas with a row per direction (A · Guided, B 
 
 ## M1: Project skeleton, file loading, template loader
 
-- [ ] Done
+- [x] Done
 
 **Builds:** the Vite project, styled from the M0 tokens and `design/DESIGN.md`, with both fonts bundled locally, with the Content-Security-Policy tag in place; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
 
-**Files:** `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/data/parse.ts`, `src/templates/schema.ts`, `src/templates/registry.ts`, `src/ui/UploadScreen.tsx`, `src/ui/TemplatePicker.tsx`, `templates/generic-spreadsheet.json` (stub), `tests/parse.test.ts`, `tests/schema.test.ts`
+**Files:** `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/data/parse.ts`, `src/templates/schema.ts`, `src/templates/registry.ts`, `src/ui/UploadScreen.tsx`, `src/ui/TemplatePicker.tsx`, `templates/generic-spreadsheet.json` (stub), `tests/parse.test.ts`, `tests/schema.test.ts`. Added while building: `src/styles/app.css`, `src/ui/TopBar.tsx`, `src/ui/Icon.tsx`, `playwright.config.ts`, `tests/e2e/upload.spec.ts`, `tests/real/parse.real.test.ts`, and two made-up files in `tests/fixtures/`
 
 **Verified by:** unit tests pass. With real data: the HappyFox CSV parses to 2,947 rows and the workbook's Tickets tab to 3,262. Playwright loads the app, uploads a made-up CSV and sees the preview. A test makes the page attempt an outside request and confirms the browser blocks it.
 

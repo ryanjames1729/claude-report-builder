@@ -1,0 +1,10 @@
+﻿Ticket ID,Subject,Message,Created At,Status,Tags,Status
+#HD000101,Projector in room 12,"The projector will not turn on.
+Tried the remote, ""no signal"".
+
+Thanks",14 Mar 2027 09:12,Closed,av,done
+
+#HD000102,Cannot print,"Jobs stay in the queue, then vanish",14 Mar 2027 10:40,Closed,printing,done
+#HD000103,Password reset,,15 Mar 2027 08:03,New,,
+#HD000104,"Laptop, slow",Takes ten minutes to start,15 Mar 2027 13:27,In Progress,laptop,
+,,,,,,

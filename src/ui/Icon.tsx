@@ -1,0 +1,18 @@
+const PATHS = {
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
+  alert: 'M12 9v4M12 17h.01M12 3l10 18H2z',
+  upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+/** Decorative stroke icon. The text beside it carries the meaning. */
+export function Icon({ name, small = false }: { name: IconName; small?: boolean }) {
+  return (
+    <svg className={small ? 'icon icon-sm' : 'icon'} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

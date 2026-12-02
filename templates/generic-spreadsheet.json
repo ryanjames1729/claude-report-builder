@@ -1,0 +1,49 @@
+{
+  "id": "any-spreadsheet",
+  "name": "Any spreadsheet",
+  "description": "Any file with a date and a category: trend, breakdown, and this period against the last.",
+  "version": 1,
+  "thumb": "rows",
+  "source": "CSV or Excel",
+  "fields": [
+    {
+      "key": "date",
+      "label": "Date",
+      "type": "date",
+      "required": true,
+      "aliases": ["date", "created", "created at", "created date", "timestamp", "opened", "submitted"]
+    },
+    {
+      "key": "category",
+      "label": "Category",
+      "type": "text",
+      "required": true,
+      "aliases": ["category", "type", "topic", "department", "status", "group"]
+    },
+    {
+      "key": "id",
+      "label": "ID",
+      "type": "text",
+      "mergeKey": true,
+      "aliases": ["id", "number", "reference", "ref"],
+      "help": "If your file has an ID column, later files update matching rows instead of adding duplicates."
+    }
+  ],
+  "views": {
+    "monthly": {
+      "summary": "One month against the month before, with a 13-month trend.",
+      "dateField": "date",
+      "blocks": []
+    },
+    "quarterly": {
+      "summary": "One quarter against the quarter before, with a two-year trend.",
+      "dateField": "date",
+      "blocks": []
+    },
+    "annual": {
+      "summary": "One year against the year before, quarter by quarter. The year starts on 1 July.",
+      "dateField": "date",
+      "blocks": []
+    }
+  }
+}
