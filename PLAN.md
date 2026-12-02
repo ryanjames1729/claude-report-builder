@@ -118,7 +118,7 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Files:** `src/report/blocks/Narrative.tsx`, `src/report/drafter.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
 
-**Verified by:** acceptance check 8 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
+**Verified by:** acceptance check 9 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
 
 **Routing:** sonnet, medium effort, main thread.
 
