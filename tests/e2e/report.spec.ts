@@ -88,8 +88,8 @@ test('figures and tables are numbered, captioned and readable without the pictur
   const aging = page.locator('[data-block="aging"]');
   await expect(aging.getByRole('row', { name: /^Total/ })).toContainText('16');
 
-  await expect(page.getByTestId('facts-patterns').getByRole('listitem').first()).toHaveText(
-    '1Accounts & passwords is the largest topic at 16 tickets, down from 19 in February.',
+  await expect(page.getByTestId('facts-patterns').getByRole('listitem').first()).toContainText(
+    'Accounts & passwords is the largest topic at 16 tickets, down from 19 in February.',
   );
 });
 

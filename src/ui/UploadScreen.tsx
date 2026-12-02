@@ -116,8 +116,10 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
       : undefined;
 
   const nameMissing = effective.kind === 'new' && effective.name.trim() === '';
+  const nameTaken =
+    effective.kind === 'new' && existing.some((meta) => meta.name.trim().toLowerCase() === effective.name.trim().toLowerCase());
   const canSave = Boolean(
-    sheet && mapped && !empty && missing.length === 0 && unusable.length === 0 && !nameMissing && !busy,
+    sheet && mapped && !empty && missing.length === 0 && unusable.length === 0 && !nameMissing && !nameTaken && !busy,
   );
 
   async function read(file: File | undefined) {
@@ -305,6 +307,9 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
               <span className="muted small">
                 Nothing in the column matched to {unusable[0].label} could be read. Choose another column to continue.
               </span>
+            )}
+            {sheet && !empty && missing.length === 0 && unusable.length === 0 && nameTaken && (
+              <span className="muted small">You already have data with that name. Add to it, or choose another name.</span>
             )}
             {sheet && !empty && missing.length === 0 && unusable.length === 0 && nameMissing && (
               <span className="muted small">Give this data a name to continue.</span>

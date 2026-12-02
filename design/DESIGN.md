@@ -91,6 +91,33 @@ Follow the dataviz skill. The rules that matter most here:
 - **No data is not zero.** A period before the data begins, or after it ends, is left blank in charts and tables and is never quoted in a sentence.
 - Re-run the palette validator whenever a chart colour changes.
 
+## Colour schemes
+
+The report page has six schemes, defined in `src/report/schemes.ts`. A scheme sets the headline, kicker and rule colours and the two chart colours; the page stays white and body text stays near-black in all of them. A report type may name a default; the user's choice is saved with the report.
+
+| Scheme | Headline and rules | Kicker | Charts |
+|---|---|---|---|
+| Default | Ink | Dark gold | Blue and amber |
+| CDS | School navy `#003A70` | School red `#C8102E` | A lighter navy-derived blue `#1F5AA6` and school red |
+| Primary | Black, yellow rules | Blue | Blue and red |
+| Grayscale | Black | Grey | Dark grey, and mid grey hatched or dashed |
+| Evergreen | Deep green | Dark gold | Green and amber |
+| Plum | Plum | Teal | Violet and teal |
+
+- Every scheme's chart pair is checked for colour-blind separation, and every text colour for 4.5:1 contrast, in `tests/schemes.test.ts`. The colour pairs were also run through the dataviz palette validator when they were chosen.
+- The school navy is not used as a chart fill: it is too dark to tell from other marks. The brand's accent colours (warm grey, sand, steel blue) are too low in colour to tell series apart, so they are not used in charts either.
+- Grayscale cannot rely on colour, so its second series is hatched in bars and dashed in lines.
+
+## Editing
+
+- The Review step puts the page on the left and a rail of controls on the right: period, colours, targets and rules, wording. Below 1140px the rail sits above the page.
+- Text on the page is edited in place: headline, kicker, summary, section titles, captions, sentences, written sections and footnotes. Hovering shows a dashed outline; focus shows the accent outline.
+- An edited text shows "Edited" and "Reset to auto" beside it. If the automatic text has changed since the edit, the page shows the new wording and offers "Use the new text" or "Keep mine".
+- Sentences written from the numbers can be reworded, removed, brought back, and added to.
+- Figure labels, key figures, charts and tables are never editable.
+- A heading stays a heading while editable; nothing overrides its role.
+- None of the editing marks print or export.
+
 ## Print and export
 
 - Letter, 60px by 64px margins. Charts and table rows never split across pages.

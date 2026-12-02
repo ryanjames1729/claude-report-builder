@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ReportState, ReportStore } from './reportState';
 import type { DatasetStore, StoredDataset } from './store';
 
 const FORMAT = 'report-builder-backup';
@@ -44,23 +45,35 @@ const dataset = z.object({
   rows: z.array(z.array(value)),
 });
 
+/** Report edits: wording, settings and colour choices. Checked for shape only; they hold no rows. */
+const report = z.looseObject({
+  id: z.string().min(1),
+  templateId: z.string().min(1),
+  datasetName: z.string(),
+  settings: z.record(z.string(), z.unknown()),
+  views: z.record(z.string(), z.unknown()),
+  updatedAt: z.number(),
+});
+
 const backup = z.object({
   format: z.literal(FORMAT),
   version: z.literal(1),
   exportedAt: z.number(),
   datasets: z.array(dataset),
+  reports: z.array(report).default([]),
 });
 
 export type Backup = z.infer<typeof backup>;
 
 /** Everything the app holds, as one object. The backup is as sensitive as the data in it. */
-export async function makeBackup(store: DatasetStore, now: number): Promise<Backup> {
+export async function makeBackup(store: DatasetStore, now: number, reports?: ReportStore): Promise<Backup> {
   const datasets: StoredDataset[] = [];
   for (const meta of await store.list()) {
     const stored = await store.get(meta.id);
     if (stored) datasets.push(stored);
   }
-  return { format: FORMAT, version: 1, exportedAt: now, datasets };
+  const edits = reports ? ((await reports.list()) as unknown as Backup['reports']) : [];
+  return { format: FORMAT, version: 1, exportedAt: now, datasets, reports: edits };
 }
 
 export class BackupError extends Error {}
@@ -90,9 +103,12 @@ export function parseBackup(text: string): Backup {
 }
 
 /** Puts a backup's datasets back. A dataset already present (same id) is replaced. */
-export async function restoreBackup(store: DatasetStore, data: Backup): Promise<number> {
+export async function restoreBackup(store: DatasetStore, data: Backup, reports?: ReportStore): Promise<number> {
   for (const { meta, rows } of data.datasets) {
     await store.put({ meta: { ...meta, rowCount: rows.length }, rows });
+  }
+  if (reports) {
+    for (const state of data.reports) await reports.put(state as unknown as ReportState);
   }
   return data.datasets.length;
 }

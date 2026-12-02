@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from './backup';
 import { saveMappedFile, touchDataset, type SaveRequest, type SaveResult } from './datasets';
 import { purgeExpired } from './retention';
+import { reportStore } from './useReportState';
 import { browserStore, memoryStore, routedStore, type DatasetMeta, type Retention, type StoredDataset } from './store';
 
 // One store for the life of the tab. The session part lives in memory and is gone on reload.
@@ -17,6 +18,7 @@ export interface Datasets {
   /** Reads a dataset's rows for a report, and marks it as used now. */
   open(id: string): Promise<StoredDataset | undefined>;
   remove(id: string): Promise<void>;
+  /** Removes every dataset and every saved report edit. */
   removeAll(): Promise<void>;
   setRetention(meta: DatasetMeta, retention: Retention): Promise<void>;
   /** Builds a backup of everything and hands it to the browser as a download. */
@@ -71,6 +73,7 @@ export function useDatasets(): Datasets {
     },
     async removeAll() {
       await store.clear();
+      await reportStore.clear().catch(() => undefined);
       await refresh();
     },
     async setRetention(meta, retention) {
@@ -79,7 +82,7 @@ export function useDatasets(): Datasets {
     },
     async downloadBackup() {
       const now = Date.now();
-      const blob = new Blob([JSON.stringify(await makeBackup(store, now))], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(await makeBackup(store, now, reportStore))], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -90,7 +93,7 @@ export function useDatasets(): Datasets {
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
     async restore(file) {
-      const restored = await restoreBackup(store, parseBackup(await file.text()));
+      const restored = await restoreBackup(store, parseBackup(await file.text()), reportStore);
       await refresh();
       return restored;
     },

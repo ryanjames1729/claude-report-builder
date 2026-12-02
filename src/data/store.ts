@@ -44,20 +44,30 @@ export interface DatasetStore {
 }
 
 export const DB_NAME = 'report-builder';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const METAS = 'datasets';
 const ROWS = 'rows';
+/** Saved report edits: text, settings and colour scheme. See reportState.ts. */
+export const REPORTS = 'reports';
+
+let opened: Promise<IDBPDatabase> | undefined;
+
+/** The app's one database in this browser. Each version adds what the one before lacked. */
+export function openDatabase(): Promise<IDBPDatabase> {
+  return (opened ??= openDB(DB_NAME, DB_VERSION, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) {
+        database.createObjectStore(METAS, { keyPath: 'id' });
+        database.createObjectStore(ROWS);
+      }
+      if (oldVersion < 2) database.createObjectStore(REPORTS, { keyPath: 'id' });
+    },
+  }));
+}
 
 /** Datasets kept in this browser's own storage (IndexedDB), on this computer only. */
 export function browserStore(): DatasetStore {
-  let opened: Promise<IDBPDatabase> | undefined;
-  const db = () =>
-    (opened ??= openDB(DB_NAME, DB_VERSION, {
-      upgrade(database) {
-        database.createObjectStore(METAS, { keyPath: 'id' });
-        database.createObjectStore(ROWS);
-      },
-    }));
+  const db = openDatabase;
 
   return {
     async list() {

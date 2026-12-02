@@ -341,6 +341,8 @@ export const templateSchema = z.object({
   datasetName: z.string().min(1).optional(),
   /** Whether new data is kept on the computer or held for the session only, unless the user chooses otherwise. */
   defaultRetention: z.enum(['keep', 'session']).default('keep'),
+  /** The colour scheme reports of this type start with: default, cds, primary, grayscale, evergreen or plum. */
+  defaultScheme: z.string().optional(),
   fields: z.array(fieldSchema).min(1),
   /** Date fields whose latest value marks how far the data runs. Defaults to each view's own date field. */
   asOfFields: z.array(key).default([]),

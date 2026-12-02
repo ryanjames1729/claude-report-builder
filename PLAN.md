@@ -114,11 +114,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M5: Narrative, settings and saved edits
 
-- [ ] Done
+- [x] Done
 
 **Builds:** in-place editing of all report text (headline, kicker, section titles, captions, auto-written summary and patterns, narrative), with an "Edited" mark, "Reset to auto", and a notice when the data has changed since an edit; six report colour schemes (Default, CDS, Primary, Grayscale, Evergreen, Plum) as token sets with a picker on the Review step and an optional default per report type; narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period. The step 1 "Pick up where you left off" list reads from this saved state; a report whose dataset was session-only or deleted stays listed, marked as needing its file again.
 
-**Files:** `src/report/blocks/Narrative.tsx`, `src/report/EditableText.tsx`, `src/report/drafter.ts`, `src/styles/schemes.css`, `src/report/schemes.ts`, `src/ui/SchemePicker.tsx`, `tests/schemes.test.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
+**Files:** `src/report/blocks/Narrative.tsx`, `src/report/EditableText.tsx`, `src/report/drafter.ts`, `src/styles/schemes.css`, `src/report/schemes.ts`, `src/ui/SchemePicker.tsx`, `tests/schemes.test.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`. As built: schemes are data in `src/report/schemes.ts` and are set on the page as CSS variables, so there is no `schemes.css`; `src/data/useReportState.ts` and `tests/drafter.test.ts` were added. Settings and the colour scheme are saved per report, not per period, so months stay comparable; wording is per period
 
 **Verified by:** every scheme's chart colours pass the dataviz palette validator on that scheme's page colour, and text contrast is at least 4.5:1, checked in a test. Acceptance check 11 in Playwright: switching scheme restyles the page and survives a reload. Acceptance check 10 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
 

@@ -83,11 +83,14 @@ function DatasetRow({ meta, templateName, data }: DatasetRowProps) {
 interface YourDataPanelProps {
   data: Datasets;
   templates: Template[];
+  /** How many reports have saved wording, settings or colour choices. */
+  reportCount: number;
+  onDeleteReports: () => void;
   onDone: () => void;
 }
 
 /** Everything the app holds, with the controls to remove it, back it up and bring it back. */
-export function YourDataPanel({ data, templates, onDone }: YourDataPanelProps) {
+export function YourDataPanel({ data, templates, reportCount, onDeleteReports, onDone }: YourDataPanelProps) {
   const input = useRef<HTMLInputElement>(null);
   const [confirmingAll, setConfirmingAll] = useState(false);
   const [message, setMessage] = useState<{ bad: boolean; text: string }>();
@@ -137,14 +140,31 @@ export function YourDataPanel({ data, templates, onDone }: YourDataPanelProps) {
 
       {data.ready && data.datasets.length === 0 && (
         <section className="card" data-testid="nothing-stored">
-          <h2>Nothing is stored</h2>
-          <p className="muted">This app is holding no data in this browser.</p>
+          <h2>No data is stored</h2>
+          <p className="muted">This app is holding no rows from any file in this browser.</p>
         </section>
       )}
 
       {data.datasets.map((meta) => (
         <DatasetRow key={meta.id} meta={meta} templateName={nameOf(meta.templateId)} data={data} />
       ))}
+
+      {reportCount > 0 && (
+        <section className="card" aria-labelledby="edits-heading" data-testid="report-edits">
+          <div className="row spread">
+            <div className="grow">
+              <h2 id="edits-heading">Report edits</h2>
+              <span className="muted small">
+                Wording, settings and colour choices for {plural(reportCount, 'report', 'reports')}. They hold what you typed,
+                and no rows from your data. They stay when a dataset is deleted, so the report comes back when its file does.
+              </span>
+            </div>
+            <button type="button" className="btn" onClick={onDeleteReports}>
+              Delete report edits
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="card" aria-labelledby="backup-heading">
         <h2 id="backup-heading">Back up and restore</h2>
@@ -164,7 +184,7 @@ export function YourDataPanel({ data, templates, onDone }: YourDataPanelProps) {
           <button
             type="button"
             className="btn"
-            disabled={data.datasets.length === 0}
+            disabled={data.datasets.length === 0 && reportCount === 0}
             onClick={() => void data.downloadBackup()}
           >
             <Icon name="download" />
@@ -181,20 +201,20 @@ export function YourDataPanel({ data, templates, onDone }: YourDataPanelProps) {
         <button type="button" className="btn btn-primary" onClick={onDone}>
           Back to the report
         </button>
-        {data.datasets.length > 0 &&
+        {(data.datasets.length > 0 || reportCount > 0) &&
           (!confirmingAll ? (
             <button type="button" className="btn" onClick={() => setConfirmingAll(true)}>
               Delete everything
             </button>
           ) : (
             <div className="row" role="group" aria-label="Delete everything?">
-              <span className="small">Delete all {plural(data.datasets.length, 'dataset', 'datasets')}? This cannot be undone.</span>
+              <span className="small">Delete all data and report edits? This cannot be undone.</span>
               <button
                 type="button"
                 className="btn btn-danger"
                 onClick={() => {
                   setConfirmingAll(false);
-                  void data.removeAll();
+                  void data.removeAll().then(onDeleteReports);
                 }}
               >
                 Delete everything

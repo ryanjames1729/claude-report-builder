@@ -116,10 +116,20 @@ function chooseGroup(group: NonNullable<Fact['group']>, engine: Engine, period: 
   return (group.pick === 'highest' ? candidates[0] : candidates[candidates.length - 1]).name;
 }
 
+export interface WrittenFact {
+  /** Position of the template item that wrote this sentence, which stays the same from period to period. */
+  index: number;
+  text: string;
+}
+
 /** Writes the sentences that can be written for a period, in order. */
 export function writeFacts(items: Fact[], engine: Engine, period: Period): string[] {
-  const sentences: string[] = [];
-  for (const item of items) {
+  return writeFactItems(items, engine, period).map((fact) => fact.text);
+}
+
+export function writeFactItems(items: Fact[], engine: Engine, period: Period): WrittenFact[] {
+  const sentences: WrittenFact[] = [];
+  for (const [index, item] of items.entries()) {
     const scope: TextScope = { engine, period };
     if (item.group) {
       const name = chooseGroup(item.group, engine, period);
@@ -133,7 +143,7 @@ export function writeFacts(items: Fact[], engine: Engine, period: Period): strin
       if (value === null || !test(value, item.when.op, item.when.value)) continue;
     }
     const sentence = fillText(item.text, scope);
-    if (sentence !== null) sentences.push(sentence);
+    if (sentence !== null) sentences.push({ index, text: sentence });
   }
   return sentences;
 }

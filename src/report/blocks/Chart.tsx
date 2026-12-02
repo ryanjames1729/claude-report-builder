@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { axisNumber, niceScale, ticks } from '../scale';
 import { useWidth } from '../useWidth';
 
@@ -13,6 +13,18 @@ export interface Series {
   values: (number | null)[];
   /** A CSS colour, normally one of the page's series tokens. */
   color: string;
+  /** Hatch this series' bars and dash its line, for schemes where colour alone cannot tell series apart. */
+  textured?: boolean;
+}
+
+/** Diagonal lines over a series' own colour: the second way to tell it from its neighbour. */
+function Hatch({ id, color }: { id: string; color: string }) {
+  return (
+    <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill={color} />
+      <rect width="2.5" height="6" fill="var(--page)" />
+    </pattern>
+  );
 }
 
 export interface PeriodLabel {
@@ -27,12 +39,19 @@ type Format = (value: number | null) => string;
 const FULL_WIDTH = 688;
 const M = { top: 12, right: 8, bottom: 26, left: 38 };
 
-function Legend({ items }: { items: { label: string; color: string; shape: 'box' | 'line' | 'mark'; value?: string }[] }) {
+function swatchFill(item: { color: string; shape: 'box' | 'line' | 'mark'; textured?: boolean }): string {
+  if (!item.textured) return item.color;
+  return item.shape === 'line'
+    ? `repeating-linear-gradient(90deg, ${item.color} 0 4px, transparent 4px 7px)`
+    : `repeating-linear-gradient(45deg, ${item.color} 0 2.5px, var(--page) 2.5px 4.5px)`;
+}
+
+function Legend({ items }: { items: { label: string; color: string; shape: 'box' | 'line' | 'mark'; value?: string; textured?: boolean }[] }) {
   return (
     <div className="chart-legend">
       {items.map((item) => (
         <span key={item.label} className="chart-key">
-          <i className={`chart-swatch chart-swatch-${item.shape}`} style={{ background: item.color }} aria-hidden="true" />
+          <i className={`chart-swatch chart-swatch-${item.shape}`} style={{ background: swatchFill(item) }} aria-hidden="true" />
           {item.label}
           {item.value !== undefined && <b>{item.value}</b>}
         </span>
@@ -182,6 +201,7 @@ interface TimeChartProps {
 /** Vertical bars, one group per period. The legend carries the latest period's values. */
 export function ColumnsChart({ caption, periods, series, format, half }: TimeChartProps & { series: Series[] }) {
   const { active, setActive } = useHover();
+  const hatchId = useId();
   const max = Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
   const scale = niceScale(max);
   const height = half ? 200 : 232;
@@ -198,11 +218,12 @@ export function ColumnsChart({ caption, periods, series, format, half }: TimeCha
           <>
             {k > 1 && (
               <Legend
-                items={series.map((s) => ({ label: s.label, color: s.color, shape: 'box' as const, value: format(s.values[last]) }))}
+                items={series.map((s) => ({ label: s.label, color: s.color, shape: 'box' as const, value: format(s.values[last]), textured: s.textured }))}
               />
             )}
             <div className="chart-plot">
               <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={caption}>
+                <defs>{series.map((s, si) => (s.textured ? <Hatch key={si} id={`${hatchId}-${si}`} color={s.color} /> : null))}</defs>
                 <Axes f={f} tickValues={ticks(scale)} label={(v) => axisNumber(v, scale.max)} periods={periods} />
                 {series.map((s, si) =>
                   s.values.map((value, i) =>
@@ -210,7 +231,7 @@ export function ColumnsChart({ caption, periods, series, format, half }: TimeCha
                       <path
                         key={`${si}-${i}`}
                         d={columnPath(f.center(i) - group / 2 + si * (bar + 2), f.y(value), bar, f.y(0))}
-                        fill={s.color}
+                        fill={s.textured ? `url(#${hatchId}-${si})` : s.color}
                         opacity={active === null || active === i ? 1 : 0.45}
                       />
                     ) : null,
@@ -281,7 +302,7 @@ export function LinesChart({ caption, periods, series, format, half, percent }: 
         const labelY = spread(ends.map((end) => end?.[1] ?? 0), 14);
         return (
           <>
-            {series.length > 1 && <Legend items={series.map((s) => ({ label: s.label, color: s.color, shape: 'line' as const }))} />}
+            {series.length > 1 && <Legend items={series.map((s) => ({ label: s.label, color: s.color, shape: 'line' as const, textured: s.textured }))} />}
             <div className="chart-plot">
               <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={caption}>
                 <Axes
@@ -293,7 +314,7 @@ export function LinesChart({ caption, periods, series, format, half, percent }: 
                 />
                 {active !== null && <line className="chart-cross" x1={f.center(active)} x2={f.center(active)} y1={M.top} y2={f.y(0)} />}
                 {series.map((s, si) => (
-                  <path key={s.label} d={linePath(points[si])} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  <path key={s.label} d={linePath(points[si])} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.textured ? '5 4' : undefined} />
                 ))}
                 {series.map((s, si) => {
                   const end = ends[si];

@@ -1,5 +1,7 @@
 import type { TemplateRegistry } from '../templates/registry';
 import { VIEW_LABELS, viewsOf, type Template, type ViewKey } from '../templates/schema';
+import type { ReportState } from '../data/reportState';
+import { day } from './format';
 import { Icon } from './Icon';
 
 function Thumb({ kind }: { kind: Template['thumb'] }) {
@@ -25,8 +27,17 @@ function Thumb({ kind }: { kind: Template['thumb'] }) {
   );
 }
 
+/** A report the user has opened before, and whether its data is still here. */
+export interface Recent {
+  state: ReportState;
+  template: Template;
+  hasData: boolean;
+}
+
 interface TemplatePickerProps {
   registry: TemplateRegistry;
+  recents: Recent[];
+  onResume: (recent: Recent) => void;
   template: Template | undefined;
   view: ViewKey | undefined;
   onTemplate: (template: Template) => void;
@@ -35,7 +46,7 @@ interface TemplatePickerProps {
 }
 
 /** Step 1: what to report on, then how much time it covers. */
-export function TemplatePicker({ registry, template, view, onTemplate, onView, onContinue }: TemplatePickerProps) {
+export function TemplatePicker({ registry, recents, onResume, template, view, onTemplate, onView, onContinue }: TemplatePickerProps) {
   const ready = template !== undefined && view !== undefined;
 
   return (
@@ -117,6 +128,32 @@ export function TemplatePicker({ registry, template, view, onTemplate, onView, o
                   <span className="muted small">{template.views[v]!.summary}</span>
                 </span>
               </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {recents.length > 0 && (
+        <section className="card" aria-labelledby="recent-heading">
+          <h2 id="recent-heading">Pick up where you left off</h2>
+          <div>
+            {recents.map((recent) => (
+              <div className="item" key={recent.state.id} data-testid="recent">
+                <div className="grow">
+                  <h3>
+                    {recent.template.name}
+                    {recent.state.last ? ` · ${VIEW_LABELS[recent.state.last.view]}` : ''}
+                  </h3>
+                  <span className="muted small">
+                    {recent.state.last ? `${recent.state.last.periodLabel} · ` : ''}
+                    {recent.state.datasetName} · last opened {day(recent.state.updatedAt)}
+                    {!recent.hasData && ' · its data is no longer stored'}
+                  </span>
+                </div>
+                <button type="button" className="btn" onClick={() => onResume(recent)}>
+                  {recent.hasData ? 'Open' : 'Add its file again'}
+                </button>
+              </div>
             ))}
           </div>
         </section>

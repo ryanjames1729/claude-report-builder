@@ -8,6 +8,10 @@ import { BarsChart, ColumnsAndLineChart, ColumnsChart, LinesChart, type PeriodLa
 import { BreakdownTable, CrossTable } from './blocks/DataTable';
 import { Facts } from './blocks/Facts';
 import { KpiTiles } from './blocks/KpiTiles';
+import { Narrative } from './blocks/Narrative';
+import { buildDraftInput, ruleDrafter, type Drafter } from './drafter';
+import { EditableText, EditsContext, type Edits } from './EditableText';
+import { DEFAULT_SCHEME, schemeStyle, type Scheme } from './schemes';
 
 const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--cat-3)', 'var(--cat-5)'];
 const INK = 'var(--page-ink)';
@@ -20,10 +24,11 @@ function periodsFor(block: TimeBlock, engine: Engine, period: Period): Period[] 
     : subPeriods(period, block.range.each, engine.yearStart);
 }
 
-function seriesFor(engine: Engine, periods: Period[], scope: TextScope, metric: string, label: string, color: string): Series {
+function seriesFor(engine: Engine, periods: Period[], scope: TextScope, metric: string, label: string, color: string, textured = false): Series {
   return {
     label: fillText(label, scope) ?? label,
     color,
+    textured,
     // A period the data does not reach has no value, rather than a zero.
     values: engine.series(metric, periods).map((result, i) => (engine.covers(periods[i]) ? result.value : null)),
   };
@@ -36,21 +41,29 @@ interface Numbering {
   table: number;
 }
 
-function Figure({ kind, number, caption, children }: { kind: 'Fig.' | 'Table'; number: number; caption: string; children: ReactNode }) {
+function Figure({ id, kind, number, caption, children }: { id: string; kind: 'Fig.' | 'Table'; number: number; caption: string; children: ReactNode }) {
   return (
     <figure className="page-figure">
       <figcaption>
         <i>
           {kind} {number}
         </i>{' '}
-        · {caption}
+        · <EditableText id={`caption:${id}`} auto={caption} label={`Caption of ${kind === 'Fig.' ? 'figure' : 'table'} ${number}`} inline />
       </figcaption>
       {children}
     </figure>
   );
 }
 
-function renderBlock(block: Block, engine: Engine, period: Period, numbering: Numbering): ReactNode {
+interface Context {
+  engine: Engine;
+  period: Period;
+  numbering: Numbering;
+  drafter: Drafter;
+  scheme: Scheme;
+}
+
+function renderBlock(block: Block, { engine, period, numbering, drafter, scheme }: Context): ReactNode {
   const scope: TextScope = { engine, period };
   const metricOf = (key: string) => engine.template.metrics.find((m) => m.key === key)!;
   const half = 'width' in block && block.width === 'half';
@@ -60,7 +73,7 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
     case 'section':
       return (
         <div className="page-section">
-          <h2>{fillText(block.title, scope) ?? block.title}</h2>
+          <EditableText id={`section:${block.id}`} auto={fillText(block.title, scope) ?? block.title} label="Section title" as="h2" />
           {block.note && <span className="page-muted">{fillText(block.note, scope)}</span>}
         </div>
       );
@@ -70,11 +83,11 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
       const periods = periodsFor(block, engine, period);
       const metric = metricOf(block.series[0].metric);
       return (
-        <Figure kind="Fig." number={++numbering.figure} caption={caption}>
+        <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <ColumnsChart
             caption={caption}
             periods={labels(periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, SERIES_COLORS[i]))}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, SERIES_COLORS[i], scheme.texture && i === 1))}
             format={(v) => formatValue(metric, v)}
             half={half}
           />
@@ -87,11 +100,11 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
       // One line alone is drawn in ink; colour is for telling two or more apart.
       const single = block.series.length === 1;
       return (
-        <Figure kind="Fig." number={++numbering.figure} caption={caption}>
+        <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <LinesChart
             caption={caption}
             periods={labels(periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, single ? INK : SERIES_COLORS[i]))}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, single ? INK : SERIES_COLORS[i], scheme.texture && i === 1))}
             format={(v) => formatValue(metric, v)}
             percent={metric.format === 'percent'}
             half={half}
@@ -103,7 +116,7 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
       const periods = periodsFor(block, engine, period);
       const metric = metricOf(block.columns.metric);
       return (
-        <Figure kind="Fig." number={++numbering.figure} caption={caption}>
+        <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <ColumnsAndLineChart
             caption={caption}
             periods={labels(periods)}
@@ -122,7 +135,7 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
       const other = wanted && engine.covers(wanted) ? wanted : undefined;
       const compared = other ? engine.breakdown(block.metric, other, block.by, { groups: groups.map((g) => g.name) }) : undefined;
       return (
-        <Figure kind="Fig." number={++numbering.figure} caption={caption}>
+        <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <BarsChart
             caption={caption}
             rows={groups.map((g, i) => ({ name: g.name, value: g.result.value, compare: compared?.[i].result.value }))}
@@ -137,21 +150,20 @@ function renderBlock(block: Block, engine: Engine, period: Period, numbering: Nu
     }
     case 'table':
       return (
-        <Figure kind="Table" number={++numbering.table} caption={caption}>
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
           <BreakdownTable block={block} engine={engine} period={period} />
         </Figure>
       );
     case 'crossTable':
       return (
-        <Figure kind="Table" number={++numbering.table} caption={caption}>
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
           <CrossTable block={block} engine={engine} period={period} />
         </Figure>
       );
     case 'facts':
-      return <Facts block={block} engine={engine} period={period} />;
+      return <Facts block={block} written={drafter.sentences(block.items, engine, period)} period={period} />;
     case 'narrative':
-      // Written sections arrive with editing.
-      return null;
+      return <Narrative block={block} draft={drafter.narrative(block, buildDraftInput(engine, period))} />;
   }
 }
 
@@ -168,25 +180,35 @@ function intoRows(blocks: Block[]): Block[][] {
   return rows;
 }
 
+const NO_EDITS: Edits = { editable: false, texts: {}, setText: () => {}, clearText: () => {} };
+
 interface ReportPageProps {
   engine: Engine;
   period: Period;
+  scheme?: Scheme;
+  /** The user's text edits and how to change them. Left out, the page is read-only. */
+  edits?: Edits;
+  drafter?: Drafter;
 }
 
 /** The report itself: the page that is shown, printed and exported. */
-export function ReportPage({ engine, period }: ReportPageProps) {
+export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO_EDITS, drafter = ruleDrafter }: ReportPageProps) {
   const view = engine.template.views[engine.viewKey]!;
   const scope: TextScope = { engine, period };
   const numbering: Numbering = { figure: 0, table: 0 };
-  const standfirst = view.standfirst ? fillText(view.standfirst, scope) : null;
+  const context: Context = { engine, period, numbering, drafter, scheme };
+  const standfirst = view.standfirst ? (drafter.text(view.standfirst, engine, period) ?? '') : '';
   const partial = engine.isPartial(period);
 
   return (
-    <article className="report-page" data-testid="report-page">
+    <EditsContext.Provider value={edits}>
+    <article className="report-page" data-testid="report-page" data-scheme={scheme.id} style={schemeStyle(scheme)}>
       <header className="page-head">
-        {view.kicker && <span className="page-kicker">{fillText(view.kicker, scope) ?? view.kicker}</span>}
-        <h1>{fillText(view.title, scope) ?? `${engine.template.name}: ${period.label}`}</h1>
-        {standfirst && <p className="page-standfirst">{standfirst}</p>}
+        <EditableText id="kicker" auto={view.kicker ? (fillText(view.kicker, scope) ?? view.kicker) : ''} label="Line above the headline" className="page-kicker" placeholder="Add a line above the headline" />
+        <EditableText id="title" auto={fillText(view.title, scope) ?? `${engine.template.name}: ${period.label}`} label="Headline" as="h1" />
+        {(standfirst !== '' || edits.texts.standfirst) && (
+          <EditableText id="standfirst" auto={standfirst} label="Summary" as="p" className="page-standfirst" multiline />
+        )}
         {partial && (
           <p className="page-muted" data-testid="partial-note">
             {period.label} is not over yet. These figures run through {formatDay(engine.asOf)} and will change.
@@ -201,7 +223,7 @@ export function ReportPage({ engine, period }: ReportPageProps) {
       )}
 
       {intoRows(view.blocks).map((row) => {
-        const rendered = row.map((block) => ({ block, node: renderBlock(block, engine, period, numbering) }));
+        const rendered = row.map((block) => ({ block, node: renderBlock(block, context) }));
         if (rendered.every((r) => r.node === null)) return null;
         return (
           <div key={row[0].id} className={row.length === 2 ? 'page-row page-row-two' : 'page-row'}>
@@ -217,10 +239,11 @@ export function ReportPage({ engine, period }: ReportPageProps) {
       {view.notes.length > 0 && (
         <footer className="page-notes">
           {view.notes.map((note, i) => (
-            <p key={i}>{fillText(note, scope) ?? note}</p>
+            <EditableText key={i} id={`footnote:${i}`} auto={fillText(note, scope) ?? note} label={`Note ${i + 1}`} as="p" />
           ))}
         </footer>
       )}
     </article>
+    </EditsContext.Provider>
   );
 }

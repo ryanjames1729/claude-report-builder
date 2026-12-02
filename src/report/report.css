@@ -5,22 +5,127 @@
  */
 
 .wrap-report {
-  align-items: center;
+  max-width: 1168px;
 }
 
-.wrap-report > .report-controls,
-.wrap-report > .foot,
-.wrap-report > .notice {
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 816px) minmax(0, 264px);
+  gap: var(--space-5);
+  align-items: start;
+  justify-content: center;
+}
+
+.review-page {
+  min-width: 0;
+}
+
+.rail {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.rail-section h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.rail .segmented,
+.rail .period-select,
+.rail .btn {
   width: 100%;
-  max-width: 816px;
 }
 
-.report-controls {
+.rail .segmented button {
+  flex: 1;
+  padding: 0 6px;
+}
+
+.schemes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.scheme {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scheme[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.scheme-dots {
+  display: inline-flex;
+}
+
+.scheme-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--card);
+  margin-left: -4px;
+}
+
+.scheme-dots i:first-child {
+  margin-left: 0;
+}
+
+.link-button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.btn-small {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+@media (max-width: 1140px) {
+  .review {
+    grid-template-columns: minmax(0, 816px);
+  }
+
+  .rail {
+    position: static;
+    order: -1;
+  }
 }
 
 .segmented {
@@ -93,6 +198,7 @@
 }
 
 .report-page h1 {
+  color: var(--page-title);
   font-family: var(--font-serif);
   font-weight: 500;
   font-size: 42px;
@@ -144,7 +250,7 @@
   align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
-  border-top: 2px solid var(--page-ink);
+  border-top: 2px solid var(--page-rule-strong);
   padding-top: 10px;
   margin-top: 8px;
 }
@@ -174,7 +280,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 10px 0 18px;
-  border-top: 1px solid var(--page-ink);
+  border-top: 1px solid var(--page-rule-strong);
 }
 
 .figure-label,
@@ -480,5 +586,307 @@
 
   .page-row-two {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Editing. Everything here is for the screen; none of it prints or exports. */
+.editable {
+  min-width: 0;
+}
+
+.editable-inline {
+  display: inline;
+}
+
+.editable-text {
+  border-radius: 3px;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  cursor: text;
+}
+
+.editable-text:hover {
+  outline-color: var(--page-rule);
+}
+
+.editable-text:focus {
+  outline: 2px solid var(--page-editing);
+  box-shadow: 0 0 0 7px #eef2ff;
+}
+
+.editable-text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--page-ink-2);
+  font-style: italic;
+}
+
+.editable-multiline {
+  white-space: pre-wrap;
+}
+
+.edit-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--page-editing);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.editable:not(.editable-inline) > .edit-mark {
+  margin: 4px 0 0;
+}
+
+.edit-mark button,
+.edit-stale button,
+.facts-actions button,
+.fact-remove {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--page-rule);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--page-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.edit-stale {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--page-editing);
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--page-ink);
+}
+
+.edit-stale-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.facts li {
+  align-items: start;
+}
+
+.facts li .editable {
+  grid-column: 2;
+}
+
+.facts li {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+
+.fact-remove {
+  opacity: 0;
+}
+
+.facts li:hover .fact-remove,
+.fact-remove:focus-visible {
+  opacity: 1;
+}
+
+.facts-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.narrative-text {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.45;
+  min-height: 1.45em;
+}
+
+/* Settings dialog */
+.settings {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -20px rgba(16, 24, 40, 0.45);
+}
+
+.settings::backdrop {
+  background: rgba(11, 16, 32, 0.45);
+}
+
+.settings-head,
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 1;
+}
+
+.settings-foot {
+  justify-content: flex-start;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  top: auto;
+  bottom: 0;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-5);
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting:last-child {
+  border-bottom: 0;
+}
+
+.setting-changed {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.setting input[type='text'],
+.setting input[type='number'],
+.setting select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--field);
+  color: var(--ink);
+  max-width: 100%;
+}
+
+.setting > input[type='text'] {
+  width: 100%;
+}
+
+.setting input[type='number'] {
+  width: 120px;
+}
+
+.setting-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.6fr) 56px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.rule-order {
+  display: flex;
+  gap: 2px;
+}
+
+.rule-order button,
+.rule-remove {
+  min-width: 32px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rule-remove {
+  padding: 0 10px;
+}
+
+.rule-order button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rule input {
+  width: 100%;
+}
+
+.rule-count {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.unmatched {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 640px) {
+  .rule {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .rule > input:nth-of-type(2),
+  .rule .rule-label + input {
+    grid-column: 1 / -1;
+  }
+}
+
+@media print {
+  .screen-only {
+    display: none !important;
   }
 }
