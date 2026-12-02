@@ -12,14 +12,30 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 | Narrative text | The app writes factual sentences from template rules; interpretation and next steps are text boxes the user edits. Built so AI drafting with an API key can be added later. |
 | Templates | Template files in the repo plus a column-mapping step. No in-app template builder in v1. |
 | Second use case | A generic "any spreadsheet" template, to prove the app is not IT-only. |
+| Added templates | Department Budget and Division Attendance, added at the scope gate. No sample exports yet, so both are scoped on the assumed columns below. |
 
 ## v1 must-haves
 
 1. **Load and keep data, in the browser only.** Upload CSV or XLSX, confirm which columns match what the template needs, and save the dataset in the browser. A later export merges into the saved dataset by ID (new rows added, changed rows updated), so history builds up month to month. The dataset can be backed up to a file and restored.
 2. **Template system.** A template is a config file that defines required columns, derived fields (such as topic from keyword rules), settings (such as the 4-hour and 24-hour targets), metrics, sections, charts, tables and fact sentences. Adding a template means adding a file, not changing app code. Template settings are editable in the app.
-3. **Three templates shipped.** IT Tickets Monthly, IT Tickets Quarterly, and Generic Spreadsheet (any file with a date column and a category column: counts over time, breakdown by category, this period against the last).
+3. **Five templates shipped.**
+   - **IT Tickets Monthly** and **IT Tickets Quarterly**, matching the two sample PDFs.
+   - **Generic Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
+   - **Department Budget.** Budget against actual for one department or several. Shows spent and remaining for the year to date, percent spent against percent of the fiscal year elapsed, variance by category with over-budget lines flagged, and spend by month when the file has dates. Fiscal year start is a setting (default 1 July).
+   - **Division Attendance.** Attendance rate, absences and tardies by division and grade, trend by week, pattern by day of week, and a count of students above a chronic-absence threshold (a setting, default 10% of days). The report shows counts, not student names, unless a setting turns names on.
 4. **Report view.** Pick a template, dataset and period. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and editable narrative blocks. Edits are saved per report and period.
 5. **Export.** A print-quality PDF through the browser's print dialog, and a single self-contained HTML file. Neither contains raw rows beyond what the report shows.
+
+### Assumed inputs for the two added templates
+
+These are assumptions until real exports are checked against them. Column mapping covers different column names; it does not cover a different file shape.
+
+| Template | Assumed file shape | Required columns | Optional columns |
+|---|---|---|---|
+| Department Budget | One file, one row per budget line (or per budget line per month) | Category or account, budget amount, actual amount | Department, date or month, vendor, description |
+| Division Attendance | One file, one row per student per day (or per class period) with a status | Date, division, status (present, absent, tardy, excused) | Student ID, grade, reason |
+
+Test files for these two templates in the repo are made-up data. Real exports are never committed to the repo.
 
 ## Not in v1
 
@@ -29,7 +45,9 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 - Direct connections to HappyFox, ConnectWise, Google Sheets or any other API. Input is file upload only.
 - Scheduled or emailed reports.
 - Hand-entered monthly totals from before ticket-level data (July 2024 to October 2025). The quarterly template covers ticket-level data only in v1, so its volume chart starts in Q4 2025.
-- Tartan phishing and technology budget templates.
+- Tartan phishing template.
+- Reports that join two files, such as a transaction ledger in one file and budget amounts in another. Each v1 template reads one dataset.
+- Attendance exports that list only absences and tardies with no present rows. An attendance rate needs enrollment and school-day counts that such a file does not hold.
 - PowerPoint, Word or Google Docs export.
 - Desktop or mobile app packaging.
 
@@ -39,9 +57,11 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 2. **Merge works.** Start from the 2 Dec 2025 to 1 Dec 2026 HappyFox CSV alone, then load the workbook's Tickets tab on top. Ticket count goes from 2,947 to 3,262 with no duplicates, and the merge summary says how many were added, updated and unchanged.
 3. **Nothing leaves the browser.** Load the app, turn off Wi-Fi, then upload the CSV and build a report. It works. With Wi-Fi on, the browser's Network tab shows no request carrying file data.
 4. **Not IT-only.** Upload any non-ticket spreadsheet with a date and a category column, pick Generic Spreadsheet, map two columns, and get a report with a trend chart, a category breakdown and a prior-period comparison.
-5. **Templates are files.** Copy the Generic Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
-6. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
-7. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
+5. **Budget report.** Load the made-up budget sample (or a real budget file in the assumed shape), pick Department Budget, and get year-to-date spent and remaining, percent spent against percent of year elapsed, and a category table with over-budget lines flagged. The totals match a sum done by hand in a spreadsheet.
+6. **Attendance report.** Load the made-up attendance sample (or a real file in the assumed shape), pick Division Attendance, and get an attendance rate per division, absences and tardies by grade, and a weekly trend. No student names appear unless the setting is turned on.
+7. **Templates are files.** Copy the Generic Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
+8. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
+9. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
 
 ## Open risks
 
@@ -49,10 +69,12 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 - **Exports hold personal data.** The HappyFox CSV carries full ticket messages, student names and staff emails. The app will not upload it, but the saved browser dataset and any backup file hold it. v1 should drop columns the template does not need (such as Original Message) before saving.
 - **Quarterly report loses its long history.** Without the hand-entered totals, the quarterly volume chart starts in Q4 2025 rather than Q3 2024. If that matters for the MSP meeting, it moves up from "not in v1".
 - **Topic rules decide a lot.** "Other" is the largest topic and Apple ID tickets land under Classroom AV. The rules move from the workbook's Settings tab into the template; they stay editable, but the reports are only as good as the rules.
-- **Template format can sprawl.** Three templates is enough to shape the format but not to prove it. A fourth with very different needs (budget against actual, for example) may force changes.
+- **Budget and Attendance are built without real exports.** Both templates rest on the assumed file shapes above. If the real budget export is a transaction ledger with budgets held elsewhere, or the real attendance export lists only absences, the template will need rework or a second input file. A sample export of each, even with names removed, before Phase 3 removes this risk.
+- **Attendance is student data.** It is more sensitive than ticket data. The same rules apply (nothing uploaded, unused columns dropped before saving), and the report defaults to counts with no names. Who may load attendance files into a browser is a school policy question, not something the app can enforce.
+- **Three data shapes, one template format.** Tickets are counted events, budgets are summed amounts compared with a target, and attendance is a rate. The template format has to handle counts, sums and ratios from the start. That is a better test of "works across departments" than three ticket-like templates, but it makes the engine milestone larger.
 - **PDF through the print dialog varies by browser.** Chrome is the target. Safari and Firefox may paginate differently.
 - **Hosting is undecided.** A browser-only app can sit on GitHub Pages or any static host. Where it lives, and whether the URL is public, is a Phase 2 decision.
 
 ## Size: M
 
-Several sessions. The work is a data loader with merge, a template and metric engine, a report renderer with charts, three templates and two export paths. That is well past five files, but there is no backend, login or database, which keeps it out of L.
+Several sessions, at the upper end of M now that there are five templates across three data shapes. The work is a data loader with merge, a template and metric engine, a report renderer with charts, five templates and two export paths. That is well past five files, but there is no backend, login or database, which keeps it out of L.
