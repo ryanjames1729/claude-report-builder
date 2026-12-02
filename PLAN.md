@@ -52,9 +52,9 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 **Builds:** three clearly different design directions, each a clickable mock-up of the same four screens: start (pick a template), load data and map columns, the report with its editing controls, and the printed report page. Each direction makes its own choices on layout (for example a step-by-step flow against a single workspace with a side panel), type, colour, density and chart styling, in light and dark. All numbers and names in the mock-ups are made up, because the comparison page is hosted outside the app.
 
-Published as one comparison page with a switcher, so the same screen can be flipped between directions A, B and C. Ryan picks one, or names parts to combine. One refinement round on the pick follows if needed. The result is written down as design tokens and a short component guide that every later milestone follows.
+Published as one private design canvas with a row per direction (A · Guided, B · Workspace, C · Editorial), so the same screen can be compared across rows. The canvas is not kept in the repo. Ryan picks one, or names parts to combine. One refinement round on the pick follows if needed. The result is written down as design tokens and a short component guide that every later milestone follows.
 
-**Files:** `design/directions.html` (the comparison page), then `src/styles/tokens.css` and `design/DESIGN.md` once a direction is chosen.
+**Files:** none in the repo for the comparison itself; then `src/styles/tokens.css` and `design/DESIGN.md` once a direction is chosen.
 
 **Verified by:** Ryan's choice. Before showing: each direction is checked in light and dark, at laptop and phone width, for text contrast, and with the dataviz skill's chart rules.
 
