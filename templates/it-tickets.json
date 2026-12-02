@@ -7,21 +7,595 @@
   "source": "Help desk export",
   "datasetName": "Help desk tickets",
   "fields": [
-    { "key": "ticketId", "label": "Ticket ID", "type": "text", "required": true, "mergeKey": true, "aliases": ["Ticket ID", "ID", "Ticket Number"] },
-    { "key": "subject", "label": "Subject", "type": "text", "required": true, "aliases": ["Ticket Subject", "Subject", "Title"] },
-    { "key": "created", "label": "Created", "type": "datetime", "required": true, "aliases": ["Created At", "Created", "Date Created", "Opened At"] },
-    { "key": "closed", "label": "Closed", "type": "datetime", "required": true, "aliases": ["Last Closed At", "Closed At", "Resolved At"], "help": "Blank for tickets that are still open." },
-    { "key": "status", "label": "Status", "type": "text", "required": true, "aliases": ["Ticket Status", "Status"] },
-    { "key": "assignedTo", "label": "Assigned to", "type": "text", "required": true, "aliases": ["Assigned Agent Name", "Assigned Agent", "Assigned To", "Assignee"] },
-    { "key": "firstReplyMinutes", "label": "First reply, minutes", "type": "number", "required": true, "aliases": ["First Response Time (Minutes)", "First Response (min)", "First Response Time"] },
-    { "key": "closedBy", "label": "Closed by", "type": "text", "aliases": ["Last Closed By", "Closed By"] },
-    { "key": "priority", "label": "Priority", "type": "text", "aliases": ["Ticket Priority", "Priority"] },
-    { "key": "category", "label": "Category", "type": "text", "aliases": ["Ticket Category", "Category"] },
-    { "key": "tags", "label": "Tags", "type": "list", "aliases": ["Ticket Tags", "Tags"] },
-    { "key": "requesterEmail", "label": "Requester email", "type": "text", "aliases": ["Contact Email", "Requester Email"], "help": "Used only to tell staff, students and parents apart." },
-    { "key": "agentReplies", "label": "Agent replies", "type": "number", "aliases": ["Number of Agent Replies", "Agent Replies"] },
-    { "key": "privateNotes", "label": "Private notes", "type": "number", "aliases": ["Number of Agent Private Notes", "Private Notes"] },
-    { "key": "updated", "label": "Last updated", "type": "datetime", "aliases": ["Last Updated At", "Updated At"] }
+    {
+      "key": "ticketId",
+      "label": "Ticket ID",
+      "type": "text",
+      "required": true,
+      "mergeKey": true,
+      "aliases": [
+        "Ticket ID",
+        "ID",
+        "Ticket Number"
+      ]
+    },
+    {
+      "key": "subject",
+      "label": "Subject",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "Ticket Subject",
+        "Subject",
+        "Title"
+      ]
+    },
+    {
+      "key": "created",
+      "label": "Created",
+      "type": "datetime",
+      "required": true,
+      "aliases": [
+        "Created At",
+        "Created",
+        "Date Created",
+        "Opened At"
+      ]
+    },
+    {
+      "key": "closed",
+      "label": "Closed",
+      "type": "datetime",
+      "required": true,
+      "aliases": [
+        "Last Closed At",
+        "Closed At",
+        "Resolved At"
+      ],
+      "help": "Blank for tickets that are still open."
+    },
+    {
+      "key": "status",
+      "label": "Status",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "Ticket Status",
+        "Status"
+      ]
+    },
+    {
+      "key": "assignedTo",
+      "label": "Assigned to",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "Assigned Agent Name",
+        "Assigned Agent",
+        "Assigned To",
+        "Assignee"
+      ]
+    },
+    {
+      "key": "firstReplyMinutes",
+      "label": "First reply, minutes",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "First Response Time (Minutes)",
+        "First Response (min)",
+        "First Response Time"
+      ]
+    },
+    {
+      "key": "closedBy",
+      "label": "Closed by",
+      "type": "text",
+      "aliases": [
+        "Last Closed By",
+        "Closed By"
+      ]
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "type": "text",
+      "aliases": [
+        "Ticket Priority",
+        "Priority"
+      ]
+    },
+    {
+      "key": "category",
+      "label": "Category",
+      "type": "text",
+      "aliases": [
+        "Ticket Category",
+        "Category"
+      ]
+    },
+    {
+      "key": "tags",
+      "label": "Tags",
+      "type": "list",
+      "aliases": [
+        "Ticket Tags",
+        "Tags"
+      ]
+    },
+    {
+      "key": "requesterEmail",
+      "label": "Requester email",
+      "type": "text",
+      "aliases": [
+        "Contact Email",
+        "Requester Email"
+      ],
+      "help": "Used only to tell staff, students and parents apart."
+    },
+    {
+      "key": "agentReplies",
+      "label": "Agent replies",
+      "type": "number",
+      "aliases": [
+        "Number of Agent Replies",
+        "Agent Replies"
+      ]
+    },
+    {
+      "key": "privateNotes",
+      "label": "Private notes",
+      "type": "number",
+      "aliases": [
+        "Number of Agent Private Notes",
+        "Private Notes"
+      ]
+    },
+    {
+      "key": "updated",
+      "label": "Last updated",
+      "type": "datetime",
+      "aliases": [
+        "Last Updated At",
+        "Updated At"
+      ]
+    }
+  ],
+  "asOfFields": [
+    "updated",
+    "created",
+    "closed"
+  ],
+  "settings": [
+    {
+      "key": "firstReplyTargetHours",
+      "label": "First reply within",
+      "type": "number",
+      "default": 4,
+      "unit": "hours",
+      "help": "Clock hours from when a ticket is created to the first reply, nights and weekends included."
+    },
+    {
+      "key": "resolveTargetHours",
+      "label": "Resolved within",
+      "type": "number",
+      "default": 24,
+      "unit": "hours",
+      "help": "Clock hours from when a ticket is created to when it was last closed."
+    },
+    {
+      "key": "closedStatuses",
+      "label": "Statuses that mean closed",
+      "type": "list",
+      "default": [
+        "Closed"
+      ],
+      "help": "A ticket with any other status counts as open, even if it was closed once and reopened."
+    },
+    {
+      "key": "topicRules",
+      "label": "Topic rules",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Automated alerts",
+          "keywords": [
+            "alert:",
+            "security alert",
+            "delivery status notification",
+            "undeliverable",
+            "automatic reply"
+          ]
+        },
+        {
+          "label": "Phishing & security reports",
+          "keywords": [
+            "phishing",
+            "phish",
+            "spam",
+            "scam",
+            "suspicious"
+          ]
+        },
+        {
+          "label": "Printing & copiers",
+          "keywords": [
+            "print",
+            "copier",
+            "toner",
+            "scan",
+            "fax"
+          ]
+        },
+        {
+          "label": "Accounts & passwords",
+          "keywords": [
+            "password",
+            "identity",
+            "login",
+            "log in",
+            "sign in",
+            "sign-in",
+            "locked out",
+            "mfa"
+          ]
+        },
+        {
+          "label": "Badges, doors & cameras",
+          "keywords": [
+            "badge",
+            "door",
+            "camera",
+            "key card",
+            "keycard"
+          ]
+        },
+        {
+          "label": "Phones & PA",
+          "keywords": [
+            "phone",
+            "voicemail",
+            "extension",
+            "intercom",
+            "pa system"
+          ]
+        },
+        {
+          "label": "Classroom AV & events",
+          "keywords": [
+            "av-",
+            "projector",
+            "smartboard",
+            "smart board",
+            "speakers",
+            "display adapter",
+            "hdmi",
+            "microphone"
+          ]
+        },
+        {
+          "label": "Chromebooks",
+          "keywords": [
+            "chromebook",
+            "chrome book"
+          ]
+        },
+        {
+          "label": "iPads",
+          "keywords": [
+            "ipad"
+          ]
+        },
+        {
+          "label": "Laptops & computers",
+          "keywords": [
+            "macbook",
+            "laptop",
+            "computer",
+            "loaner",
+            "charger",
+            "desktop"
+          ]
+        },
+        {
+          "label": "Network & Wi-Fi",
+          "keywords": [
+            "wifi",
+            "wi-fi",
+            "internet",
+            "network",
+            "outage"
+          ]
+        },
+        {
+          "label": "Academic apps",
+          "keywords": [
+            "app-academic",
+            "gradebook",
+            "reading app",
+            "learning app"
+          ]
+        },
+        {
+          "label": "Admin & business apps",
+          "keywords": [
+            "app-admin",
+            "payroll",
+            "accounting",
+            "calendar"
+          ]
+        }
+      ],
+      "help": "Each ticket gets the first topic, top to bottom, with a keyword found in its subject or tags. Tickets that match nothing are Other."
+    },
+    {
+      "key": "notRequests",
+      "label": "Topics that are not IT requests",
+      "type": "list",
+      "default": [
+        "Automated alerts",
+        "Phishing & security reports",
+        "Not an IT request"
+      ],
+      "help": "Left out when the report counts real requests, such as tickets with no reply logged."
+    },
+    {
+      "key": "yearStartMonth",
+      "label": "Year starts in",
+      "type": "month",
+      "default": 7
+    }
+  ],
+  "derived": [
+    {
+      "kind": "valueWhen",
+      "key": "resolved",
+      "label": "Resolved",
+      "source": "closed",
+      "where": {
+        "field": "status",
+        "op": "in",
+        "value": {
+          "setting": "closedStatuses"
+        }
+      }
+    },
+    {
+      "kind": "duration",
+      "key": "hoursToResolve",
+      "label": "Hours to resolve",
+      "from": "created",
+      "to": "resolved",
+      "unit": "hours"
+    },
+    {
+      "kind": "scale",
+      "key": "firstReplyHours",
+      "label": "Hours to first reply",
+      "source": "firstReplyMinutes",
+      "divideBy": 60
+    },
+    {
+      "kind": "keywordClass",
+      "key": "topic",
+      "label": "Topic",
+      "sources": [
+        "subject",
+        "tags"
+      ],
+      "rulesSetting": "topicRules",
+      "fallback": "Other"
+    },
+    {
+      "kind": "age",
+      "key": "ageDays",
+      "label": "Age in days",
+      "from": "created",
+      "unit": "days"
+    },
+    {
+      "kind": "bucket",
+      "key": "ageBand",
+      "label": "Age",
+      "source": "ageDays",
+      "edges": [
+        7,
+        14,
+        30,
+        60
+      ],
+      "labels": [
+        "0 to 7 days",
+        "8 to 14 days",
+        "15 to 30 days",
+        "31 to 60 days",
+        "Over 60 days"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "count",
+      "key": "opened",
+      "label": "Tickets opened"
+    },
+    {
+      "kind": "count",
+      "key": "resolved",
+      "label": "Tickets resolved",
+      "dateField": "resolved"
+    },
+    {
+      "kind": "pointInTime",
+      "key": "openAtEnd",
+      "label": "Open at period end",
+      "startField": "created",
+      "endField": "resolved",
+      "better": "down"
+    },
+    {
+      "kind": "pointInTime",
+      "key": "openNow",
+      "label": "Open now",
+      "startField": "created",
+      "endField": "resolved",
+      "at": "asOf",
+      "better": "down"
+    },
+    {
+      "kind": "share",
+      "key": "firstReplyOnTarget",
+      "label": "First reply within target",
+      "where": {
+        "field": "firstReplyHours",
+        "op": "notEmpty"
+      },
+      "of": {
+        "field": "firstReplyHours",
+        "op": "lte",
+        "value": {
+          "setting": "firstReplyTargetHours"
+        }
+      },
+      "format": "percent",
+      "decimals": 1,
+      "better": "up"
+    },
+    {
+      "kind": "share",
+      "key": "resolvedOnTarget",
+      "label": "Resolved within target",
+      "dateField": "resolved",
+      "of": {
+        "field": "hoursToResolve",
+        "op": "lte",
+        "value": {
+          "setting": "resolveTargetHours"
+        }
+      },
+      "format": "percent",
+      "decimals": 1,
+      "better": "up"
+    },
+    {
+      "kind": "median",
+      "key": "medianHoursToResolve",
+      "label": "Median hours to resolve",
+      "dateField": "resolved",
+      "field": "hoursToResolve",
+      "format": "hours",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "percentile",
+      "key": "slowestTenthHours",
+      "label": "Slowest 10% took over",
+      "dateField": "resolved",
+      "field": "hoursToResolve",
+      "p": 90,
+      "format": "hours",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "share",
+      "key": "resolvedAfterAWeek",
+      "label": "Closed after more than seven days",
+      "dateField": "resolved",
+      "of": {
+        "field": "hoursToResolve",
+        "op": "gt",
+        "value": 168
+      },
+      "format": "percent",
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "requestsOpened",
+      "label": "IT requests opened",
+      "where": {
+        "field": "topic",
+        "op": "notIn",
+        "value": {
+          "setting": "notRequests"
+        }
+      }
+    },
+    {
+      "kind": "share",
+      "key": "noReplyLogged",
+      "label": "Requests with no reply logged",
+      "where": {
+        "field": "topic",
+        "op": "notIn",
+        "value": {
+          "setting": "notRequests"
+        }
+      },
+      "of": {
+        "any": [
+          {
+            "field": "agentReplies",
+            "op": "isEmpty"
+          },
+          {
+            "field": "agentReplies",
+            "op": "eq",
+            "value": 0
+          }
+        ]
+      },
+      "format": "percent",
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "closedSoFar",
+      "label": "Closed so far",
+      "where": {
+        "field": "resolved",
+        "op": "notEmpty"
+      }
+    },
+    {
+      "kind": "count",
+      "key": "stillOpen",
+      "label": "Still open",
+      "where": {
+        "field": "resolved",
+        "op": "isEmpty"
+      },
+      "better": "down"
+    },
+    {
+      "kind": "share",
+      "key": "closedOnTarget",
+      "label": "Closed within target",
+      "where": {
+        "field": "resolved",
+        "op": "notEmpty"
+      },
+      "of": {
+        "field": "hoursToResolve",
+        "op": "lte",
+        "value": {
+          "setting": "resolveTargetHours"
+        }
+      },
+      "format": "percent",
+      "better": "up"
+    },
+    {
+      "kind": "median",
+      "key": "medianHoursToClose",
+      "label": "Median hours to close",
+      "field": "hoursToResolve",
+      "format": "hours",
+      "decimals": 1,
+      "better": "down"
+    }
   ],
   "views": {
     "monthly": {

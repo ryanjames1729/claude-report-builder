@@ -1,0 +1,124 @@
+import type { ViewKey } from '../templates/schema';
+
+/**
+ * Periods of time. All dates in the app are clock times as written in the file, held as if
+ * they were UTC, so everything here works in UTC and never shifts between time zones.
+ */
+export type Grain = 'day' | 'month' | 'quarter' | 'year';
+
+export interface Period {
+  grain: Grain;
+  /** First instant of the period. */
+  start: number;
+  /** First instant after the period. */
+  end: number;
+  /** "November 2026", "Q4 2026", "2026–27". */
+  label: string;
+  /** For chart axes: "Nov ’26", "Q4 ’26", "12". */
+  shortLabel: string;
+}
+
+export const VIEW_GRAIN: Record<ViewKey, Grain> = { monthly: 'month', quarterly: 'quarter', annual: 'year' };
+
+/** The school and fiscal year start in July unless a template says otherwise. */
+export const DEFAULT_YEAR_START = 7;
+
+const DAY = 86_400_000;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const short = (month: number) => MONTHS[month].slice(0, 3);
+const yy = (year: number) => `’${String(year % 100).padStart(2, '0')}`;
+/** Months since year 0, so month arithmetic is plain addition. */
+const monthIndex = (ms: number) => {
+  const d = new Date(ms);
+  return d.getUTCFullYear() * 12 + d.getUTCMonth();
+};
+const fromIndex = (index: number) => Date.UTC(Math.floor(index / 12), ((index % 12) + 12) % 12, 1);
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+function months(grain: Exclude<Grain, 'day'>): number {
+  return grain === 'month' ? 1 : grain === 'quarter' ? 3 : 12;
+}
+
+function build(grain: Exclude<Grain, 'day'>, startIndex: number, yearStart: number): Period {
+  const start = fromIndex(startIndex);
+  const end = fromIndex(startIndex + months(grain));
+  const year = Math.floor(startIndex / 12);
+  const month = mod(startIndex, 12);
+
+  if (grain === 'month') {
+    return { grain, start, end, label: `${MONTHS[month]} ${year}`, shortLabel: `${short(month)} ${yy(year)}` };
+  }
+  if (grain === 'quarter') {
+    // Quarters are three-month blocks counted from the year start. When those line up with
+    // calendar quarters (a January, April, July or October start) they get the familiar name.
+    if (month % 3 === 0) {
+      const q = month / 3 + 1;
+      return { grain, start, end, label: `Q${q} ${year}`, shortLabel: `Q${q} ${yy(year)}` };
+    }
+    const last = mod(month + 2, 12);
+    const lastYear = Math.floor((startIndex + 2) / 12);
+    const label = `${short(month)}${lastYear !== year ? ` ${year}` : ''} to ${short(last)} ${lastYear}`;
+    return { grain, start, end, label, shortLabel: `${short(month)}–${short(last)} ${yy(lastYear)}` };
+  }
+  if (yearStart === 1) return { grain, start, end, label: String(year), shortLabel: String(year) };
+  const span = `${year}–${String((year + 1) % 100).padStart(2, '0')}`;
+  return { grain, start, end, label: span, shortLabel: span };
+}
+
+/** The period of the given size that contains a moment. */
+export function periodOf(grain: Grain, at: number, yearStart = DEFAULT_YEAR_START): Period {
+  if (grain === 'day') {
+    const start = Math.floor(at / DAY) * DAY;
+    const d = new Date(start);
+    return {
+      grain,
+      start,
+      end: start + DAY,
+      label: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`,
+      shortLabel: String(d.getUTCDate()),
+    };
+  }
+  const index = monthIndex(at);
+  const offset = mod(index - (yearStart - 1), months(grain));
+  return build(grain, index - offset, yearStart);
+}
+
+/** The period `count` steps later (or earlier, for a negative count). */
+export function shiftPeriod(period: Period, count: number, yearStart = DEFAULT_YEAR_START): Period {
+  if (period.grain === 'day') return periodOf('day', period.start + count * DAY, yearStart);
+  return build(period.grain, monthIndex(period.start) + count * months(period.grain), yearStart);
+}
+
+/** The same period one year earlier: November 2025 for November 2026. */
+export function yearEarlier(period: Period, yearStart = DEFAULT_YEAR_START): Period {
+  if (period.grain === 'day') {
+    const d = new Date(period.start);
+    return periodOf('day', Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate()), yearStart);
+  }
+  return build(period.grain, monthIndex(period.start) - 12, yearStart);
+}
+
+/** The last `count` periods ending with this one, oldest first. */
+export function trailing(period: Period, count: number, yearStart = DEFAULT_YEAR_START): Period[] {
+  return Array.from({ length: count }, (_, i) => shiftPeriod(period, i - (count - 1), yearStart));
+}
+
+/** The smaller periods that make up a period: the days of a month, the quarters of a year. */
+export function subPeriods(period: Period, grain: Grain, yearStart = DEFAULT_YEAR_START): Period[] {
+  const parts: Period[] = [];
+  for (let part = periodOf(grain, period.start, yearStart); part.start < period.end; part = shiftPeriod(part, 1, yearStart)) {
+    parts.push(part);
+  }
+  return parts;
+}
+
+/** Every period of a size that has any data, newest first, for the period picker. */
+export function periodsBetween(grain: Grain, earliest: number, latest: number, yearStart = DEFAULT_YEAR_START): Period[] {
+  const list: Period[] = [];
+  const first = periodOf(grain, earliest, yearStart);
+  for (let p = periodOf(grain, latest, yearStart); p.start >= first.start; p = shiftPeriod(p, -1, yearStart)) {
+    list.push(p);
+  }
+  return list;
+}

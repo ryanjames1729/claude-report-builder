@@ -25,7 +25,7 @@ export const fieldSchema = z.object({
 export const settingSchema = z.object({
   key,
   label: z.string().min(1),
-  type: z.enum(['number', 'text', 'boolean', 'month', 'choice', 'keywordRules']),
+  type: z.enum(['number', 'text', 'boolean', 'month', 'choice', 'list', 'keywordRules']),
   default: z.unknown(),
   unit: z.string().optional(),
   options: z.array(z.string()).optional(),
@@ -99,6 +99,41 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     map: z.record(z.string(), z.string()),
     fallback: z.string().optional(),
   }),
+  /** The source value when the condition holds, otherwise empty. For example, a closed date only when the status says closed. */
+  z.object({
+    kind: z.literal('valueWhen'),
+    key,
+    label: z.string().min(1),
+    source: key,
+    where: filterSchema,
+  }),
+  /** A number multiplied or divided by a constant, such as minutes into hours. */
+  z.object({
+    kind: z.literal('scale'),
+    key,
+    label: z.string().min(1),
+    source: key,
+    multiplyBy: z.number().default(1),
+    divideBy: z.number().refine((n) => n !== 0, 'cannot be zero').default(1),
+  }),
+  /** Two number fields combined, such as actual minus budget. Dividing by zero gives empty. */
+  z.object({
+    kind: z.literal('combine'),
+    key,
+    label: z.string().min(1),
+    left: key,
+    op: z.enum(['add', 'subtract', 'multiply', 'divide']),
+    right: key,
+  }),
+  /** Time from a date field to the moment the data runs through. `whole` counts calendar days. */
+  z.object({
+    kind: z.literal('age'),
+    key,
+    label: z.string().min(1),
+    from: key,
+    unit: z.enum(['hours', 'days']),
+    whole: z.boolean().default(true),
+  }),
   /** Labels an email address by whether its domain matches a setting. */
   z.object({
     kind: z.literal('emailDomainClass'),
@@ -133,8 +168,29 @@ export const metricSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('share'), of: filterSchema, ...metricBase }),
   /** One metric divided by another. */
   z.object({ kind: z.literal('ratio'), numerator: key, denominator: key, ...metricBase }),
-  /** Rows "open" at the end of the period: started on or before it and not ended by then. */
-  z.object({ kind: z.literal('pointInTime'), startField: key, endField: key, ...metricBase }),
+  /**
+   * How many groups meet a test: for example, students (the groups) whose absence rate (the
+   * metric) is at or above a threshold. `rows` in the result is the number of groups.
+   */
+  z.object({
+    kind: z.literal('groupsMeeting'),
+    by: key,
+    metric: key,
+    op: z.enum(['lt', 'lte', 'gt', 'gte']),
+    value: z.union([z.number(), z.object({ setting: key })]),
+    ...metricBase,
+  }),
+  /**
+   * Rows "open" at one moment: started before it and not ended by it. The moment is the end
+   * of the period (or the end of the data, if that comes first), or always the end of the data.
+   */
+  z.object({
+    kind: z.literal('pointInTime'),
+    startField: key,
+    endField: key,
+    at: z.enum(['periodEnd', 'asOf']).default('periodEnd'),
+    ...metricBase,
+  }),
 ]);
 
 export const blockSchema = z
@@ -176,6 +232,8 @@ export const templateSchema = z.object({
   /** Whether new data is kept on the computer or held for the session only, unless the user chooses otherwise. */
   defaultRetention: z.enum(['keep', 'session']).default('keep'),
   fields: z.array(fieldSchema).min(1),
+  /** Date fields whose latest value marks how far the data runs. Defaults to each view's own date field. */
+  asOfFields: z.array(key).default([]),
   settings: z.array(settingSchema).default([]),
   derived: z.array(derivedSchema).default([]),
   metrics: z.array(metricSchema).default([]),
@@ -191,6 +249,53 @@ export const templateSchema = z.object({
 export type Template = z.infer<typeof templateSchema>;
 export type TemplateField = z.infer<typeof fieldSchema>;
 export type TemplateView = z.infer<typeof viewSchema>;
+export type Setting = z.infer<typeof settingSchema>;
+export type Derived = z.infer<typeof derivedSchema>;
+export type Metric = z.infer<typeof metricSchema>;
+
+/** The value of a keywordRules setting: the first rule with a keyword found in the text wins. */
+export interface KeywordRule {
+  label: string;
+  keywords: string[];
+}
+
+const keywordRulesSchema = z.array(z.object({ label: z.string().min(1), keywords: z.array(z.string()) }));
+
+/** Checks that a setting's value has the shape its type promises. Returns a problem, or null. */
+export function checkSettingValue(setting: Setting, value: unknown): string | null {
+  switch (setting.type) {
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value) ? null : 'must be a number';
+    case 'text':
+      return typeof value === 'string' ? null : 'must be text';
+    case 'boolean':
+      return typeof value === 'boolean' ? null : 'must be true or false';
+    case 'month':
+      return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 12
+        ? null
+        : 'must be a month number from 1 to 12';
+    case 'choice':
+      return typeof value === 'string' && (setting.options ?? []).includes(value)
+        ? null
+        : 'must be one of its options';
+    case 'list':
+      return Array.isArray(value) && value.every((item) => typeof item === 'string') ? null : 'must be a list of text';
+    case 'keywordRules':
+      return keywordRulesSchema.safeParse(value).success ? null : 'must be a list of rules, each with a label and keywords';
+  }
+}
+
+/** Every field and setting a filter mentions. */
+function filterRefs(filter: Filter, fields: Set<string>, settings: Set<string>): void {
+  if ('all' in filter) return filter.all.forEach((f) => filterRefs(f, fields, settings));
+  if ('any' in filter) return filter.any.forEach((f) => filterRefs(f, fields, settings));
+  if ('not' in filter) return filterRefs(filter.not, fields, settings);
+  fields.add(filter.field);
+  const values = Array.isArray(filter.value) ? filter.value : [filter.value];
+  for (const value of values) {
+    if (typeof value === 'object' && value !== null && 'setting' in value) settings.add(value.setting);
+  }
+}
 
 export type ValidationResult =
   | { ok: true; template: Template }
@@ -236,6 +341,100 @@ export function validateTemplate(raw: unknown): ValidationResult {
   if (template.fields.filter((f) => f.mergeKey).length > 1) {
     problems.push('fields: only one field can be the merge key');
   }
+
+  // Everything a template mentions must exist: a typo should fail here, not show as an empty report.
+  const settingByKey = new Map(template.settings.map((s) => [s.key, s]));
+  for (const setting of template.settings) {
+    const problem = checkSettingValue(setting, setting.default);
+    if (problem) problems.push(`settings.${setting.key}.default: ${problem}`);
+  }
+  const available = new Set(fieldKeys);
+  const needField = (where: string, name: string | undefined) => {
+    if (name !== undefined && !available.has(name)) problems.push(`${where}: "${name}" is not a field in this template`);
+  };
+  const needSetting = (where: string, name: string, type?: Setting['type']) => {
+    const setting = settingByKey.get(name);
+    if (!setting) problems.push(`${where}: "${name}" is not a setting in this template`);
+    else if (type && setting.type !== type) problems.push(`${where}: setting "${name}" must be of type ${type}`);
+  };
+  const needFilter = (where: string, filter: Filter | undefined) => {
+    if (!filter) return;
+    const fields = new Set<string>();
+    const settings = new Set<string>();
+    filterRefs(filter, fields, settings);
+    fields.forEach((name) => needField(where, name));
+    settings.forEach((name) => needSetting(where, name));
+  };
+
+  // A derived field may use the file's fields and the derived fields above it.
+  for (const d of template.derived) {
+    const where = `derived.${d.key}`;
+    switch (d.kind) {
+      case 'keywordClass':
+        d.sources.forEach((name) => needField(where, name));
+        needSetting(where, d.rulesSetting, 'keywordRules');
+        break;
+      case 'duration':
+        needField(where, d.from);
+        needField(where, d.to);
+        break;
+      case 'bucket':
+        needField(where, d.source);
+        if (d.labels.length !== d.edges.length + 1) problems.push(`${where}: needs one more label than edges`);
+        if (d.edges.some((edge, i) => i > 0 && edge <= d.edges[i - 1])) problems.push(`${where}: edges must increase`);
+        break;
+      case 'valueMap':
+      case 'scale':
+        needField(where, d.source);
+        break;
+      case 'valueWhen':
+        needField(where, d.source);
+        needFilter(where, d.where);
+        break;
+      case 'age':
+        needField(where, d.from);
+        break;
+      case 'combine':
+        needField(where, d.left);
+        needField(where, d.right);
+        break;
+      case 'emailDomainClass':
+        needField(where, d.source);
+        needSetting(where, d.domainSetting, 'text');
+        break;
+    }
+    available.add(d.key);
+  }
+
+  const metricByKey = new Map(template.metrics.map((m) => [m.key, m]));
+  for (const m of template.metrics) {
+    const where = `metrics.${m.key}`;
+    needField(where, m.dateField);
+    needFilter(where, m.where);
+    if ('field' in m) needField(where, m.field);
+    if (m.kind === 'share') needFilter(where, m.of);
+    if (m.kind === 'pointInTime') {
+      needField(where, m.startField);
+      needField(where, m.endField);
+    }
+    if (m.kind === 'ratio') {
+      for (const part of [m.numerator, m.denominator]) {
+        const other = metricByKey.get(part);
+        if (!other) problems.push(`${where}: "${part}" is not a metric in this template`);
+        else if (other.kind === 'ratio' || other.kind === 'groupsMeeting') {
+          problems.push(`${where}: "${part}" cannot be used inside a ratio; use plain metrics`);
+        }
+      }
+    }
+    if (m.kind === 'groupsMeeting') {
+      needField(where, m.by);
+      const other = metricByKey.get(m.metric);
+      if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
+      else if (other.kind === 'groupsMeeting') problems.push(`${where}: "${m.metric}" cannot be another group count`);
+      if (typeof m.value === 'object') needSetting(where, m.value.setting, 'number');
+    }
+  }
+  template.asOfFields.forEach((name) => needField('asOfFields', name));
 
   const views = VIEW_KEYS.filter((v) => template.views[v]);
   if (views.length === 0) {

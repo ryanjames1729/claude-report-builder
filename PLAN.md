@@ -38,9 +38,10 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 - **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key.
 - **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds).
-- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `bucket` (number into ranges), `valueMap` (rename or group values), `emailDomainClass`.
+- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
-- **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), and point-in-time (rows "open" at a given moment from a start and end date field).
+- **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), groups-meeting (how many groups, such as students, pass a test on another metric), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
+- **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **views**: a template is one report type with a monthly, a quarterly and an annual view. The views share the template's fields, settings, derived fields and metrics; each view has its own list of blocks. A view can be left out, and the app then does not offer that period for the report type.
 - **blocks**: KPI tiles, chart (bar, grouped bar, line, horizontal bar with comparison marker), table (with conditional highlight), heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
@@ -89,11 +90,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M3: Metric engine and the IT Tickets monthly numbers
 
-- [ ] Done
+- [x] Done
 
 **Builds:** the engine with no screen: derived fields, filters, metrics, periods and comparisons from the vocabulary above, covering counts, sums and ratios from the start. The `it-tickets.json` template with its monthly view (fields, settings with the workbook's topic rules and targets, derived fields, every metric the November PDF uses).
 
-**Files:** `src/engine/derive.ts`, `src/engine/filter.ts`, `src/engine/aggregate.ts`, `src/engine/periods.ts`, `src/engine/evaluate.ts`, `templates/it-tickets.json`, `tests/engine/*.test.ts`, `tests/real/it-monthly.real.test.ts`
+**Files:** `src/engine/derive.ts`, `src/engine/filter.ts`, `src/engine/aggregate.ts`, `src/engine/periods.ts`, `src/engine/evaluate.ts`, `templates/it-tickets.json`, `tests/engine/*.test.ts`, `tests/real/it-monthly.real.test.ts`. The template's default topic rules are generic; the school's own rules are read from the workbook at test time and stay out of the repo
 
 **Verified by:** unit tests on small hand-checked tables for every metric type, including a sum, a ratio and a rate so budget and attendance are not blocked later. Acceptance check 1 at engine level with real data: 282, 292, 44, 74.5% (102 of 137), 52.4%, 22.7. Topic counts for November match the PDF's topic table.
 

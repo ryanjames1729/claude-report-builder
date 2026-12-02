@@ -15,3 +15,5 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Hiding or reordering whole report sections.
 - Custom colour schemes made in the app (v1 ships a fixed set).
 - Encrypting the saved dataset with a passphrase.
+- Flag open tickets that have aged out of a rolling export: they keep their last known status in the saved data, which may be stale.
+- A way to bring topic rules in from a file, so a department's rules do not have to be retyped.
