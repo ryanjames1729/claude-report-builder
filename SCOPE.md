@@ -15,6 +15,8 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 | Look and feel | Polished is a requirement, not a nice-to-have. Ryan picks from three design directions shown as mock-ups before any screen is built. |
 | Design chosen | Direction A's guided four-step flow with direction C's editorial report page. |
 | Report type, then period | Step 1 picks a report type, then monthly, quarterly or annual. There is one IT Tickets report with three period views, not separate monthly and quarterly templates. |
+| Editing the report | All text on the report page is editable in place. Figures, charts and tables are not. |
+| Colour schemes | The report page has selectable colour schemes so departments' reports do not all look alike. |
 | Added templates | Department Budget and Division Attendance, added at the scope gate. No sample exports yet, so both are scoped on the assumed columns below. |
 
 ## v1 must-haves
@@ -26,7 +28,7 @@ Monthly and quarterly reports are currently built by pasting a full data export 
    - **Department Budget.** Budget against actual for one department or several: spent and remaining, percent spent against percent of the period elapsed, variance by category with over-budget lines flagged, and spend by month when the file has dates.
    - **Division Attendance.** Attendance rate, absences and tardies by division and grade, trend over the period, pattern by day of week, and a count of students above a chronic-absence threshold (a setting, default 10% of days). The report shows counts, not student names, unless a setting turns names on.
    - **Any Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
-4. **Report view.** Pick a report type, period, and dataset. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and editable narrative blocks. Edits are saved per report and period.
+4. **Report view.** Pick a report type, period, and dataset. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and narrative blocks. **All text is editable in place**: headline, kicker, section titles, captions, the auto-written summary and patterns, and the narrative. An edited auto-written block is marked on screen and can be reset to the automatic text; if the data changes after an edit, the block shows a notice that the numbers moved. Figures, charts and tables come from the data and cannot be typed over. **The report page has a choice of colour schemes**: Default, CDS, Primary, Grayscale, Evergreen and Plum. A scheme restyles the page, charts included, on screen, in the PDF and in the HTML export. A report type can set its own default scheme. Edits and the chosen scheme are saved per report and period.
 5. **Export.** A print-quality PDF through the browser's print dialog, and a single self-contained HTML file. Neither contains raw rows beyond what the report shows.
 
 ### Assumed inputs for the two added templates
@@ -65,11 +67,15 @@ Test files for these two templates in the repo are made-up data. Real exports ar
 7. **Period choice works.** With the same ticket data, switch IT Tickets from Monthly to Quarterly to Annual. Each gives a report without reloading the file, and the annual totals equal the sum of that year's months.
 8. **Templates are files.** Copy the Any Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
 9. **Data can be removed.** Open "Your data", delete a dataset, and it is gone after a reload. Load a file as "this session only", close the tab, reopen the app, and nothing is there.
-10. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
-11. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
+10. **Edits stick.** Type into "Recommended next steps" and change the headline, close the tab, reopen the same report and period, and both are still there. "Reset to auto" on the summary brings back the automatic sentence.
+11. **Colour schemes work.** Switch the report from Default to Grayscale to CDS. The page and charts restyle each time, the choice survives a reload, and the exported PDF and HTML use the chosen scheme. In Grayscale, the two chart series can still be told apart.
+12. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
 
 ## Open risks
 
+- **The CDS scheme needs the school's real colours.** I do not have the brand hex values and will not guess them. They are needed before M5; until then the CDS scheme is a placeholder.
+- **Not every colour scheme can carry every chart.** Each scheme's chart colours must pass the colour-blind and contrast check. Grayscale in particular can separate two or three series by lightness and pattern, not eight, so charts with many categories fold the smallest into "Other" sooner in that scheme.
+- **Edited text can go stale.** A hand-edited summary keeps its wording when next month's data merges in. The on-screen notice is the safeguard; it relies on being read.
 - **Annual views are new, with no sample to match.** The monthly and quarterly IT reports follow your PDFs; the annual layouts are my design. For IT Tickets, ticket-level data starts in late 2025, so the first annual report has no full prior year to compare against and will say so.
 - **Twelve report views instead of five templates.** Four types times three periods is more to build and test. Budget, Attendance and Any Spreadsheet use one layout at three period sizes; only IT Tickets has a distinct layout per period.
 - **Browser storage is per browser and can be cleared.** A dataset saved in Chrome on one Mac does not exist anywhere else. Backup and restore to a file is the mitigation; it relies on people using it.

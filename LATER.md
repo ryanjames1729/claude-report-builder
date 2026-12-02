@@ -11,5 +11,7 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Tartan phishing template.
 - Business-hours clock for reply and resolution times (the reports use clock hours).
 - PowerPoint, Word and Google Docs export.
-- School logo and per-department report themes.
+- School or department logo on the report page.
+- Hiding or reordering whole report sections.
+- Custom colour schemes made in the app (v1 ships a fixed set).
 - Encrypting the saved dataset with a passphrase.

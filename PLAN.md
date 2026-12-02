@@ -115,13 +115,15 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 - [ ] Done
 
-**Builds:** narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period. The step 1 "Pick up where you left off" list reads from this saved state; a report whose dataset was session-only or deleted stays listed, marked as needing its file again.
+**Builds:** in-place editing of all report text (headline, kicker, section titles, captions, auto-written summary and patterns, narrative), with an "Edited" mark, "Reset to auto", and a notice when the data has changed since an edit; six report colour schemes (Default, CDS, Primary, Grayscale, Evergreen, Plum) as token sets with a picker on the Review step and an optional default per report type; narrative blocks the user edits; the drafter seam (a block gets its starting text from a drafter; v1 has only the rule-based one); a settings panel for template settings (targets, topic rules) that recomputes the report; saving of narrative text and settings per template, dataset and period. The step 1 "Pick up where you left off" list reads from this saved state; a report whose dataset was session-only or deleted stays listed, marked as needing its file again.
 
-**Files:** `src/report/blocks/Narrative.tsx`, `src/report/drafter.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
+**Files:** `src/report/blocks/Narrative.tsx`, `src/report/EditableText.tsx`, `src/report/drafter.ts`, `src/styles/schemes.css`, `src/report/schemes.ts`, `src/ui/SchemePicker.tsx`, `tests/schemes.test.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
 
-**Verified by:** acceptance check 10 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
+**Verified by:** every scheme's chart colours pass the dataviz palette validator on that scheme's page colour, and text contrast is at least 4.5:1, checked in a test. Acceptance check 11 in Playwright: switching scheme restyles the page and survives a reload. Acceptance check 10 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
 
-**Routing:** sonnet, medium effort, main thread.
+**Routing:** sonnet, medium effort, main thread. This milestone roughly doubled when all-text editing and colour schemes were added; split it in two sessions if it runs long.
+
+**Needed before this milestone:** the school's brand colour values for the CDS scheme.
 
 ## M6: Export
 
@@ -131,7 +133,7 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`
 
-**Verified by:** acceptance check 11: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
+**Verified by:** acceptance check 12: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen, including a non-default colour scheme. The file is searched for any column that is not shown in the report.
 
 **Routing:** sonnet, medium effort, main thread.
 
