@@ -1,0 +1,577 @@
+Department,Category,Month,Budget,Actual
+Technology,Software licences,2025-07-01,7520,6368
+Technology,Software licences,2025-08-01,7520,6196
+Technology,Software licences,2025-09-01,7520,5742
+Technology,Software licences,2025-10-01,7520,8053
+Technology,Software licences,2025-11-01,7520,7116
+Technology,Software licences,2025-12-01,7520,5884
+Technology,Software licences,2026-01-01,7520,8731
+Technology,Software licences,2026-02-01,7520,7766
+Technology,Software licences,2026-03-01,7520,5379
+Technology,Software licences,2026-04-01,7520,5672
+Technology,Software licences,2026-05-01,7520,8690
+Technology,Software licences,2026-06-01,7520,7683
+Technology,Software licences,2026-07-01,8000,9334
+Technology,Software licences,2026-08-01,8000,8556
+Technology,Software licences,2026-09-01,8000,8053
+Technology,Software licences,2026-10-01,8000,7056
+Technology,Software licences,2026-11-01,8000,9426
+Technology,Software licences,2026-12-01,8000,
+Technology,Software licences,2027-01-01,8000,
+Technology,Software licences,2027-02-01,8000,
+Technology,Software licences,2027-03-01,8000,
+Technology,Software licences,2027-04-01,8000,
+Technology,Software licences,2027-05-01,8000,
+Technology,Software licences,2027-06-01,8000,
+Technology,Hardware,2025-07-01,5640,4157
+Technology,Hardware,2025-08-01,5640,6297
+Technology,Hardware,2025-09-01,5640,5798
+Technology,Hardware,2025-10-01,5640,5445
+Technology,Hardware,2025-11-01,5640,6159
+Technology,Hardware,2025-12-01,5640,5429
+Technology,Hardware,2026-01-01,5640,4300
+Technology,Hardware,2026-02-01,5640,4022
+Technology,Hardware,2026-03-01,5640,4239
+Technology,Hardware,2026-04-01,5640,4629
+Technology,Hardware,2026-05-01,5640,5233
+Technology,Hardware,2026-06-01,5640,4920
+Technology,Hardware,2026-07-01,6000,5911
+Technology,Hardware,2026-08-01,6000,5452
+Technology,Hardware,2026-09-01,6000,4931
+Technology,Hardware,2026-10-01,6000,5579
+Technology,Hardware,2026-11-01,6000,4880
+Technology,Hardware,2026-12-01,6000,
+Technology,Hardware,2027-01-01,6000,
+Technology,Hardware,2027-02-01,6000,
+Technology,Hardware,2027-03-01,6000,
+Technology,Hardware,2027-04-01,6000,
+Technology,Hardware,2027-05-01,6000,
+Technology,Hardware,2027-06-01,6000,
+Technology,Network services,2025-07-01,3760,3748
+Technology,Network services,2025-08-01,3760,3239
+Technology,Network services,2025-09-01,3760,4279
+Technology,Network services,2025-10-01,3760,2792
+Technology,Network services,2025-11-01,3760,3031
+Technology,Network services,2025-12-01,3760,4269
+Technology,Network services,2026-01-01,3760,3198
+Technology,Network services,2026-02-01,3760,3426
+Technology,Network services,2026-03-01,3760,3410
+Technology,Network services,2026-04-01,3760,4280
+Technology,Network services,2026-05-01,3760,4189
+Technology,Network services,2026-06-01,3760,3477
+Technology,Network services,2026-07-01,4000,4232
+Technology,Network services,2026-08-01,4000,3451
+Technology,Network services,2026-09-01,4000,3643
+Technology,Network services,2026-10-01,4000,4458
+Technology,Network services,2026-11-01,4000,3846
+Technology,Network services,2026-12-01,4000,
+Technology,Network services,2027-01-01,4000,
+Technology,Network services,2027-02-01,4000,
+Technology,Network services,2027-03-01,4000,
+Technology,Network services,2027-04-01,4000,
+Technology,Network services,2027-05-01,4000,
+Technology,Network services,2027-06-01,4000,
+Technology,Training,2025-07-01,940,760
+Technology,Training,2025-08-01,940,826
+Technology,Training,2025-09-01,940,780
+Technology,Training,2025-10-01,940,700
+Technology,Training,2025-11-01,940,939
+Technology,Training,2025-12-01,940,903
+Technology,Training,2026-01-01,940,693
+Technology,Training,2026-02-01,940,936
+Technology,Training,2026-03-01,940,1067
+Technology,Training,2026-04-01,940,957
+Technology,Training,2026-05-01,940,692
+Technology,Training,2026-06-01,940,746
+Technology,Training,2026-07-01,1000,642
+Technology,Training,2026-08-01,1000,640
+Technology,Training,2026-09-01,1000,703
+Technology,Training,2026-10-01,1000,696
+Technology,Training,2026-11-01,1000,570
+Technology,Training,2026-12-01,1000,
+Technology,Training,2027-01-01,1000,
+Technology,Training,2027-02-01,1000,
+Technology,Training,2027-03-01,1000,
+Technology,Training,2027-04-01,1000,
+Technology,Training,2027-05-01,1000,
+Technology,Training,2027-06-01,1000,
+Technology,Device repairs,2025-07-01,1410,1595
+Technology,Device repairs,2025-08-01,1410,1091
+Technology,Device repairs,2025-09-01,1410,1325
+Technology,Device repairs,2025-10-01,1410,1559
+Technology,Device repairs,2025-11-01,1410,1607
+Technology,Device repairs,2025-12-01,1410,1534
+Technology,Device repairs,2026-01-01,1410,1005
+Technology,Device repairs,2026-02-01,1410,1442
+Technology,Device repairs,2026-03-01,1410,1058
+Technology,Device repairs,2026-04-01,1410,1649
+Technology,Device repairs,2026-05-01,1410,1503
+Technology,Device repairs,2026-06-01,1410,1613
+Technology,Device repairs,2026-07-01,1500,4460
+Technology,Device repairs,2026-08-01,1500,3765
+Technology,Device repairs,2026-09-01,1500,4567
+Technology,Device repairs,2026-10-01,1500,3659
+Technology,Device repairs,2026-11-01,1500,3979
+Technology,Device repairs,2026-12-01,1500,
+Technology,Device repairs,2027-01-01,1500,
+Technology,Device repairs,2027-02-01,1500,
+Technology,Device repairs,2027-03-01,1500,
+Technology,Device repairs,2027-04-01,1500,
+Technology,Device repairs,2027-05-01,1500,
+Technology,Device repairs,2027-06-01,1500,
+Technology,Supplies,2025-07-01,752,745
+Technology,Supplies,2025-08-01,752,811
+Technology,Supplies,2025-09-01,752,727
+Technology,Supplies,2025-10-01,752,568
+Technology,Supplies,2025-11-01,752,552
+Technology,Supplies,2025-12-01,752,552
+Technology,Supplies,2026-01-01,752,852
+Technology,Supplies,2026-02-01,752,885
+Technology,Supplies,2026-03-01,752,662
+Technology,Supplies,2026-04-01,752,687
+Technology,Supplies,2026-05-01,752,853
+Technology,Supplies,2026-06-01,752,614
+Technology,Supplies,2026-07-01,800,759
+Technology,Supplies,2026-08-01,800,594
+Technology,Supplies,2026-09-01,800,729
+Technology,Supplies,2026-10-01,800,743
+Technology,Supplies,2026-11-01,800,556
+Technology,Supplies,2026-12-01,800,
+Technology,Supplies,2027-01-01,800,
+Technology,Supplies,2027-02-01,800,
+Technology,Supplies,2027-03-01,800,
+Technology,Supplies,2027-04-01,800,
+Technology,Supplies,2027-05-01,800,
+Technology,Supplies,2027-06-01,800,
+Facilities,Utilities,2025-07-01,14100,11840
+Facilities,Utilities,2025-08-01,14100,16011
+Facilities,Utilities,2025-09-01,14100,10327
+Facilities,Utilities,2025-10-01,14100,12374
+Facilities,Utilities,2025-11-01,14100,15256
+Facilities,Utilities,2025-12-01,14100,12029
+Facilities,Utilities,2026-01-01,14100,16547
+Facilities,Utilities,2026-02-01,14100,14332
+Facilities,Utilities,2026-03-01,14100,15071
+Facilities,Utilities,2026-04-01,14100,14585
+Facilities,Utilities,2026-05-01,14100,15034
+Facilities,Utilities,2026-06-01,14100,14542
+Facilities,Utilities,2026-07-01,15000,14133
+Facilities,Utilities,2026-08-01,15000,14552
+Facilities,Utilities,2026-09-01,15000,14366
+Facilities,Utilities,2026-10-01,15000,16320
+Facilities,Utilities,2026-11-01,15000,17072
+Facilities,Utilities,2026-12-01,15000,
+Facilities,Utilities,2027-01-01,15000,
+Facilities,Utilities,2027-02-01,15000,
+Facilities,Utilities,2027-03-01,15000,
+Facilities,Utilities,2027-04-01,15000,
+Facilities,Utilities,2027-05-01,15000,
+Facilities,Utilities,2027-06-01,15000,
+Facilities,Cleaning,2025-07-01,6580,5732
+Facilities,Cleaning,2025-08-01,6580,4839
+Facilities,Cleaning,2025-09-01,6580,5282
+Facilities,Cleaning,2025-10-01,6580,5928
+Facilities,Cleaning,2025-11-01,6580,5446
+Facilities,Cleaning,2025-12-01,6580,7032
+Facilities,Cleaning,2026-01-01,6580,4908
+Facilities,Cleaning,2026-02-01,6580,5625
+Facilities,Cleaning,2026-03-01,6580,7782
+Facilities,Cleaning,2026-04-01,6580,5085
+Facilities,Cleaning,2026-05-01,6580,7137
+Facilities,Cleaning,2026-06-01,6580,7340
+Facilities,Cleaning,2026-07-01,7000,6280
+Facilities,Cleaning,2026-08-01,7000,7281
+Facilities,Cleaning,2026-09-01,7000,7134
+Facilities,Cleaning,2026-10-01,7000,6271
+Facilities,Cleaning,2026-11-01,7000,6747
+Facilities,Cleaning,2026-12-01,7000,
+Facilities,Cleaning,2027-01-01,7000,
+Facilities,Cleaning,2027-02-01,7000,
+Facilities,Cleaning,2027-03-01,7000,
+Facilities,Cleaning,2027-04-01,7000,
+Facilities,Cleaning,2027-05-01,7000,
+Facilities,Cleaning,2027-06-01,7000,
+Facilities,Grounds,2025-07-01,2820,3012
+Facilities,Grounds,2025-08-01,2820,2406
+Facilities,Grounds,2025-09-01,2820,2937
+Facilities,Grounds,2025-10-01,2820,2323
+Facilities,Grounds,2025-11-01,2820,2067
+Facilities,Grounds,2025-12-01,2820,2607
+Facilities,Grounds,2026-01-01,2820,2769
+Facilities,Grounds,2026-02-01,2820,3290
+Facilities,Grounds,2026-03-01,2820,3262
+Facilities,Grounds,2026-04-01,2820,3135
+Facilities,Grounds,2026-05-01,2820,2152
+Facilities,Grounds,2026-06-01,2820,2649
+Facilities,Grounds,2026-07-01,3000,2020
+Facilities,Grounds,2026-08-01,3000,2447
+Facilities,Grounds,2026-09-01,3000,1949
+Facilities,Grounds,2026-10-01,3000,2251
+Facilities,Grounds,2026-11-01,3000,2452
+Facilities,Grounds,2026-12-01,3000,
+Facilities,Grounds,2027-01-01,3000,
+Facilities,Grounds,2027-02-01,3000,
+Facilities,Grounds,2027-03-01,3000,
+Facilities,Grounds,2027-04-01,3000,
+Facilities,Grounds,2027-05-01,3000,
+Facilities,Grounds,2027-06-01,3000,
+Facilities,Repairs,2025-07-01,4700,3694
+Facilities,Repairs,2025-08-01,4700,4121
+Facilities,Repairs,2025-09-01,4700,3852
+Facilities,Repairs,2025-10-01,4700,3477
+Facilities,Repairs,2025-11-01,4700,5280
+Facilities,Repairs,2025-12-01,4700,3823
+Facilities,Repairs,2026-01-01,4700,5078
+Facilities,Repairs,2026-02-01,4700,3683
+Facilities,Repairs,2026-03-01,4700,3552
+Facilities,Repairs,2026-04-01,4700,3578
+Facilities,Repairs,2026-05-01,4700,5284
+Facilities,Repairs,2026-06-01,4700,3983
+Facilities,Repairs,2026-07-01,5000,5631
+Facilities,Repairs,2026-08-01,5000,5375
+Facilities,Repairs,2026-09-01,5000,4796
+Facilities,Repairs,2026-10-01,5000,4870
+Facilities,Repairs,2026-11-01,5000,4630
+Facilities,Repairs,2026-12-01,5000,
+Facilities,Repairs,2027-01-01,5000,
+Facilities,Repairs,2027-02-01,5000,
+Facilities,Repairs,2027-03-01,5000,
+Facilities,Repairs,2027-04-01,5000,
+Facilities,Repairs,2027-05-01,5000,
+Facilities,Repairs,2027-06-01,5000,
+Facilities,Emergency repairs,2025-07-01,1222,1306
+Facilities,Emergency repairs,2025-08-01,1222,1395
+Facilities,Emergency repairs,2025-09-01,1222,1244
+Facilities,Emergency repairs,2025-10-01,1222,1419
+Facilities,Emergency repairs,2025-11-01,1222,943
+Facilities,Emergency repairs,2025-12-01,1222,1063
+Facilities,Emergency repairs,2026-01-01,1222,1201
+Facilities,Emergency repairs,2026-02-01,1222,1170
+Facilities,Emergency repairs,2026-03-01,1222,1329
+Facilities,Emergency repairs,2026-04-01,1222,1137
+Facilities,Emergency repairs,2026-05-01,1222,1058
+Facilities,Emergency repairs,2026-06-01,1222,1359
+Facilities,Emergency repairs,2026-07-01,1300,3124
+Facilities,Emergency repairs,2026-08-01,1300,4041
+Facilities,Emergency repairs,2026-09-01,1300,3544
+Facilities,Emergency repairs,2026-10-01,1300,3915
+Facilities,Emergency repairs,2026-11-01,1300,3380
+Facilities,Emergency repairs,2026-12-01,1300,
+Facilities,Emergency repairs,2027-01-01,1300,
+Facilities,Emergency repairs,2027-02-01,1300,
+Facilities,Emergency repairs,2027-03-01,1300,
+Facilities,Emergency repairs,2027-04-01,1300,
+Facilities,Emergency repairs,2027-05-01,1300,
+Facilities,Emergency repairs,2027-06-01,1300,
+Facilities,Supplies,2025-07-01,1880,2145
+Facilities,Supplies,2025-08-01,1880,1795
+Facilities,Supplies,2025-09-01,1880,1503
+Facilities,Supplies,2025-10-01,1880,2008
+Facilities,Supplies,2025-11-01,1880,2203
+Facilities,Supplies,2025-12-01,1880,1380
+Facilities,Supplies,2026-01-01,1880,2151
+Facilities,Supplies,2026-02-01,1880,1516
+Facilities,Supplies,2026-03-01,1880,2193
+Facilities,Supplies,2026-04-01,1880,1590
+Facilities,Supplies,2026-05-01,1880,1593
+Facilities,Supplies,2026-06-01,1880,1469
+Facilities,Supplies,2026-07-01,2000,2234
+Facilities,Supplies,2026-08-01,2000,1714
+Facilities,Supplies,2026-09-01,2000,1626
+Facilities,Supplies,2026-10-01,2000,2110
+Facilities,Supplies,2026-11-01,2000,1568
+Facilities,Supplies,2026-12-01,2000,
+Facilities,Supplies,2027-01-01,2000,
+Facilities,Supplies,2027-02-01,2000,
+Facilities,Supplies,2027-03-01,2000,
+Facilities,Supplies,2027-04-01,2000,
+Facilities,Supplies,2027-05-01,2000,
+Facilities,Supplies,2027-06-01,2000,
+Athletics,Equipment,2025-07-01,3290,2350
+Athletics,Equipment,2025-08-01,3290,3573
+Athletics,Equipment,2025-09-01,3290,2490
+Athletics,Equipment,2025-10-01,3290,2639
+Athletics,Equipment,2025-11-01,3290,2812
+Athletics,Equipment,2025-12-01,3290,3761
+Athletics,Equipment,2026-01-01,3290,3532
+Athletics,Equipment,2026-02-01,3290,2820
+Athletics,Equipment,2026-03-01,3290,3331
+Athletics,Equipment,2026-04-01,3290,3760
+Athletics,Equipment,2026-05-01,3290,2449
+Athletics,Equipment,2026-06-01,3290,2999
+Athletics,Equipment,2026-07-01,3500,3914
+Athletics,Equipment,2026-08-01,3500,3460
+Athletics,Equipment,2026-09-01,3500,3304
+Athletics,Equipment,2026-10-01,3500,4130
+Athletics,Equipment,2026-11-01,3500,3620
+Athletics,Equipment,2026-12-01,3500,
+Athletics,Equipment,2027-01-01,3500,
+Athletics,Equipment,2027-02-01,3500,
+Athletics,Equipment,2027-03-01,3500,
+Athletics,Equipment,2027-04-01,3500,
+Athletics,Equipment,2027-05-01,3500,
+Athletics,Equipment,2027-06-01,3500,
+Athletics,Travel,2025-07-01,3008,2315
+Athletics,Travel,2025-08-01,3008,2515
+Athletics,Travel,2025-09-01,3008,2979
+Athletics,Travel,2025-10-01,3008,2971
+Athletics,Travel,2025-11-01,3008,2836
+Athletics,Travel,2025-12-01,3008,3556
+Athletics,Travel,2026-01-01,3008,3331
+Athletics,Travel,2026-02-01,3008,2918
+Athletics,Travel,2026-03-01,3008,2161
+Athletics,Travel,2026-04-01,3008,3005
+Athletics,Travel,2026-05-01,3008,3523
+Athletics,Travel,2026-06-01,3008,2803
+Athletics,Travel,2026-07-01,3200,4950
+Athletics,Travel,2026-08-01,3200,3767
+Athletics,Travel,2026-09-01,3200,4598
+Athletics,Travel,2026-10-01,3200,4835
+Athletics,Travel,2026-11-01,3200,3398
+Athletics,Travel,2026-12-01,3200,
+Athletics,Travel,2027-01-01,3200,
+Athletics,Travel,2027-02-01,3200,
+Athletics,Travel,2027-03-01,3200,
+Athletics,Travel,2027-04-01,3200,
+Athletics,Travel,2027-05-01,3200,
+Athletics,Travel,2027-06-01,3200,
+Athletics,Officials,2025-07-01,1598,1813
+Athletics,Officials,2025-08-01,1598,1175
+Athletics,Officials,2025-09-01,1598,1264
+Athletics,Officials,2025-10-01,1598,1591
+Athletics,Officials,2025-11-01,1598,1385
+Athletics,Officials,2025-12-01,1598,1848
+Athletics,Officials,2026-01-01,1598,1180
+Athletics,Officials,2026-02-01,1598,1562
+Athletics,Officials,2026-03-01,1598,1640
+Athletics,Officials,2026-04-01,1598,1421
+Athletics,Officials,2026-05-01,1598,1877
+Athletics,Officials,2026-06-01,1598,1827
+Athletics,Officials,2026-07-01,1700,1668
+Athletics,Officials,2026-08-01,1700,1695
+Athletics,Officials,2026-09-01,1700,1733
+Athletics,Officials,2026-10-01,1700,1331
+Athletics,Officials,2026-11-01,1700,1794
+Athletics,Officials,2026-12-01,1700,
+Athletics,Officials,2027-01-01,1700,
+Athletics,Officials,2027-02-01,1700,
+Athletics,Officials,2027-03-01,1700,
+Athletics,Officials,2027-04-01,1700,
+Athletics,Officials,2027-05-01,1700,
+Athletics,Officials,2027-06-01,1700,
+Athletics,Uniforms,2025-07-01,1316,1282
+Athletics,Uniforms,2025-08-01,1316,1153
+Athletics,Uniforms,2025-09-01,1316,1057
+Athletics,Uniforms,2025-10-01,1316,1506
+Athletics,Uniforms,2025-11-01,1316,1199
+Athletics,Uniforms,2025-12-01,1316,1175
+Athletics,Uniforms,2026-01-01,1316,1126
+Athletics,Uniforms,2026-02-01,1316,961
+Athletics,Uniforms,2026-03-01,1316,1333
+Athletics,Uniforms,2026-04-01,1316,1473
+Athletics,Uniforms,2026-05-01,1316,1203
+Athletics,Uniforms,2026-06-01,1316,1512
+Athletics,Uniforms,2026-07-01,1400,1746
+Athletics,Uniforms,2026-08-01,1400,1727
+Athletics,Uniforms,2026-09-01,1400,1757
+Athletics,Uniforms,2026-10-01,1400,1600
+Athletics,Uniforms,2026-11-01,1400,1501
+Athletics,Uniforms,2026-12-01,1400,
+Athletics,Uniforms,2027-01-01,1400,
+Athletics,Uniforms,2027-02-01,1400,
+Athletics,Uniforms,2027-03-01,1400,
+Athletics,Uniforms,2027-04-01,1400,
+Athletics,Uniforms,2027-05-01,1400,
+Athletics,Uniforms,2027-06-01,1400,
+Athletics,Field maintenance,2025-07-01,1880,2081
+Athletics,Field maintenance,2025-08-01,1880,1974
+Athletics,Field maintenance,2025-09-01,1880,2028
+Athletics,Field maintenance,2025-10-01,1880,1909
+Athletics,Field maintenance,2025-11-01,1880,1429
+Athletics,Field maintenance,2025-12-01,1880,1663
+Athletics,Field maintenance,2026-01-01,1880,1757
+Athletics,Field maintenance,2026-02-01,1880,1871
+Athletics,Field maintenance,2026-03-01,1880,2064
+Athletics,Field maintenance,2026-04-01,1880,1498
+Athletics,Field maintenance,2026-05-01,1880,2101
+Athletics,Field maintenance,2026-06-01,1880,1566
+Athletics,Field maintenance,2026-07-01,2000,1360
+Athletics,Field maintenance,2026-08-01,2000,1437
+Athletics,Field maintenance,2026-09-01,2000,1658
+Athletics,Field maintenance,2026-10-01,2000,1397
+Athletics,Field maintenance,2026-11-01,2000,1241
+Athletics,Field maintenance,2026-12-01,2000,
+Athletics,Field maintenance,2027-01-01,2000,
+Athletics,Field maintenance,2027-02-01,2000,
+Athletics,Field maintenance,2027-03-01,2000,
+Athletics,Field maintenance,2027-04-01,2000,
+Athletics,Field maintenance,2027-05-01,2000,
+Athletics,Field maintenance,2027-06-01,2000,
+Athletics,Supplies,2025-07-01,564,618
+Athletics,Supplies,2025-08-01,564,490
+Athletics,Supplies,2025-09-01,564,571
+Athletics,Supplies,2025-10-01,564,583
+Athletics,Supplies,2025-11-01,564,514
+Athletics,Supplies,2025-12-01,564,409
+Athletics,Supplies,2026-01-01,564,609
+Athletics,Supplies,2026-02-01,564,520
+Athletics,Supplies,2026-03-01,564,588
+Athletics,Supplies,2026-04-01,564,406
+Athletics,Supplies,2026-05-01,564,608
+Athletics,Supplies,2026-06-01,564,581
+Athletics,Supplies,2026-07-01,600,418
+Athletics,Supplies,2026-08-01,600,389
+Athletics,Supplies,2026-09-01,600,451
+Athletics,Supplies,2026-10-01,600,488
+Athletics,Supplies,2026-11-01,600,514
+Athletics,Supplies,2026-12-01,600,
+Athletics,Supplies,2027-01-01,600,
+Athletics,Supplies,2027-02-01,600,
+Athletics,Supplies,2027-03-01,600,
+Athletics,Supplies,2027-04-01,600,
+Athletics,Supplies,2027-05-01,600,
+Athletics,Supplies,2027-06-01,600,
+Library,Books,2025-07-01,2350,1857
+Library,Books,2025-08-01,2350,1702
+Library,Books,2025-09-01,2350,1788
+Library,Books,2025-10-01,2350,1874
+Library,Books,2025-11-01,2350,2086
+Library,Books,2025-12-01,2350,2047
+Library,Books,2026-01-01,2350,1871
+Library,Books,2026-02-01,2350,2581
+Library,Books,2026-03-01,2350,1712
+Library,Books,2026-04-01,2350,2643
+Library,Books,2026-05-01,2350,2731
+Library,Books,2026-06-01,2350,1691
+Library,Books,2026-07-01,2500,2883
+Library,Books,2026-08-01,2500,2494
+Library,Books,2026-09-01,2500,2327
+Library,Books,2026-10-01,2500,2694
+Library,Books,2026-11-01,2500,3245
+Library,Books,2026-12-01,2500,
+Library,Books,2027-01-01,2500,
+Library,Books,2027-02-01,2500,
+Library,Books,2027-03-01,2500,
+Library,Books,2027-04-01,2500,
+Library,Books,2027-05-01,2500,
+Library,Books,2027-06-01,2500,
+Library,Databases,2025-07-01,1692,1976
+Library,Databases,2025-08-01,1692,1466
+Library,Databases,2025-09-01,1692,1671
+Library,Databases,2025-10-01,1692,1213
+Library,Databases,2025-11-01,1692,1396
+Library,Databases,2025-12-01,1692,1239
+Library,Databases,2026-01-01,1692,1748
+Library,Databases,2026-02-01,1692,1312
+Library,Databases,2026-03-01,1692,1546
+Library,Databases,2026-04-01,1692,1522
+Library,Databases,2026-05-01,1692,1271
+Library,Databases,2026-06-01,1692,1813
+Library,Databases,2026-07-01,1800,1849
+Library,Databases,2026-08-01,1800,2007
+Library,Databases,2026-09-01,1800,1519
+Library,Databases,2026-10-01,1800,2018
+Library,Databases,2026-11-01,1800,1766
+Library,Databases,2026-12-01,1800,
+Library,Databases,2027-01-01,1800,
+Library,Databases,2027-02-01,1800,
+Library,Databases,2027-03-01,1800,
+Library,Databases,2027-04-01,1800,
+Library,Databases,2027-05-01,1800,
+Library,Databases,2027-06-01,1800,
+Library,Periodicals,2025-07-01,658,542
+Library,Periodicals,2025-08-01,658,567
+Library,Periodicals,2025-09-01,658,684
+Library,Periodicals,2025-10-01,658,764
+Library,Periodicals,2025-11-01,658,623
+Library,Periodicals,2025-12-01,658,470
+Library,Periodicals,2026-01-01,658,560
+Library,Periodicals,2026-02-01,658,645
+Library,Periodicals,2026-03-01,658,518
+Library,Periodicals,2026-04-01,658,494
+Library,Periodicals,2026-05-01,658,585
+Library,Periodicals,2026-06-01,658,767
+Library,Periodicals,2026-07-01,700,563
+Library,Periodicals,2026-08-01,700,692
+Library,Periodicals,2026-09-01,700,719
+Library,Periodicals,2026-10-01,700,796
+Library,Periodicals,2026-11-01,700,636
+Library,Periodicals,2026-12-01,700,
+Library,Periodicals,2027-01-01,700,
+Library,Periodicals,2027-02-01,700,
+Library,Periodicals,2027-03-01,700,
+Library,Periodicals,2027-04-01,700,
+Library,Periodicals,2027-05-01,700,
+Library,Periodicals,2027-06-01,700,
+Library,Programs,2025-07-01,752,555
+Library,Programs,2025-08-01,752,698
+Library,Programs,2025-09-01,752,615
+Library,Programs,2025-10-01,752,850
+Library,Programs,2025-11-01,752,627
+Library,Programs,2025-12-01,752,765
+Library,Programs,2026-01-01,752,738
+Library,Programs,2026-02-01,752,568
+Library,Programs,2026-03-01,752,760
+Library,Programs,2026-04-01,752,687
+Library,Programs,2026-05-01,752,758
+Library,Programs,2026-06-01,752,626
+Library,Programs,2026-07-01,800,519
+Library,Programs,2026-08-01,800,527
+Library,Programs,2026-09-01,800,584
+Library,Programs,2026-10-01,800,642
+Library,Programs,2026-11-01,800,618
+Library,Programs,2026-12-01,800,
+Library,Programs,2027-01-01,800,
+Library,Programs,2027-02-01,800,
+Library,Programs,2027-03-01,800,
+Library,Programs,2027-04-01,800,
+Library,Programs,2027-05-01,800,
+Library,Programs,2027-06-01,800,
+Library,Furniture,2025-07-01,940,1031
+Library,Furniture,2025-08-01,940,1027
+Library,Furniture,2025-09-01,940,888
+Library,Furniture,2025-10-01,940,951
+Library,Furniture,2025-11-01,940,882
+Library,Furniture,2025-12-01,940,680
+Library,Furniture,2026-01-01,940,769
+Library,Furniture,2026-02-01,940,928
+Library,Furniture,2026-03-01,940,1008
+Library,Furniture,2026-04-01,940,1012
+Library,Furniture,2026-05-01,940,780
+Library,Furniture,2026-06-01,940,856
+Library,Furniture,2026-07-01,1000,425
+Library,Furniture,2026-08-01,1000,587
+Library,Furniture,2026-09-01,1000,484
+Library,Furniture,2026-10-01,1000,415
+Library,Furniture,2026-11-01,1000,406
+Library,Furniture,2026-12-01,1000,
+Library,Furniture,2027-01-01,1000,
+Library,Furniture,2027-02-01,1000,
+Library,Furniture,2027-03-01,1000,
+Library,Furniture,2027-04-01,1000,
+Library,Furniture,2027-05-01,1000,
+Library,Furniture,2027-06-01,1000,
+Library,Supplies,2025-07-01,376,367
+Library,Supplies,2025-08-01,376,394
+Library,Supplies,2025-09-01,376,384
+Library,Supplies,2025-10-01,376,370
+Library,Supplies,2025-11-01,376,333
+Library,Supplies,2025-12-01,376,444
+Library,Supplies,2026-01-01,376,347
+Library,Supplies,2026-02-01,376,365
+Library,Supplies,2026-03-01,376,434
+Library,Supplies,2026-04-01,376,403
+Library,Supplies,2026-05-01,376,326
+Library,Supplies,2026-06-01,376,309
+Library,Supplies,2026-07-01,400,459
+Library,Supplies,2026-08-01,400,501
+Library,Supplies,2026-09-01,400,413
+Library,Supplies,2026-10-01,400,456
+Library,Supplies,2026-11-01,400,457
+Library,Supplies,2026-12-01,400,
+Library,Supplies,2027-01-01,400,
+Library,Supplies,2027-02-01,400,
+Library,Supplies,2027-03-01,400,
+Library,Supplies,2027-04-01,400,
+Library,Supplies,2027-05-01,400,
+Library,Supplies,2027-06-01,400,

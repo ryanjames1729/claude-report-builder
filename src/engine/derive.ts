@@ -75,6 +75,10 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
       const value = row[d.source];
       return typeof value === 'number' ? (value * d.multiplyBy) / d.divideBy : null;
     }
+    case 'join': {
+      const parts = d.sources.map((source) => text(row[source]).trim()).filter((part) => part !== '');
+      return parts.length ? parts.join(d.separator) : null;
+    }
     case 'weekday': {
       const value = row[d.source];
       return typeof value === 'number' ? WEEKDAYS[new Date(value).getUTCDay()] : null;

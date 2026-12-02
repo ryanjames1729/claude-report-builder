@@ -1,0 +1,25 @@
+Department,Account,Budget,Actual
+Technology,Software licences,96000,42425
+Technology,Hardware,72000,26753
+Technology,Network services,48000,19630
+Technology,Training,12000,3251
+Technology,Device repairs,18000,20430
+Technology,Supplies,9600,3381
+Facilities,Utilities,180000,76443
+Facilities,Cleaning,84000,33713
+Facilities,Grounds,36000,11119
+Facilities,Repairs,60000,25302
+Facilities,Emergency repairs,15600,18004
+Facilities,Supplies,24000,9252
+Athletics,Equipment,42000,18428
+Athletics,Travel,38400,21548
+Athletics,Officials,20400,8221
+Athletics,Uniforms,16800,8331
+Athletics,Field maintenance,24000,7093
+Athletics,Supplies,7200,2260
+Library,Books,30000,13643
+Library,Databases,21600,9159
+Library,Periodicals,8400,3406
+Library,Programs,9600,2890
+Library,Furniture,12000,2317
+Library,Supplies,4800,2286

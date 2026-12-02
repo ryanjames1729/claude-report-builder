@@ -1,0 +1,773 @@
+{
+  "id": "department-budget",
+  "name": "Department Budget",
+  "description": "Budget against actual: what is spent, what is left, and which lines are over budget.",
+  "version": 1,
+  "thumb": "bars",
+  "source": "CSV or Excel",
+  "datasetName": "Department budget",
+  "asOfWhere": {
+    "all": [
+      {
+        "field": "actual",
+        "op": "notEmpty"
+      },
+      {
+        "field": "actual",
+        "op": "ne",
+        "value": 0
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "category",
+      "label": "Category",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "category",
+        "account",
+        "account name",
+        "budget line",
+        "line item",
+        "line"
+      ]
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "budget",
+        "budget amount",
+        "budgeted",
+        "annual budget",
+        "approved budget"
+      ]
+    },
+    {
+      "key": "actual",
+      "label": "Actual",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "actual",
+        "actuals",
+        "actual amount",
+        "spent",
+        "expenses",
+        "expended",
+        "ytd actual",
+        "actual ytd"
+      ]
+    },
+    {
+      "key": "department",
+      "label": "Department",
+      "type": "text",
+      "aliases": [
+        "department",
+        "dept",
+        "cost center",
+        "cost centre"
+      ],
+      "help": "Optional. Adds a by-department table."
+    },
+    {
+      "key": "month",
+      "label": "Month",
+      "type": "date",
+      "aliases": [
+        "month",
+        "date",
+        "period",
+        "posting date"
+      ],
+      "help": "Optional. With it the report can show spending by month, and monthly or quarterly reports. Without it only the annual report works."
+    }
+  ],
+  "settings": [
+    {
+      "key": "yearStartMonth",
+      "label": "Year starts in",
+      "type": "month",
+      "default": 7
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "sum",
+      "key": "budget",
+      "label": "Budget",
+      "field": "budget",
+      "wholePeriod": true,
+      "format": "currency",
+      "decimals": 0
+    },
+    {
+      "kind": "sum",
+      "key": "spent",
+      "label": "Spent",
+      "field": "actual",
+      "format": "currency",
+      "decimals": 0
+    },
+    {
+      "kind": "difference",
+      "key": "remaining",
+      "label": "Remaining",
+      "of": "budget",
+      "minus": "spent",
+      "format": "currency",
+      "decimals": 0,
+      "better": "neither"
+    },
+    {
+      "kind": "ratio",
+      "key": "percentSpent",
+      "label": "Share of budget spent",
+      "numerator": "spent",
+      "denominator": "budget",
+      "format": "percent",
+      "decimals": 1
+    },
+    {
+      "kind": "elapsed",
+      "key": "elapsed",
+      "label": "Of the period gone",
+      "format": "percent",
+      "decimals": 0
+    },
+    {
+      "kind": "groupsMeeting",
+      "key": "linesOver",
+      "label": "Lines over budget",
+      "by": "line",
+      "metric": "remaining",
+      "op": "lt",
+      "value": 0,
+      "format": "number",
+      "better": "down"
+    }
+  ],
+  "views": {
+    "monthly": {
+      "summary": "One month of spending against that month's budget, with a 13-month trend.",
+      "dateField": "month",
+      "needs": [
+        "month"
+      ],
+      "kicker": "Budget report",
+      "title": "{period}",
+      "standfirst": "{percentSpent} of the {period} budget is spent: {spent} of {budget}, leaving {remaining}.",
+      "notes": [
+        "Figures through {asOf}. Budget is for the whole period. Spending is to date."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "budget",
+              "detail": "For all of {period.name}"
+            },
+            {
+              "metric": "spent",
+              "detail": "Through {asOf}"
+            },
+            {
+              "metric": "remaining",
+              "detail": "Budget less spending so far"
+            },
+            {
+              "metric": "percentSpent",
+              "detail": "With {elapsed} of the month gone"
+            },
+            {
+              "metric": "linesOver",
+              "detail": "Of {linesOver.rows} lines"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTimeSection",
+          "title": "Spending over time",
+          "needs": [
+            "month"
+          ]
+        },
+        {
+          "kind": "columns",
+          "id": "overTime",
+          "caption": "Budget and spending by month.",
+          "needs": [
+            "month"
+          ],
+          "series": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            }
+          ],
+          "range": {
+            "trailing": 13
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategorySection",
+          "title": "By budget line",
+          "note": "{period}"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Budget and spending for each line, largest budget first.",
+          "by": "line",
+          "rowLabel": "Budget line",
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 40
+        },
+        {
+          "kind": "section",
+          "id": "byDepartmentSection",
+          "title": "By department",
+          "needs": [
+            "department"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "departmentTable",
+          "caption": "Budget and spending for each department.",
+          "by": "department",
+          "rowLabel": "Department",
+          "needs": [
+            "department"
+          ],
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 30
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "text": "{percentSpent} of the budget is spent, with {elapsed} of the month gone."
+            },
+            {
+              "when": {
+                "metric": "linesOver",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{linesOver} of {linesOver.rows} budget lines have spent more than their budget."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "remaining",
+                "pick": "lowest"
+              },
+              "text": "{group} has the least left of any line: {remaining} against a budget of {budget}."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "text": "{group} has the most spending of any line: {spent}."
+            },
+            {
+              "group": {
+                "by": "department",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "needs": [
+                "department"
+              ],
+              "text": "{group} has spent the most of any department: {spent} of {budget}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this month's spending."
+        }
+      ]
+    },
+    "quarterly": {
+      "summary": "One quarter of spending against that quarter's budget, month by month.",
+      "dateField": "month",
+      "needs": [
+        "month"
+      ],
+      "kicker": "Budget report",
+      "title": "{period}",
+      "standfirst": "{percentSpent} of the {period} budget is spent: {spent} of {budget}, leaving {remaining}.",
+      "notes": [
+        "Figures through {asOf}. Budget is for the whole period. Spending is to date."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "budget",
+              "detail": "For all of {period.name}"
+            },
+            {
+              "metric": "spent",
+              "detail": "Through {asOf}",
+              "compare": false
+            },
+            {
+              "metric": "remaining",
+              "detail": "Budget less spending so far",
+              "compare": false
+            },
+            {
+              "metric": "percentSpent",
+              "detail": "With {elapsed} of the quarter gone",
+              "compare": false
+            },
+            {
+              "metric": "linesOver",
+              "detail": "Of {linesOver.rows} lines",
+              "compare": false
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTimeSection",
+          "title": "Spending over time",
+          "needs": [
+            "month"
+          ]
+        },
+        {
+          "kind": "columns",
+          "id": "overTime",
+          "caption": "Budget and spending by month.",
+          "needs": [
+            "month"
+          ],
+          "series": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            }
+          ],
+          "range": {
+            "each": "month"
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategorySection",
+          "title": "By budget line",
+          "note": "{period}"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Budget and spending for each line, largest budget first.",
+          "by": "line",
+          "rowLabel": "Budget line",
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 40
+        },
+        {
+          "kind": "section",
+          "id": "byDepartmentSection",
+          "title": "By department",
+          "needs": [
+            "department"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "departmentTable",
+          "caption": "Budget and spending for each department.",
+          "by": "department",
+          "rowLabel": "Department",
+          "needs": [
+            "department"
+          ],
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 30
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "text": "{percentSpent} of the budget is spent, with {elapsed} of the quarter gone."
+            },
+            {
+              "when": {
+                "metric": "linesOver",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{linesOver} of {linesOver.rows} budget lines have spent more than their budget."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "remaining",
+                "pick": "lowest"
+              },
+              "text": "{group} has the least left of any line: {remaining} against a budget of {budget}."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "text": "{group} has the most spending of any line: {spent}."
+            },
+            {
+              "group": {
+                "by": "department",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "needs": [
+                "department"
+              ],
+              "text": "{group} has spent the most of any department: {spent} of {budget}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this quarter's spending."
+        }
+      ]
+    },
+    "annual": {
+      "summary": "The whole budget year against spending so far. The year starts on 1 July.",
+      "dateField": "month",
+      "kicker": "Budget report",
+      "title": "{period}",
+      "standfirst": "{percentSpent} of the {period} budget is spent with {elapsed} of the year gone: {spent} of {budget}, leaving {remaining}.",
+      "notes": [
+        "Figures through {asOf}. Budget is for the whole period. Spending is to date."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "budget",
+              "detail": "For all of {period.name}"
+            },
+            {
+              "metric": "spent",
+              "detail": "Through {asOf}",
+              "compare": false
+            },
+            {
+              "metric": "remaining",
+              "detail": "Budget less spending so far",
+              "compare": false
+            },
+            {
+              "metric": "percentSpent",
+              "detail": "With {elapsed} of the year gone",
+              "compare": false
+            },
+            {
+              "metric": "linesOver",
+              "detail": "Of {linesOver.rows} lines",
+              "compare": false
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTimeSection",
+          "title": "Spending over time",
+          "needs": [
+            "month"
+          ]
+        },
+        {
+          "kind": "columns",
+          "id": "overTime",
+          "caption": "Budget and spending by month.",
+          "needs": [
+            "month"
+          ],
+          "series": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            }
+          ],
+          "range": {
+            "each": "month"
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategorySection",
+          "title": "By budget line",
+          "note": "{period}"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Budget and spending for each line, largest budget first.",
+          "by": "line",
+          "rowLabel": "Budget line",
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 40
+        },
+        {
+          "kind": "section",
+          "id": "byDepartmentSection",
+          "title": "By department",
+          "needs": [
+            "department"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "departmentTable",
+          "caption": "Budget and spending for each department.",
+          "by": "department",
+          "rowLabel": "Department",
+          "needs": [
+            "department"
+          ],
+          "columns": [
+            {
+              "metric": "budget",
+              "label": "Budget"
+            },
+            {
+              "metric": "spent",
+              "label": "Spent"
+            },
+            {
+              "metric": "remaining",
+              "label": "Remaining",
+              "flag": {
+                "op": "lt",
+                "value": 0,
+                "word": "over"
+              }
+            },
+            {
+              "metric": "percentSpent",
+              "label": "Percent spent"
+            }
+          ],
+          "limit": 30
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "text": "{percentSpent} of the budget is spent, with {elapsed} of the year gone."
+            },
+            {
+              "when": {
+                "metric": "linesOver",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{linesOver} of {linesOver.rows} budget lines have spent more than their budget."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "remaining",
+                "pick": "lowest"
+              },
+              "text": "{group} has the least left of any line: {remaining} against a budget of {budget}."
+            },
+            {
+              "group": {
+                "by": "line",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "text": "{group} has the most spending of any line: {spent}."
+            },
+            {
+              "group": {
+                "by": "department",
+                "metric": "spent",
+                "pick": "highest"
+              },
+              "needs": [
+                "department"
+              ],
+              "text": "{group} has spent the most of any department: {spent} of {budget}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this year's budget."
+        }
+      ]
+    }
+  },
+  "derived": [
+    {
+      "kind": "join",
+      "key": "line",
+      "label": "Budget line",
+      "sources": [
+        "department",
+        "category"
+      ]
+    }
+  ]
+}

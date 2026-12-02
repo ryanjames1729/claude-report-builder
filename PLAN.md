@@ -38,7 +38,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 - **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key.
 - **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds).
-- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided), `weekday` (the day of the week of a date), `emailDomainClass`.
+- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
 - **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
@@ -49,6 +49,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **planned amounts**: a metric can count the whole period, past the end of the data, for amounts set in advance such as a budget. A template can say which rows count toward how far the data runs (for a budget, rows with an actual amount).
 - **monthly files and files with no dates**: a file whose dates are all the first of a month is read as one row per month and runs to the end of its last month. A file with no date column counts every row toward the period that holds the day it was loaded.
 - **weeks**: charts can run week by week inside a period. Weeks start on Monday.
+- **smaller options**: a table can list its rows by name instead of by size (grades in order); a line chart of a rate that stays high can start its axis above zero; a key figure can leave out its change against the period before, where a part-period would be set against a whole one.
 - **views**: a template is one report type with a monthly, a quarterly and an annual view. The views share the template's fields, settings, derived fields and metrics; each view has its own list of blocks. A view can be left out, and the app then does not offer that period for the report type.
 - **blocks**: key figures, charts (columns, lines, columns with a line, horizontal bars with a comparison marker), table by group (with flagged cells), cross table, scorecard by period, heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
 
@@ -158,11 +159,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M8: Department Budget and Division Attendance
 
-- [ ] Done
+- [x] Done
 
 **Builds:** both templates and a made-up sample file for each, on the assumed file shapes in `SCOPE.md`. If real sample exports have arrived by then, build against those shapes and keep the made-up files for the repo.
 
-**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `samples/budget-sample.csv`, `samples/attendance-sample.csv`, `scripts/make-samples.ts`, `tests/budget.test.ts`, `tests/attendance.test.ts`
+**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `samples/budget-sample.csv`, `samples/attendance-sample.csv`, `scripts/make-samples.ts`, `tests/budget.test.ts`, `tests/attendance.test.ts`. As built: the sample generators are `scripts/make-budget-sample.ts` and `scripts/make-attendance-sample.ts` (`npm run samples` runs all three), with a second budget sample that has no dates, and browser tests in `tests/e2e/budget.spec.ts` and `tests/e2e/attendance.spec.ts`. The shared engine parts both templates needed were added on the main thread first (`tests/engine/additions.test.ts`), so the two subagents only wrote templates, samples and tests
 
 **Verified by:** acceptance checks 5 and 6. Budget totals and variances match sums worked out independently in the test. Attendance rates per division match hand-counted values on a small file, and no student identifier appears in the report or the HTML export with the names setting off.
 

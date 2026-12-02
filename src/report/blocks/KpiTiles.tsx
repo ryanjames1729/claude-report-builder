@@ -30,7 +30,7 @@ export function KpiTiles({ block, engine, period }: KpiTilesProps) {
           <div key={figure.metric} className="figure" data-metric={figure.metric}>
             <span className="figure-label">{label}</span>
             <b className="figure-value">{formatValue(metric, now)}</b>
-            <span className="figure-note">
+            {figure.compare && <span className="figure-note">
               {change ? (
                 <>
                   <span className={`tone-${change.tone}`}>{change.text}</span>
@@ -40,7 +40,7 @@ export function KpiTiles({ block, engine, period }: KpiTilesProps) {
               ) : (
                 `Nothing to compare in ${previous.name}`
               )}
-            </span>
+            </span>}
             {detail && <span className="figure-note">{detail}</span>}
           </div>
         );

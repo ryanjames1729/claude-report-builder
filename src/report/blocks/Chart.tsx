@@ -126,7 +126,7 @@ interface Frame {
   center: (index: number) => number;
 }
 
-function frame(width: number, height: number, count: number, max: number, right = M.right): Frame {
+function frame(width: number, height: number, count: number, max: number, right = M.right, min = 0): Frame {
   const plotW = Math.max(40, width - M.left - right);
   const plotH = height - M.top - M.bottom;
   const slot = plotW / Math.max(1, count);
@@ -135,7 +135,7 @@ function frame(width: number, height: number, count: number, max: number, right 
     height,
     plotW,
     plotH,
-    y: (value) => M.top + plotH - (value / max) * plotH,
+    y: (value) => M.top + plotH - ((value - min) / (max - min)) * plotH,
     slot,
     center: (index) => M.left + slot * (index + 0.5),
   };
@@ -148,9 +148,9 @@ function Axes({ f, tickValues, label, periods, right = M.right }: { f: Frame; ti
   const last = periods.length - 1;
   return (
     <g aria-hidden="true">
-      {tickValues.map((value) => (
+      {tickValues.map((value, i) => (
         <g key={value}>
-          <line className={value === 0 ? 'chart-axis' : 'chart-grid'} x1={M.left} x2={f.width - right} y1={f.y(value)} y2={f.y(value)} />
+          <line className={i === 0 ? 'chart-axis' : 'chart-grid'} x1={M.left} x2={f.width - right} y1={f.y(value)} y2={f.y(value)} />
           <text className="chart-tick" x={M.left - 8} y={f.y(value) + 4} textAnchor="end">
             {label(value)}
           </text>
@@ -198,14 +198,22 @@ interface TimeChartProps {
   half: boolean;
 }
 
-/** Vertical bars, one group per period. The legend carries the latest period's values. */
+/** Vertical bars, one group per period. The legend carries the values of the latest period all series reach. */
 export function ColumnsChart({ caption, periods, series, format, half }: TimeChartProps & { series: Series[] }) {
   const { active, setActive } = useHover();
   const hatchId = useId();
   const max = Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
   const scale = niceScale(max);
   const height = half ? 200 : 232;
-  const last = periods.length - 1;
+  // The legend's values come from the latest period every series reaches: for a budget laid out
+  // to the end of the year, that is the last month with spending, not the last month of the year.
+  let last = periods.length - 1;
+  for (let i = last; i >= 0; i--) {
+    if (series.every((one) => one.values[i] !== null)) {
+      last = i;
+      break;
+    }
+  }
 
   return (
     <ChartFrame summary={caption} half={half}>
@@ -286,17 +294,24 @@ function spread(ys: number[], gap: number): number[] {
 }
 
 /** Lines over time, each labelled with its latest value at the right-hand end. */
-export function LinesChart({ caption, periods, series, format, half, percent }: TimeChartProps & { series: Series[]; percent: boolean }) {
+export function LinesChart({ caption, periods, series, format, half, percent, zoom = false }: TimeChartProps & { series: Series[]; percent: boolean; zoom?: boolean }) {
   const { active, setActive } = useHover();
-  const max = Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const scale = percent ? { max: 1, step: 0.25 } : niceScale(max);
+  const present = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
+  const max = Math.max(0, ...present);
+  // A rate that stays near the top, such as attendance, is a flat line on a 0 to 100% axis.
+  // Zoomed, the axis starts at a round figure below the lowest value, and says so in its labels.
+  const lowest = present.length ? Math.min(...present) : 0;
+  const floor = zoom && percent ? (lowest >= 0.9 ? 0.9 : lowest >= 0.8 ? 0.8 : lowest >= 0.5 ? 0.5 : 0) : 0;
+  const zoomed = floor > 0;
+  const scale = percent ? { max: 1, step: zoomed ? (floor === 0.5 ? 0.1 : 0.05) : 0.25 } : niceScale(max);
+  const tickValues = ticks(scale).filter((value) => value >= floor - 1e-9);
   const height = half ? 200 : 232;
   const right = 50;
 
   return (
     <ChartFrame summary={caption} half={half}>
       {(width) => {
-        const f = frame(width, height, periods.length, scale.max, right);
+        const f = frame(width, height, periods.length, scale.max, right, floor);
         const points = series.map((s) => s.values.map((v, i): [number, number] | null => (v === null ? null : [f.center(i), f.y(v)])));
         const ends = points.map((p) => [...p].reverse().find((point) => point !== null) ?? null);
         const labelY = spread(ends.map((end) => end?.[1] ?? 0), 14);
@@ -307,12 +322,12 @@ export function LinesChart({ caption, periods, series, format, half, percent }: 
               <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label={caption}>
                 <Axes
                   f={f}
-                  tickValues={ticks(scale)}
-                  label={(v) => (percent ? (v * 100) % 50 === 0 ? `${v * 100}%` : '' : axisNumber(v, scale.max))}
+                  tickValues={tickValues}
+                  label={(v) => (percent ? (zoomed || Math.round(v * 100) % 50 === 0 ? `${Math.round(v * 100)}%` : '') : axisNumber(v, scale.max))}
                   periods={periods}
                   right={right}
                 />
-                {active !== null && <line className="chart-cross" x1={f.center(active)} x2={f.center(active)} y1={M.top} y2={f.y(0)} />}
+                {active !== null && <line className="chart-cross" x1={f.center(active)} x2={f.center(active)} y1={M.top} y2={f.y(floor)} />}
                 {series.map((s, si) => (
                   <path key={s.label} d={linePath(points[si])} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.textured ? '5 4' : undefined} />
                 ))}

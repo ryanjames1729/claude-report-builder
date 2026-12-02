@@ -117,6 +117,7 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
             series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, single ? INK : SERIES_COLORS[i], scheme.texture && i === 1))}
             format={(v) => formatValue(metric, v)}
             percent={metric.format === 'percent'}
+            zoom={block.zoom}
             half={half}
           />
         </Figure>

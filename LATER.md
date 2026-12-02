@@ -17,3 +17,6 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Encrypting the saved dataset with a passphrase.
 - Flag open tickets that have aged out of a rolling export: they keep their last known status in the saved data, which may be stale.
 - A way to bring topic rules in from a file, so a department's rules do not have to be retyped.
+- Budget: compare spending so far with the same point last year, rather than leaving the comparison out of quarterly and annual reports.
+- Budget: read a ledger of transactions (one row per purchase) with budgets held in a second file or typed in.
+- Attendance: flag chronic absence over the year to date inside a monthly report, since a short month makes the monthly count jumpy.

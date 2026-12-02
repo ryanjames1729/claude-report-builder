@@ -138,6 +138,8 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     unit: z.enum(['hours', 'days']),
     whole: z.boolean().default(true),
   }),
+  /** Text fields joined into one label, skipping empty ones: "Technology · Supplies". */
+  z.object({ kind: z.literal('join'), key, label: z.string().min(1), sources: z.array(key).min(2), separator: z.string().default(' · ') }),
   /** The day of the week a date falls on: "Monday". */
   z.object({ kind: z.literal('weekday'), key, label: z.string().min(1), source: key }),
   /** Labels an email address by whether its domain matches a setting. */
@@ -274,7 +276,16 @@ export const blockSchema = z.discriminatedUnion('kind', [
     kind: z.literal('keyFigures'),
     id: key,
     figures: z
-      .array(z.object({ metric: key, label: z.string().optional(), detail: z.string().optional(), needs }))
+      .array(
+        z.object({
+          metric: key,
+          label: z.string().optional(),
+          detail: z.string().optional(),
+          /** Show the change against the period before. Turn off where a part-period would be set against a whole one. */
+          compare: z.boolean().default(true),
+          needs,
+        }),
+      )
       .min(1)
       .max(6),
     ...shown,
@@ -282,7 +293,17 @@ export const blockSchema = z.discriminatedUnion('kind', [
   /** Vertical bars over time, one group of bars per period. */
   z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width, ...shown }),
   /** Lines over time. */
-  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width, ...shown }),
+  z.object({
+    kind: z.literal('lines'),
+    id: key,
+    caption: z.string().min(1),
+    series: z.array(seriesSchema).min(1).max(4),
+    range: rangeSchema,
+    /** For a percent that stays high, such as attendance: start the axis at 50, 80 or 90% rather than zero. */
+    zoom: z.boolean().default(false),
+    width,
+    ...shown,
+  }),
   /** Bars for one metric with a line for another, both counted on the same axis. */
   z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width, ...shown }),
   /** Horizontal bars, one per value of a field, with an optional marker for a comparison period. */
@@ -319,6 +340,8 @@ export const blockSchema = z.discriminatedUnion('kind', [
       .min(1)
       .max(8),
     groups: fixedGroups,
+    /** Row order: by the first column, largest first, or by name (numbers in order, so grades read K, 1, 2 … 12). */
+    order: z.enum(['value', 'name']).default('value'),
     limit: z.number().int().min(1).max(50).default(20),
     width,
     ...shown,
@@ -601,6 +624,9 @@ export function validateTemplate(raw: unknown): ValidationResult {
         break;
       case 'weekday':
         needField(where, d.source);
+        break;
+      case 'join':
+        d.sources.forEach((name) => needField(where, name));
         break;
       case 'emailDomainClass':
         needField(where, d.source);

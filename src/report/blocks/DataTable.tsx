@@ -15,7 +15,16 @@ function passes(value: number, op: 'lt' | 'lte' | 'gt' | 'gte', limit: number): 
   return op === 'lt' ? value < limit : op === 'lte' ? value <= limit : op === 'gt' ? value > limit : value >= limit;
 }
 
-/** One row per group, one column per metric. Rows follow the first column, largest first. */
+/** Names in reading order: words first, then numbers by size, so grades run K, 1, 2 … 12. */
+export function byName(a: string, b: string): number {
+  const [x, y] = [Number(a), Number(b)];
+  const [xIsNumber, yIsNumber] = [a.trim() !== '' && Number.isFinite(x), b.trim() !== '' && Number.isFinite(y)];
+  if (xIsNumber && yIsNumber) return x - y;
+  if (xIsNumber !== yIsNumber) return xIsNumber ? 1 : -1;
+  return a.localeCompare(b, 'en', { numeric: true });
+}
+
+/** One row per group, one column per metric. Rows follow the first column, largest first, unless the block asks for name order. */
 export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
   const scope = { engine, period };
   const first = block.columns[0];
@@ -25,6 +34,7 @@ export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
       .breakdown(first.metric, periodAt(scope, first.at), block.by)
       .slice(0, block.limit)
       .map((g) => g.name);
+  if (!block.groups && block.order === 'name') groups.sort(byName);
   const columns = block.columns.map((column) => {
     const metric = engine.template.metrics.find((m) => m.key === column.metric)!;
     const when = periodAt(scope, column.at);

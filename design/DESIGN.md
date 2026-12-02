@@ -69,7 +69,7 @@ The report page has one set of sizes, used on screen, in print and in the export
 
 - A white sheet with `--shadow-page`, the width of a Letter page (816px) with 60px by 64px padding, centred in the app's ground colour. Charts are drawn at their real size (688px full width, 328px half width), so their text is the size it prints at. Below 720px wide the sheet goes fluid and charts redraw to fit.
 - **Head:** kicker (department and report name, uppercase, dark gold), serif headline, serif standfirst written from the numbers.
-- **Key figures:** a three-column grid, each figure under a 1px ink rule: label, big number, change against the prior period. No boxes.
+- **Key figures:** a three-column grid, each figure under a 1px ink rule: label, big number, change against the prior period. No boxes. A figure leaves the change out where it would set a part-period against a whole one, such as spending so far against all of last year.
 - **Sections:** open with a 2px ink rule and a serif title. A short note on the right may give scope ("Tickets opened in March, by topic").
 - **Figures and tables** are numbered and captioned in serif: "Fig. 1 · …", "Table 1 · …". The caption states the finding when there is one.
 - **Auto-written text** is labelled "Written from the numbers". **User-written text** is labelled "Yours to write". While editing, the block has a 2px accent outline and soft halo; the outline never prints.
@@ -102,6 +102,8 @@ Follow the dataviz skill. The rules that matter most here:
 - **Hover:** every period or bar has a readout on screen. Each chart carries its numbers as a hidden table for screen readers.
 - **Relief for the amber series:** a column chart's legend carries the latest period's values, and line charts label their ends, so no value depends on the amber fill alone.
 - **One line alone is drawn in ink.** Colour is for telling two or more series apart.
+- **A rate that stays high may be zoomed.** A line chart of a percent such as attendance can start its axis at 50, 80 or 90% when the template asks, with every gridline labelled. Bars always start at zero.
+- **Planned amounts run ahead of the data.** A budget series is drawn for months to come; spending stops where the data does. The legend quotes the last period both series reach.
 - **No data is not zero.** A period before the data begins, or after it ends, is left blank in charts and tables and is never quoted in a sentence.
 - Re-run the palette validator whenever a chart colour changes.
 
