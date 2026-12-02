@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 const sample = (name: string) => fileURLToPath(new URL(`../../samples/${name}`, import.meta.url));
 const editable = (page: Page, id: string) => page.locator(`[data-edit="${id}"] .editable-text`);
@@ -24,11 +24,13 @@ async function retype(page: Page, id: string, words: string) {
   await page.getByRole('heading', { name: 'Wording' }).click();
 }
 
-async function downloadHtml(page: Page) {
+async function downloadHtml(page: Page, testInfo: TestInfo) {
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download web page' }).click();
   const download = await downloading;
-  const path = await download.path();
+  // Saved under its own name, so a browser opening it from disk treats it as a web page.
+  const path = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(path);
   return { name: download.suggestedFilename(), path, html: readFileSync(path, 'utf8') };
 }
 
@@ -96,7 +98,7 @@ test('printing from the Review step also leaves the editor off the paper', async
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
-test('the web page export is one self-contained file holding only what is on the page', async ({ page, browser }) => {
+test('the web page export is one self-contained file holding only what is on the page', async ({ page, browser }, testInfo) => {
   await buildReport(page);
   await retype(page, 'title', 'February at the help desk');
   await retype(page, 'narrative:nextSteps', 'Set a turnaround target for device repairs.');
@@ -104,7 +106,7 @@ test('the web page export is one self-contained file holding only what is on the
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const figures = await page.getByTestId('key-figures').innerText();
 
-  const { name, path, html } = await downloadHtml(page);
+  const { name, path, html } = await downloadHtml(page, testInfo);
   expect(name).toBe('february-at-the-help-desk.html');
 
   // Nothing that runs, and nothing that reaches out.
@@ -150,11 +152,11 @@ const realDir = process.env.REPORT_BUILDER_REAL_DATA;
 const realFiles = realDir && existsSync(realDir) ? readdirSync(realDir) : [];
 const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
 
-test('real data: the exported page carries the figures and none of the tickets', async ({ page }) => {
+test('real data: the exported page carries the figures and none of the tickets', async ({ page }, testInfo) => {
   test.skip(!realXlsx, 'needs REPORT_BUILDER_REAL_DATA');
   await buildReport(page, join(realDir!, realXlsx!));
   await page.getByRole('button', { name: 'Export', exact: true }).click();
-  const { name, html } = await downloadHtml(page);
+  const { name, html } = await downloadHtml(page, testInfo);
   expect(name).toBe('it-tickets-november-2026.html');
   expect(html).toContain('IT Tickets: November 2026');
   expect(html).toContain('74.5%');
