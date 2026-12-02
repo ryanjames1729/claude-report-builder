@@ -427,7 +427,10 @@ export function BarsChart({ caption, rows, format, color, currentLabel, compareL
   return (
     <ChartFrame summary={caption} half={half}>
       {(width) => {
-        const labelWidth = Math.min(210, Math.max(110, width * 0.3));
+        // Names get up to 210px, or about two fifths of a narrow chart; longer ones are cut with an ellipsis.
+        const labelWidth = Math.min(210, Math.max(110, width * 0.42));
+        const fits = Math.floor((labelWidth - 12) / 6.7);
+        const shorten = (name: string) => (name.length > fits ? `${name.slice(0, Math.max(1, fits - 1)).trimEnd()}…` : name);
         const valueRoom = 44;
         const plotW = Math.max(40, width - labelWidth - valueRoom);
         const x = (value: number) => labelWidth + (value / scale.max) * plotW;
@@ -452,7 +455,7 @@ export function BarsChart({ caption, rows, format, color, currentLabel, compareL
                     <g key={row.name} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}>
                       <rect className="chart-hit" x={0} y={i * rowHeight + 2} width={width} height={rowHeight} />
                       <text className="chart-label" x={labelWidth - 10} y={mid + 4} textAnchor="end">
-                        {row.name}
+                        {shorten(row.name)}
                       </text>
                       {end > labelWidth && (
                         <path
