@@ -61,7 +61,14 @@ function resolve(token: string, scope: TextScope): string | null {
 
   const [name, part] = head.split('.');
   if (name === 'period' || name === 'previous' || name === 'yearEarlier') {
-    return periodText(periodAt(scope, name === 'period' ? 'current' : name), part);
+    const period = periodAt(scope, name === 'period' ? 'current' : name);
+    // {period.months} is the part the figures cover ("October and November"); {period.through} is its last day.
+    if (part === 'months' || part === 'through') {
+      const covered = engine.coverage(period);
+      if (!covered) return null;
+      return part === 'months' ? covered.label : formatDay(covered.end - 1);
+    }
+    return periodText(period, part);
   }
 
   // {opened}, {opened@previous}, {noReplyLogged.hits}
@@ -130,6 +137,7 @@ export function writeFacts(items: Fact[], engine: Engine, period: Period): strin
 export function writeFactItems(items: Fact[], engine: Engine, period: Period): WrittenFact[] {
   const sentences: WrittenFact[] = [];
   for (const [index, item] of items.entries()) {
+    if (item.needs?.some((field) => !engine.hasField(field))) continue;
     const scope: TextScope = { engine, period };
     if (item.group) {
       const name = chooseGroup(item.group, engine, period);

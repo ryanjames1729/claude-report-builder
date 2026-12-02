@@ -30,7 +30,9 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
   switch (d.kind) {
     case 'keywordClass': {
       const haystack = d.sources.map((source) => text(row[source])).join(' ');
-      return classifyByKeywords(haystack, (settings[d.rulesSetting] as KeywordRule[]) ?? [], d.fallback);
+      if (d.emptyWhenBlank && haystack.trim() === '') return null;
+      const fallback = d.fallbackSetting ? String(settings[d.fallbackSetting] ?? d.fallback) : d.fallback;
+      return classifyByKeywords(haystack, (settings[d.rulesSetting] as KeywordRule[]) ?? [], fallback);
     }
     case 'duration': {
       const from = row[d.from];

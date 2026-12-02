@@ -19,7 +19,9 @@ describe('validateTemplate', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.template.fields[0].mergeKey).toBe(false);
-    expect(result.template.metrics).toEqual([]);
+    expect(result.template.completeMonths).toBe(false);
+    expect(result.template.derived).toEqual([]);
+    expect(result.template.metrics[0]).toMatchObject({ key: 'entries', format: 'number', decimals: 0, better: 'neither' });
     expect(viewsOf(result.template)).toEqual(['monthly', 'quarterly', 'annual']);
   });
 
@@ -60,6 +62,7 @@ describe('validateTemplate', () => {
 
   it('accepts metrics, derived fields and filters from the vocabulary', () => {
     const t = copy();
+    t.views = { monthly: { summary: 'm', dateField: 'date', blocks: [] } };
     t.settings = [
       { key: 'target', label: 'Resolve within', type: 'number', default: 24, unit: 'hours' },
       { key: 'topicRules', label: 'Topic rules', type: 'keywordRules', default: [] },

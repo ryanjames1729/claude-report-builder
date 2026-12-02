@@ -71,6 +71,10 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     sources: z.array(key).min(1),
     rulesSetting: key,
     fallback: z.string().default('Other'),
+    /** A text setting that names the fallback, for when the user should be able to rename it. */
+    fallbackSetting: key.optional(),
+    /** Leave the result empty, rather than the fallback, when every source is empty. */
+    emptyWhenBlank: z.boolean().default(false),
   }),
   /** Time between two date fields. Empty when either is missing. */
   z.object({
@@ -168,6 +172,8 @@ export const metricSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('share'), of: filterSchema, ...metricBase }),
   /** One metric divided by another. */
   z.object({ kind: z.literal('ratio'), numerator: key, denominator: key, ...metricBase }),
+  /** Another metric averaged over the months the period covers, so a part-quarter compares fairly with a whole one. */
+  z.object({ kind: z.literal('perMonth'), metric: key, ...metricBase }),
   /**
    * How many groups meet a test: for example, students (the groups) whose absence rate (the
    * metric) is at or above a threshold. `rows` in the result is the number of groups.
@@ -193,7 +199,17 @@ export const metricSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-const seriesSchema = z.object({ metric: key, label: z.string().min(1) });
+const seriesSchema = z.object({
+  metric: key,
+  label: z.string().min(1),
+  /** Narrows this series, for example to one team. */
+  where: filterSchema.optional(),
+});
+
+/** Leave a block or figure out when the data lacks any of these fields, such as an optional column nobody matched. */
+const needs = z.array(key).optional();
+
+const flagSchema = z.object({ op: z.enum(['lt', 'lte', 'gt', 'gte']), value: z.number(), word: z.string().min(1) });
 const width = z.enum(['full', 'half']).default('full');
 
 /** Which periods a chart runs over: the last N of the view's size, or each smaller period inside the current one. */
@@ -212,6 +228,8 @@ const whenSchema = z.enum(['current', 'previous', 'yearEarlier']);
  */
 export const factSchema = z.object({
   text: z.string().min(1),
+  /** Leave the sentence out when the data lacks any of these fields. */
+  needs: z.array(key).optional(),
   /** Write the sentence about one group: the highest or lowest value of a metric across a field. */
   group: z
     .object({
@@ -235,22 +253,23 @@ export const factSchema = z.object({
 
 export const blockSchema = z.discriminatedUnion('kind', [
   /** Starts a new section of the page. */
-  z.object({ kind: z.literal('section'), id: key, title: z.string().min(1), note: z.string().optional() }),
+  z.object({ kind: z.literal('section'), id: key, title: z.string().min(1), note: z.string().optional(), needs }),
   /** The row of large numbers, each with its change against the period before. */
   z.object({
     kind: z.literal('keyFigures'),
     id: key,
     figures: z
-      .array(z.object({ metric: key, label: z.string().optional(), detail: z.string().optional() }))
+      .array(z.object({ metric: key, label: z.string().optional(), detail: z.string().optional(), needs }))
       .min(1)
       .max(6),
+    needs,
   }),
   /** Vertical bars over time, one group of bars per period. */
-  z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width }),
+  z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width, needs }),
   /** Lines over time. */
-  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width }),
+  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width, needs }),
   /** Bars for one metric with a line for another, both counted on the same axis. */
-  z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width }),
+  z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width, needs }),
   /** Horizontal bars, one per value of a field, with an optional marker for a comparison period. */
   z.object({
     kind: z.literal('bars'),
@@ -261,6 +280,7 @@ export const blockSchema = z.discriminatedUnion('kind', [
     compare: z.enum(['previous', 'yearEarlier']).optional(),
     limit: z.number().int().min(1).max(30).default(15),
     width,
+    needs,
   }),
   /** One row per value of a field, one column per metric. */
   z.object({
@@ -277,13 +297,47 @@ export const blockSchema = z.discriminatedUnion('kind', [
           at: whenSchema.default('current'),
           label: z.string().min(1),
           /** Marks a cell in words when its value passes a test, such as a share below a third. */
-          flag: z.object({ op: z.enum(['lt', 'lte', 'gt', 'gte']), value: z.number(), word: z.string().min(1) }).optional(),
+          flag: flagSchema.optional(),
         }),
       )
       .min(1)
       .max(8),
     limit: z.number().int().min(1).max(50).default(20),
     width,
+    needs,
+  }),
+  /** One row per period, one column per metric: a scorecard. With `by`, one row per period and group. */
+  z.object({
+    kind: z.literal('periodTable'),
+    id: key,
+    caption: z.string().min(1),
+    range: z.object({ trailing: z.number().int().min(2).max(12) }),
+    /** Heading of the first column. */
+    rowLabel: z.string().min(1).default('Period'),
+    /** Split each period's row by the values of this field. */
+    by: key.optional(),
+    byLabel: z.string().optional(),
+    /** Add a column saying which months each period covers. */
+    showMonths: z.boolean().default(false),
+    columns: z.array(z.object({ metric: key, label: z.string().min(1), flag: flagSchema.optional() })).min(1).max(8),
+    width,
+    needs,
+  }),
+  /** One row per value of a field, one shaded column per period, and optional plain columns after them. */
+  z.object({
+    kind: z.literal('heatTable'),
+    id: key,
+    caption: z.string().min(1),
+    metric: key,
+    by: key,
+    rowLabel: z.string().min(1),
+    range: rangeSchema,
+    limit: z.number().int().min(1).max(30).default(15),
+    columns: z
+      .array(z.object({ metric: key, at: whenSchema.default('current'), label: z.string().min(1), flag: flagSchema.optional() }))
+      .max(5)
+      .default([]),
+    needs,
   }),
   /** One metric counted by two fields at once: rows by one, columns by the other, with totals. */
   z.object({
@@ -296,11 +350,12 @@ export const blockSchema = z.discriminatedUnion('kind', [
     columns: key,
     maxColumns: z.number().int().min(1).max(6).default(3),
     width,
+    needs,
   }),
   /** Sentences written from the numbers. */
-  z.object({ kind: z.literal('facts'), id: key, title: z.string().min(1), items: z.array(factSchema).min(1) }),
+  z.object({ kind: z.literal('facts'), id: key, title: z.string().min(1), items: z.array(factSchema).min(1), needs }),
   /** A section the user writes. */
-  z.object({ kind: z.literal('narrative'), id: key, title: z.string().min(1), prompt: z.string().optional() }),
+  z.object({ kind: z.literal('narrative'), id: key, title: z.string().min(1), prompt: z.string().optional(), needs }),
 ]);
 
 export const viewSchema = z.object({
@@ -341,6 +396,12 @@ export const templateSchema = z.object({
   datasetName: z.string().min(1).optional(),
   /** Whether new data is kept on the computer or held for the session only, unless the user chooses otherwise. */
   defaultRetention: z.enum(['keep', 'session']).default('keep'),
+  /**
+   * Count whole months only. The first month in the data is left out unless the data starts on its
+   * first day, and quarterly and annual reports stop at the last finished month. Right for counted
+   * events from a rolling export, where a part-month would look like a quiet one.
+   */
+  completeMonths: z.boolean().default(false),
   /** The colour scheme reports of this type start with: default, cds, primary, grayscale, evergreen or plum. */
   defaultScheme: z.string().optional(),
   fields: z.array(fieldSchema).min(1),
@@ -488,6 +549,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
       case 'keywordClass':
         d.sources.forEach((name) => needField(where, name));
         needSetting(where, d.rulesSetting, 'keywordRules');
+        if (d.fallbackSetting) needSetting(where, d.fallbackSetting, 'text');
         break;
       case 'duration':
         needField(where, d.from);
@@ -541,6 +603,11 @@ export function validateTemplate(raw: unknown): ValidationResult {
         }
       }
     }
+    if (m.kind === 'perMonth') {
+      const other = metricByKey.get(m.metric);
+      if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
+      else if (other.kind === 'perMonth') problems.push(`${where}: "${m.metric}" is already a monthly average`);
+    }
     if (m.kind === 'groupsMeeting') {
       needField(where, m.by);
       const other = metricByKey.get(m.metric);
@@ -569,17 +636,33 @@ export function validateTemplate(raw: unknown): ValidationResult {
     };
     for (const block of view.blocks) {
       const where = `views.${v}.blocks.${block.id}`;
+      (block.needs ?? []).forEach((name) => needField(where, name));
       switch (block.kind) {
         case 'keyFigures':
-          block.figures.forEach((figure) => needMetric(where, figure.metric));
+          block.figures.forEach((figure) => {
+            needMetric(where, figure.metric);
+            (figure.needs ?? []).forEach((name) => needField(where, name));
+          });
           break;
         case 'columns':
         case 'lines':
-          block.series.forEach((series) => needMetric(where, series.metric));
+          block.series.forEach((series) => {
+            needMetric(where, series.metric);
+            needFilter(where, series.where);
+          });
           break;
         case 'columnsAndLine':
           needMetric(where, block.columns.metric);
           needMetric(where, block.line.metric);
+          break;
+        case 'periodTable':
+          block.columns.forEach((column) => needMetric(where, column.metric));
+          needField(where, block.by);
+          break;
+        case 'heatTable':
+          needMetric(where, block.metric);
+          needField(where, block.by);
+          block.columns.forEach((column) => needMetric(where, column.metric));
           break;
         case 'bars':
           needMetric(where, block.metric);
@@ -596,6 +679,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
           break;
         case 'facts':
           for (const item of block.items) {
+            (item.needs ?? []).forEach((name) => needField(where, name));
             if (item.when) needMetric(where, item.when.metric);
             if (item.group) {
               needMetric(where, item.group.metric);

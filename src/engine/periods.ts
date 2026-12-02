@@ -68,6 +68,31 @@ function build(grain: Exclude<Grain, 'day'>, startIndex: number, yearStart: numb
   return { grain, start, end, label: span, name: span, shortLabel: span };
 }
 
+/** First instant of the month containing a moment. */
+export function monthStart(at: number): number {
+  return fromIndex(monthIndex(at));
+}
+
+/** First instant of the month after the one containing a moment. */
+export function nextMonthStart(at: number): number {
+  return fromIndex(monthIndex(at) + 1);
+}
+
+/** How many months lie between two month starts. */
+export function monthsBetween(start: number, end: number): number {
+  return Math.max(0, monthIndex(end) - monthIndex(start));
+}
+
+/** Names a run of months: "November", "October and November", "July to November". */
+export function monthRange(start: number, end: number): { long: string; short: string } {
+  const first = monthIndex(start);
+  const last = monthIndex(end - 1);
+  const name = (index: number) => MONTHS[mod(index, 12)];
+  if (last <= first) return { long: name(first), short: short(mod(first, 12)) };
+  const joiner = last === first + 1 ? ' and ' : ' to ';
+  return { long: `${name(first)}${joiner}${name(last)}`, short: `${short(mod(first, 12))}–${short(mod(last, 12))}` };
+}
+
 /** The period of the given size that contains a moment. */
 export function periodOf(grain: Grain, at: number, yearStart = DEFAULT_YEAR_START): Period {
   if (grain === 'day') {

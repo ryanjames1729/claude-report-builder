@@ -43,8 +43,10 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), groups-meeting (how many groups, such as students, pass a test on another metric), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
+- **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
+- **needs**: a block, figure or sentence can name fields it needs, and is left out when the data lacks them.
 - **views**: a template is one report type with a monthly, a quarterly and an annual view. The views share the template's fields, settings, derived fields and metrics; each view has its own list of blocks. A view can be left out, and the app then does not offer that period for the report type.
-- **blocks**: KPI tiles, chart (bar, grouped bar, line, horizontal bar with comparison marker), table (with conditional highlight), heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
+- **blocks**: key figures, charts (columns, lines, columns with a line, horizontal bars with a comparison marker), table by group (with flagged cells), cross table, scorecard by period, heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
 
 ---
 
@@ -140,11 +142,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M7: IT Tickets quarterly and annual views, and Any Spreadsheet
 
-- [ ] Done
+- [x] Done
 
 **Builds:** the quarterly view of `it-tickets.json` (quarter periods, part-quarter handling, scorecard by quarter, EO against CDS staff table, topic-by-quarter heat table); its annual view (the year against the last, by quarter, with the same scorecard and topic blocks at year grain); and the full `generic-spreadsheet.json` with all three views. Adds the heat table block.
 
-**Files:** `templates/it-tickets.json`, `templates/generic-spreadsheet.json`, `src/engine/periods.ts`, `src/report/blocks/HeatTable.tsx`, `samples/generic-sample.csv`, `tests/real/it-quarterly.real.test.ts`, `tests/e2e/generic.spec.ts`
+**Files:** `templates/it-tickets.json`, `templates/generic-spreadsheet.json`, `src/engine/periods.ts`, `src/report/blocks/HeatTable.tsx`, `samples/generic-sample.csv`, `tests/real/it-quarterly.real.test.ts`, `tests/e2e/generic.spec.ts`. As built: the engine change was larger than one period type. It gained whole-month counting (a template option), period coverage, a per-month average, optional-field checks (`needs`), per-series filters, and a scorecard block (`periodTable`) beside the heat table; `tests/engine/coverage.test.ts` covers them
 
 **Verified by:** with real data, the quarterly scorecard rows for Q1 to Q4 2026 match the PDF (for example Q4: 72.3% first reply, 50.2% resolved within 24 hours, 23.9 median hours, 71.4% closed by EO). The annual view's year totals equal the sum of its months, and a year with missing months is labelled as partial. Acceptance check 4 with the made-up generic file, in all three views. Acceptance checks 7 and 8: switch IT Tickets between the three periods; copy the generic template, change title and one chart, and it appears in the picker.
 

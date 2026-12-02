@@ -11,39 +11,545 @@
       "label": "Date",
       "type": "date",
       "required": true,
-      "aliases": ["date", "created", "created at", "created date", "timestamp", "opened", "submitted"]
+      "aliases": [
+        "date",
+        "created",
+        "created at",
+        "created date",
+        "timestamp",
+        "opened",
+        "submitted",
+        "day"
+      ]
     },
     {
       "key": "category",
       "label": "Category",
       "type": "text",
       "required": true,
-      "aliases": ["category", "type", "topic", "department", "status", "group"]
+      "aliases": [
+        "category",
+        "type",
+        "topic",
+        "department",
+        "status",
+        "group"
+      ]
+    },
+    {
+      "key": "amount",
+      "label": "Amount",
+      "type": "number",
+      "aliases": [
+        "amount",
+        "cost",
+        "total",
+        "value",
+        "hours",
+        "quantity"
+      ],
+      "help": "Optional. A number to total and average, such as a cost or hours."
     },
     {
       "key": "id",
       "label": "ID",
       "type": "text",
       "mergeKey": true,
-      "aliases": ["id", "number", "reference", "ref"],
-      "help": "If your file has an ID column, later files update matching rows instead of adding duplicates."
+      "aliases": [
+        "id",
+        "number",
+        "reference",
+        "ref",
+        "work order"
+      ],
+      "help": "Optional. With an ID column, later files update matching rows instead of adding duplicates."
+    }
+  ],
+  "settings": [
+    {
+      "key": "yearStartMonth",
+      "label": "Year starts in",
+      "type": "month",
+      "default": 7
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "count",
+      "key": "entries",
+      "label": "Entries"
+    },
+    {
+      "kind": "groupsMeeting",
+      "key": "categories",
+      "label": "Categories in use",
+      "by": "category",
+      "metric": "entries",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "sum",
+      "key": "amountTotal",
+      "label": "Total amount",
+      "field": "amount",
+      "decimals": 0
+    },
+    {
+      "kind": "mean",
+      "key": "amountAverage",
+      "label": "Average amount",
+      "field": "amount",
+      "decimals": 1
     }
   ],
   "views": {
     "monthly": {
       "summary": "One month against the month before, with a 13-month trend.",
       "dateField": "date",
-      "blocks": []
+      "title": "{period}",
+      "kicker": "Summary",
+      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} rows in all."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "categories"
+            },
+            {
+              "metric": "amountTotal",
+              "needs": [
+                "amount"
+              ]
+            },
+            {
+              "metric": "amountAverage",
+              "needs": [
+                "amount"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by month.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "trailing": 13
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategory",
+          "title": "By category",
+          "note": "{period}"
+        },
+        {
+          "kind": "bars",
+          "id": "categoryBars",
+          "caption": "Entries by category, {period.name} against {previous.name}.",
+          "metric": "entries",
+          "by": "category",
+          "compare": "previous"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Each category, this period and the ones it is compared with.",
+          "by": "category",
+          "rowLabel": "Category",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "yearEarlier",
+              "label": "{yearEarlier.short}"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "amountTable",
+          "caption": "Amount by category.",
+          "by": "category",
+          "rowLabel": "Category",
+          "needs": [
+            "amount"
+          ],
+          "columns": [
+            {
+              "metric": "amountTotal",
+              "label": "Total, {period.short}"
+            },
+            {
+              "metric": "amountTotal",
+              "at": "previous",
+              "label": "Total, {previous.short}"
+            },
+            {
+              "metric": "amountAverage",
+              "label": "Average, {period.short}"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "category",
+                "metric": "entries",
+                "pick": "highest"
+              },
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+            },
+            {
+              "group": {
+                "by": "category",
+                "metric": "amountTotal",
+                "pick": "highest"
+              },
+              "needs": [
+                "amount"
+              ],
+              "text": "{group} has the largest total amount, {amountTotal}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this period."
+        }
+      ]
     },
     "quarterly": {
       "summary": "One quarter against the quarter before, with a two-year trend.",
       "dateField": "date",
-      "blocks": []
+      "title": "{period}",
+      "kicker": "Summary",
+      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} rows in all."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "categories"
+            },
+            {
+              "metric": "amountTotal",
+              "needs": [
+                "amount"
+              ]
+            },
+            {
+              "metric": "amountAverage",
+              "needs": [
+                "amount"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by quarter.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "trailing": 8
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategory",
+          "title": "By category",
+          "note": "{period}"
+        },
+        {
+          "kind": "bars",
+          "id": "categoryBars",
+          "caption": "Entries by category, {period.name} against {previous.name}.",
+          "metric": "entries",
+          "by": "category",
+          "compare": "previous"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Each category, this period and the ones it is compared with.",
+          "by": "category",
+          "rowLabel": "Category",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "yearEarlier",
+              "label": "{yearEarlier.short}"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "amountTable",
+          "caption": "Amount by category.",
+          "by": "category",
+          "rowLabel": "Category",
+          "needs": [
+            "amount"
+          ],
+          "columns": [
+            {
+              "metric": "amountTotal",
+              "label": "Total, {period.short}"
+            },
+            {
+              "metric": "amountTotal",
+              "at": "previous",
+              "label": "Total, {previous.short}"
+            },
+            {
+              "metric": "amountAverage",
+              "label": "Average, {period.short}"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "category",
+                "metric": "entries",
+                "pick": "highest"
+              },
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+            },
+            {
+              "group": {
+                "by": "category",
+                "metric": "amountTotal",
+                "pick": "highest"
+              },
+              "needs": [
+                "amount"
+              ],
+              "text": "{group} has the largest total amount, {amountTotal}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this period."
+        }
+      ]
     },
     "annual": {
-      "summary": "One year against the year before, quarter by quarter. The year starts on 1 July.",
+      "summary": "One year against the year before. The year starts on 1 July.",
       "dateField": "date",
-      "blocks": []
+      "title": "{period}",
+      "kicker": "Summary",
+      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} rows in all."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "categories"
+            },
+            {
+              "metric": "amountTotal",
+              "needs": [
+                "amount"
+              ]
+            },
+            {
+              "metric": "amountAverage",
+              "needs": [
+                "amount"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by year.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "trailing": 5
+          }
+        },
+        {
+          "kind": "section",
+          "id": "byCategory",
+          "title": "By category",
+          "note": "{period}"
+        },
+        {
+          "kind": "bars",
+          "id": "categoryBars",
+          "caption": "Entries by category, {period.name} against {previous.name}.",
+          "metric": "entries",
+          "by": "category",
+          "compare": "previous"
+        },
+        {
+          "kind": "table",
+          "id": "categoryTable",
+          "caption": "Each category, this period and the ones it is compared with.",
+          "by": "category",
+          "rowLabel": "Category",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.short}"
+            },
+            {
+              "metric": "entries",
+              "at": "yearEarlier",
+              "label": "{yearEarlier.short}"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "amountTable",
+          "caption": "Amount by category.",
+          "by": "category",
+          "rowLabel": "Category",
+          "needs": [
+            "amount"
+          ],
+          "columns": [
+            {
+              "metric": "amountTotal",
+              "label": "Total, {period.short}"
+            },
+            {
+              "metric": "amountTotal",
+              "at": "previous",
+              "label": "Total, {previous.short}"
+            },
+            {
+              "metric": "amountAverage",
+              "label": "Average, {period.short}"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "category",
+                "metric": "entries",
+                "pick": "highest"
+              },
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+            },
+            {
+              "group": {
+                "by": "category",
+                "metric": "amountTotal",
+                "pick": "highest"
+              },
+              "needs": [
+                "amount"
+              ],
+              "text": "{group} has the largest total amount, {amountTotal}."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Anything a reader should know about this period."
+        }
+      ]
     }
   }
 }

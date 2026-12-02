@@ -75,11 +75,12 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
   );
 
   const periods = useMemo(
-    () => (engine?.span ? periodsBetween(engine.grain, engine.span.earliest, engine.asOf, engine.yearStart) : []),
+    () => (engine?.reach ? periodsBetween(engine.grain, engine.reach.start, engine.reach.end - 1, engine.yearStart) : []),
     [engine],
   );
-  // Start on the latest period that is finished: on 1 December, that is November.
-  const fallback = periods.find((p) => !engine!.isPartial(p)) ?? periods[0];
+  // A monthly report starts on the latest month that is finished: on 1 December, that is November.
+  // A quarterly or annual one starts on the latest period, to date.
+  const fallback = (engine?.grain === 'month' ? periods.find((p) => !engine.isPartial(p)) : undefined) ?? periods[0];
   const period = periods.find((p) => p.start === periodStart) ?? fallback;
 
   // Remember where the user is, for "Pick up where you left off".
@@ -188,7 +189,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
                 {periods.map((p) => (
                   <option key={p.start} value={p.start}>
                     {p.label}
-                    {engine!.isPartial(p) ? ' (so far)' : ''}
+                    {engine!.isPartial(p) ? (p.end > engine!.reach!.end ? ' (so far)' : ' (part)') : ''}
                   </option>
                 ))}
               </select>

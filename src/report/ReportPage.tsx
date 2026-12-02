@@ -3,9 +3,10 @@ import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, type TextScope } from '../engine/facts';
 import { formatDay, formatValue } from '../engine/format';
 import { subPeriods, trailing, type Period } from '../engine/periods';
-import { VIEW_LABELS, type Block, type BlockOf } from '../templates/schema';
+import { VIEW_LABELS, type Block, type BlockOf, type Filter } from '../templates/schema';
 import { BarsChart, ColumnsAndLineChart, ColumnsChart, LinesChart, type PeriodLabel, type Series } from './blocks/Chart';
-import { BreakdownTable, CrossTable } from './blocks/DataTable';
+import { BreakdownTable, CrossTable, PeriodTable } from './blocks/DataTable';
+import { HeatTable } from './blocks/HeatTable';
 import { Facts } from './blocks/Facts';
 import { KpiTiles } from './blocks/KpiTiles';
 import { Narrative } from './blocks/Narrative';
@@ -24,17 +25,26 @@ function periodsFor(block: TimeBlock, engine: Engine, period: Period): Period[] 
     : subPeriods(period, block.range.each, engine.yearStart);
 }
 
-function seriesFor(engine: Engine, periods: Period[], scope: TextScope, metric: string, label: string, color: string, textured = false): Series {
+type SeriesSpec = { metric: string; label: string; where?: Filter };
+
+function seriesFor(engine: Engine, periods: Period[], scope: TextScope, spec: SeriesSpec, color: string, textured = false): Series {
   return {
-    label: fillText(label, scope) ?? label,
+    label: fillText(spec.label, scope) ?? spec.label,
     color,
     textured,
     // A period the data does not reach has no value, rather than a zero.
-    values: engine.series(metric, periods).map((result, i) => (engine.covers(periods[i]) ? result.value : null)),
+    values: engine.series(spec.metric, periods, spec.where).map((result, i) => (engine.covers(periods[i]) ? result.value : null)),
   };
 }
 
-const labels = (periods: Period[]): PeriodLabel[] => periods.map((p) => ({ short: p.shortLabel, long: p.label }));
+/** Axis names for a run of periods. A part-period says which months it holds: "Q4 ’26 (Oct–Nov)". */
+const labels = (engine: Engine, periods: Period[]): PeriodLabel[] =>
+  periods.map((p) => {
+    const covered = engine.coverage(p);
+    const part = covered && !covered.complete && engine.grain !== 'month' && p.grain === engine.grain ? ` (${covered.shortLabel})` : '';
+    return { short: p.shortLabel, long: `${p.label}${part}` };
+  });
+
 
 interface Numbering {
   figure: number;
@@ -86,8 +96,8 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
         <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <ColumnsChart
             caption={caption}
-            periods={labels(periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, SERIES_COLORS[i], scheme.texture && i === 1))}
+            periods={labels(engine, periods)}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, SERIES_COLORS[i], scheme.texture && i === 1))}
             format={(v) => formatValue(metric, v)}
             half={half}
           />
@@ -103,8 +113,8 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
         <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <LinesChart
             caption={caption}
-            periods={labels(periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s.metric, s.label, single ? INK : SERIES_COLORS[i], scheme.texture && i === 1))}
+            periods={labels(engine, periods)}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, single ? INK : SERIES_COLORS[i], scheme.texture && i === 1))}
             format={(v) => formatValue(metric, v)}
             percent={metric.format === 'percent'}
             half={half}
@@ -119,9 +129,9 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
         <Figure id={block.id} kind="Fig." number={++numbering.figure} caption={caption}>
           <ColumnsAndLineChart
             caption={caption}
-            periods={labels(periods)}
-            columns={seriesFor(engine, periods, scope, block.columns.metric, block.columns.label, SERIES_COLORS[0])}
-            line={seriesFor(engine, periods, scope, block.line.metric, block.line.label, INK)}
+            periods={labels(engine, periods)}
+            columns={seriesFor(engine, periods, scope, block.columns, SERIES_COLORS[0])}
+            line={seriesFor(engine, periods, scope, block.line, INK)}
             format={(v) => formatValue(metric, v)}
             half={half}
           />
@@ -152,6 +162,18 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
       return (
         <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
           <BreakdownTable block={block} engine={engine} period={period} />
+        </Figure>
+      );
+    case 'periodTable':
+      return (
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
+          <PeriodTable block={block} engine={engine} period={period} />
+        </Figure>
+      );
+    case 'heatTable':
+      return (
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
+          <HeatTable block={block} engine={engine} period={period} />
         </Figure>
       );
     case 'crossTable':
@@ -201,6 +223,9 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
   const context: Context = { engine, period, numbering, drafter, scheme };
   const standfirst = view.standfirst ? (drafter.text(view.standfirst, engine, period) ?? '') : '';
   const partial = engine.isPartial(period);
+  const covered = engine.coverage(period);
+  // Blocks that need a column the data does not have are left out.
+  const blocks = view.blocks.filter((block) => (block.needs ?? []).every((field) => engine.hasField(field)));
 
   return (
     <EditsContext.Provider value={edits}>
@@ -211,20 +236,22 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
         {(standfirst !== '' || edits.texts.standfirst) && (
           <EditableText id="standfirst" auto={standfirst} label="Summary" as="p" className="page-standfirst" multiline />
         )}
-        {partial && (
+        {partial && covered && (
           <p className="page-muted" data-testid="partial-note">
-            {period.label} is not over yet. These figures run through {formatDay(engine.asOf)} and will change.
+            {engine.grain === 'month'
+              ? `${period.label} is not over yet. These figures run through ${formatDay(engine.asOf)} and will change.`
+              : `${period.label} covers ${covered.label} only${covered.end < period.end ? ', and is not over yet' : ''}.`}
           </p>
         )}
       </header>
 
-      {view.blocks.length === 0 && (
+      {blocks.length === 0 && (
         <p className="page-muted" data-testid="empty-view">
           The {VIEW_LABELS[engine.viewKey].toLowerCase()} layout for {engine.template.name} has not been built yet.
         </p>
       )}
 
-      {intoRows(view.blocks).map((row) => {
+      {intoRows(blocks).map((row) => {
         const rendered = row.map((block) => ({ block, node: renderBlock(block, context) }));
         if (rendered.every((r) => r.node === null)) return null;
         return (

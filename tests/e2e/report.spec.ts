@@ -101,11 +101,11 @@ test('hovering a chart shows that period\'s numbers', async ({ page }) => {
   await expect(volume.locator('.chart-tip')).toContainText('Opened76');
 });
 
-test('a view with no layout yet says so, and the report can be reopened from saved data', async ({ page }) => {
+test('the report can be reopened from saved data', async ({ page }) => {
   await buildSampleReport(page);
   await page.getByRole('button', { name: 'Quarterly' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('IT Tickets: Q4 2026');
-  await expect(page.getByTestId('empty-view')).toContainText('quarterly layout for IT Tickets has not been built yet');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('IT Tickets: Q1 2027');
+  await expect(page.getByTestId('empty-view')).toHaveCount(0);
 
   await page.reload();
   await page.getByRole('button', { name: /^IT Tickets/ }).click();

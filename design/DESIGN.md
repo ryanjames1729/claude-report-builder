@@ -75,6 +75,18 @@ The report page has one set of sizes, used on screen, in print and in the export
 - **Auto-written text** is labelled "Written from the numbers". **User-written text** is labelled "Yours to write". While editing, the block has a 2px accent outline and soft halo; the outline never prints.
 - **Tables:** header row in small uppercase with an ink rule beneath, numbers right-aligned, first column in serif. Wide tables scroll inside their own box on small screens.
 
+## Periods and part-periods
+
+- A monthly report opens on the latest finished month. A quarterly or annual report opens on the latest period, to date.
+- A period the data only partly covers says so under the summary: "Q4 2026 covers October and November only, and is not over yet." Tables and chart readouts name the months too: "Oct–Nov only".
+- Where part-periods sit beside whole ones, volumes are also given per month, so a two-month quarter compares fairly with a three-month one.
+- Report types that count events from a rolling export count whole months only. A date with no time of day stands for the whole day.
+
+## Scorecards and heat tables
+
+- **Scorecard:** one row per period, oldest first, one column per measure. An optional column names the months each period covers. With a group, each period has a row per group.
+- **Heat table:** one row per group, one shaded column per period, then plain columns. Shading is a tint of the scheme's first chart colour in six steps, capped at 55% so the number on top stays readable in ink. Every cell prints its number; the shading only helps the eye. Empty cells are not shaded.
+
 ## Charts
 
 Follow the dataviz skill. The rules that matter most here:

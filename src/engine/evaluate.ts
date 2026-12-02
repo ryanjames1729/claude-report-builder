@@ -3,7 +3,7 @@ import type { Filter, Metric, Template, ViewKey } from '../templates/schema';
 import { mean, median, percentile, sum } from './aggregate';
 import { deriveRows, latestMoment } from './derive';
 import { allOf, isBlank, matches, type Row, type Settings } from './filter';
-import { DEFAULT_YEAR_START, periodOf, VIEW_GRAIN, type Grain, type Period } from './periods';
+import { DEFAULT_YEAR_START, monthRange, monthsBetween, monthStart, nextMonthStart, periodOf, VIEW_GRAIN, type Grain, type Period } from './periods';
 
 export interface MetricResult {
   /** The number, or null when there is nothing to measure (no rows, or nothing to divide by). Shares are 0 to 1. */
@@ -17,6 +17,21 @@ export interface MetricResult {
 export interface Group {
   name: string;
   result: MetricResult;
+}
+
+/** The part of a period the data actually reaches. */
+export interface Coverage {
+  start: number;
+  /** First instant after the covered part. */
+  end: number;
+  /** Whole months covered, at least 1 when anything is. */
+  months: number;
+  /** "October and November". */
+  label: string;
+  /** "Oct–Nov". */
+  shortLabel: string;
+  /** True when the whole period is covered. */
+  complete: boolean;
 }
 
 export interface BreakdownOptions {
@@ -39,6 +54,12 @@ export interface Engine {
   yearStart: number;
   /** The earliest and latest dates in the view's date field, or null with no data. */
   span: { earliest: number; latest: number } | null;
+  /** Where the report's figures begin and end: the data's own reach, trimmed to whole months if the template asks. */
+  reach: { start: number; end: number } | null;
+  /** True when the data has this field. An optional column nobody matched is not there. */
+  hasField(key: string): boolean;
+  /** The part of a period the figures cover. Null when they cover none of it. */
+  coverage(period: Period): Coverage | null;
   /** The view's period containing a moment (by default, the end of the data). */
   period(at?: number): Period;
   /** False for a period the data does not reach: before its first date, or after its last. Such a period has no figures, not zeros. */
@@ -78,7 +99,10 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
 
   const yearStart = typeof settings.yearStartMonth === 'number' ? settings.yearStartMonth : DEFAULT_YEAR_START;
   const asOfFields = template.asOfFields.length ? template.asOfFields : [view.dateField];
-  const asOf = givenAsOf ?? latestMoment(data, asOfFields) ?? 0;
+  // A date with no time of day stands for the whole day, so data dated 31 March runs to the end of 31 March.
+  const wholeDays = asOfFields.every((key) => template.fields.find((field) => field.key === key)?.type === 'date');
+  const latest = latestMoment(data, asOfFields);
+  const asOf = givenAsOf ?? (latest === null ? 0 : wholeDays ? latest + 86_400_000 - 1 : latest);
   const rows = deriveRows(template, data, settings, asOf);
   const metrics = new Map(template.metrics.map((m) => [m.key, m]));
   const grain = VIEW_GRAIN[viewKey];
@@ -88,6 +112,38 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     const at = row[view.dateField];
     if (typeof at !== 'number') continue;
     span = span ? { earliest: Math.min(span.earliest, at), latest: Math.max(span.latest, at) } : { earliest: at, latest: at };
+  }
+
+  // Where figures begin and end. With whole months only, a part-month at the start is left out
+  // (unless it is all there is), and quarterly and annual views stop at the last finished month.
+  let reach: Engine['reach'] = null;
+  if (span) {
+    let start = monthStart(span.earliest);
+    let end = asOf + 1;
+    if (template.completeMonths) {
+      const startsOnFirst = new Date(span.earliest).getUTCDate() === 1;
+      const laterMonth = nextMonthStart(span.earliest);
+      if (!startsOnFirst && span.latest >= laterMonth) start = laterMonth;
+      if (grain !== 'month' && grain !== 'day' && monthStart(asOf) > start) end = monthStart(asOf);
+    }
+    reach = { start, end };
+  }
+  const known = new Set([...data.fieldKeys, ...template.derived.map((d) => d.key)]);
+
+  function coverage(period: Period): Coverage | null {
+    if (!reach) return null;
+    const start = Math.max(period.start, reach.start);
+    const end = Math.min(period.end, reach.end);
+    if (end <= start) return null;
+    const range = monthRange(start, end);
+    return {
+      start,
+      end,
+      months: Math.max(1, monthsBetween(start, end) + (monthStart(end) === end ? 0 : 1)),
+      label: range.long,
+      shortLabel: range.short,
+      complete: start === period.start && end === period.end,
+    };
   }
 
   function metric(key: string): Metric {
@@ -100,8 +156,8 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   function scope(m: Metric, period: Period, where: Filter | undefined): Row[] {
     const filter = allOf(m.where, where);
     if (m.kind === 'pointInTime') {
-      // "Open at month end" for a month still in progress means open as far as the data goes.
-      const moment = m.at === 'asOf' ? asOf + 1 : Math.min(period.end, asOf + 1);
+      // "Open at month end" for a month still in progress means open as far as the figures go.
+      const moment = m.at === 'asOf' ? asOf + 1 : Math.min(period.end, reach?.end ?? asOf + 1);
       return rows.filter((row) => {
         const started = row[m.startField];
         const ended = row[m.endField];
@@ -111,9 +167,11 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       });
     }
     const dateField = m.dateField ?? view!.dateField;
+    const from = Math.max(period.start, reach?.start ?? period.start);
+    const to = Math.min(period.end, reach?.end ?? period.end);
     return rows.filter((row) => {
       const at = row[dateField];
-      if (typeof at !== 'number' || at < period.start || at >= period.end) return false;
+      if (typeof at !== 'number' || at < from || at >= to) return false;
       return !filter || matches(filter, row, settings);
     });
   }
@@ -134,6 +192,12 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       const bottom = value(m.denominator, period, allOf(m.where, where));
       const ok = top.value !== null && bottom.value !== null && bottom.value !== 0;
       return { value: ok ? top.value! / bottom.value! : null, rows: bottom.rows };
+    }
+
+    if (m.kind === 'perMonth') {
+      const total = value(m.metric, period, allOf(m.where, where));
+      const months = coverage(period)?.months ?? 0;
+      return { value: total.value !== null && months > 0 ? total.value / months : null, rows: total.rows };
     }
 
     if (m.kind === 'groupsMeeting') {
@@ -172,7 +236,8 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     let names = options.groups;
     if (!names) {
       // Groups come from the rows this metric would count. A ratio takes them from its denominator.
-      const base = m.kind === 'ratio' ? metric(m.denominator) : m.kind === 'groupsMeeting' ? metric(m.metric) : m;
+      const base =
+        m.kind === 'ratio' ? metric(m.denominator) : m.kind === 'groupsMeeting' || m.kind === 'perMonth' ? metric(m.metric) : m;
       const found = new Set<string>();
       for (const row of scope(base, period, allOf(m.kind === 'ratio' ? m.where : undefined, options.where))) {
         for (const name of groupNames(row[byField])) found.add(name);
@@ -202,9 +267,12 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     asOf,
     yearStart,
     span,
-    period: (at = asOf) => periodOf(grain, at, yearStart),
-    covers: (period) => span !== null && period.end > span.earliest && period.start <= asOf,
-    isPartial: (period) => asOf < period.end,
+    reach,
+    hasField: (key) => known.has(key),
+    coverage,
+    period: (at = reach ? reach.end - 1 : asOf) => periodOf(grain, at, yearStart),
+    covers: (period) => coverage(period) !== null,
+    isPartial: (period) => coverage(period)?.complete !== true,
     value,
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),
     breakdown,

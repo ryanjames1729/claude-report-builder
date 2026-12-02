@@ -433,3 +433,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Scorecards and heat tables */
+.data-table .is-text {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table tr.is-group-start th,
+.data-table tr.is-group-start td {
+  border-top: 1px solid var(--page-ink-2);
+}
+
+.data-table tbody tr:first-child th,
+.data-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.heat-table .heat-cell {
+  border-left: 2px solid var(--page);
+  border-bottom: 2px solid var(--page);
+}
+
+.heat-part {
+  display: block;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}

@@ -132,8 +132,9 @@ test('adding a topic rule moves tickets, and an edited sentence says when its nu
   await retype(page, first, 'Password trouble led the month.');
 
   await page.getByRole('button', { name: 'Change targets and rules' }).click();
-  await page.getByRole('button', { name: 'Add a topic at the top' }).click();
-  const rule = page.getByTestId('rule').first();
+  const topicRules = page.locator('[data-setting="topicRules"]');
+  await topicRules.getByRole('button', { name: 'Add a topic at the top' }).click();
+  const rule = topicRules.getByTestId('rule').first();
   await rule.getByLabel('Topic 1 name').fill('Sign-in page');
   await rule.getByLabel('Keywords for Sign-in page').fill('sign-in page');
   await rule.getByLabel('Keywords for Sign-in page').press('Enter');

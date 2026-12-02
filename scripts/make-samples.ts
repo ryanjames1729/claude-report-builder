@@ -7,6 +7,9 @@
  * Two files, shaped like a rolling twelve-month help desk export:
  *   tickets-sample.csv       as exported on 1 March 2027
  *   tickets-sample-next.csv  as exported on 1 April 2027 (new tickets, and older ones since closed)
+ *
+ * And one file that is nothing to do with tickets, for the Any spreadsheet report:
+ *   generic-sample.csv       facilities work orders, July 2025 to March 2027
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -165,3 +168,52 @@ for (const [name, asOf] of files) {
   writeFileSync(new URL(`../samples/${name}`, import.meta.url), text);
   console.log(`${name}: ${text.split('\n#HD').length - 1} tickets, ${Math.round(text.length / 1024)} KB`);
 }
+
+// A second, unrelated dataset: facilities work orders, with dates written the US way.
+const workRandom = mulberry32(20250701);
+const roll = () => workRandom();
+const CATEGORIES = [
+  { name: 'Plumbing', weight: 14, cost: [60, 900] },
+  { name: 'Electrical', weight: 11, cost: [40, 700] },
+  { name: 'Heating and cooling', weight: 9, cost: [120, 2400] },
+  { name: 'Grounds', weight: 12, cost: [30, 500] },
+  { name: 'Custodial', weight: 20, cost: [15, 160] },
+  { name: 'Carpentry', weight: 6, cost: [50, 800] },
+  { name: 'Safety', weight: 4, cost: [25, 400] },
+] as const;
+const BUILDINGS = ['Main Hall', 'Science Wing', 'Gymnasium', 'Library', 'Arts Center', 'Lower School'];
+const CATEGORY_WEIGHT = CATEGORIES.reduce((sum, c) => sum + c.weight, 0);
+
+function workOrders(): string {
+  const lines = ['Work Order,Date,Category,Building,Cost,Status'];
+  let number = 1000;
+  const end = Date.UTC(2027, 2, 31);
+  for (let day = Date.UTC(2025, 6, 1); day <= end; day += DAY) {
+    const date = new Date(day);
+    if (date.getUTCDay() === 0) continue;
+    const month = date.getUTCMonth();
+    // Summer is for projects; winter brings heating calls.
+    const busy = month === 6 || month === 7 ? 1.7 : 1;
+    const count = Math.floor(roll() * 2.6 * busy);
+    for (let i = 0; i < count; i++) {
+      let pick = roll() * CATEGORY_WEIGHT;
+      let category: (typeof CATEGORIES)[number] = CATEGORIES[0];
+      for (const c of CATEGORIES) {
+        pick -= c.weight * (c.name === 'Heating and cooling' && (month >= 10 || month <= 1) ? 2.2 : 1);
+        if (pick <= 0) {
+          category = c;
+          break;
+        }
+      }
+      number += 1;
+      const cost = Math.round(category.cost[0] + roll() ** 2.4 * (category.cost[1] - category.cost[0]));
+      const building = BUILDINGS[Math.floor(roll() * BUILDINGS.length)];
+      lines.push([`WO-${number}`, `${month + 1}/${date.getUTCDate()}/${date.getUTCFullYear()}`, category.name, building, `$${cost.toLocaleString('en-US')}`, day > end - 6 * DAY && roll() < 0.5 ? 'Open' : 'Done'].map(quote).join(','));
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+const generic = workOrders();
+writeFileSync(new URL('../samples/generic-sample.csv', import.meta.url), generic);
+console.log(`generic-sample.csv: ${generic.split('\n').length - 2} work orders, ${Math.round(generic.length / 1024)} KB`);

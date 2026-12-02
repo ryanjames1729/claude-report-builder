@@ -6,6 +6,7 @@
   "thumb": "bars",
   "source": "Help desk export",
   "datasetName": "Help desk tickets",
+  "completeMonths": true,
   "fields": [
     {
       "key": "ticketId",
@@ -344,6 +345,35 @@
       "label": "Year starts in",
       "type": "month",
       "default": 7
+    },
+    {
+      "key": "teamRules",
+      "label": "Teams",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Service desk",
+          "keywords": [
+            "service desk",
+            "support",
+            "unassigned"
+          ]
+        }
+      ],
+      "help": "Sorts tickets into teams by who they are assigned to and who closed them. The first team with a matching name wins; anyone else is in-house staff."
+    },
+    {
+      "key": "partnerTeam",
+      "label": "Team shown in \"Closed by\"",
+      "type": "text",
+      "default": "Service desk",
+      "help": "Must match the name of one of the teams above."
+    },
+    {
+      "key": "staffTeam",
+      "label": "Name for everyone else",
+      "type": "text",
+      "default": "In-house staff"
     }
   ],
   "derived": [
@@ -411,6 +441,37 @@
         "31 to 60 days",
         "Over 60 days"
       ]
+    },
+    {
+      "kind": "duration",
+      "key": "daysToResolve",
+      "label": "Days to resolve",
+      "from": "created",
+      "to": "resolved",
+      "unit": "days"
+    },
+    {
+      "kind": "keywordClass",
+      "key": "assignedTeam",
+      "label": "Assigned team",
+      "sources": [
+        "assignedTo"
+      ],
+      "rulesSetting": "teamRules",
+      "fallback": "In-house staff",
+      "fallbackSetting": "staffTeam"
+    },
+    {
+      "kind": "keywordClass",
+      "key": "closedByTeam",
+      "label": "Closed by team",
+      "sources": [
+        "closedBy"
+      ],
+      "rulesSetting": "teamRules",
+      "fallback": "In-house staff",
+      "fallbackSetting": "staffTeam",
+      "emptyWhenBlank": true
     }
   ],
   "metrics": [
@@ -609,6 +670,75 @@
         "value": 30
       },
       "better": "down"
+    },
+    {
+      "kind": "perMonth",
+      "key": "openedPerMonth",
+      "label": "Tickets opened per month",
+      "metric": "opened"
+    },
+    {
+      "kind": "median",
+      "key": "medianFirstReplyHours",
+      "label": "Median hours to first reply",
+      "field": "firstReplyHours",
+      "format": "hours",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "percentile",
+      "key": "slowestTenthDays",
+      "label": "Slowest 10% took over, days",
+      "dateField": "resolved",
+      "field": "daysToResolve",
+      "p": 90,
+      "format": "days",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "share",
+      "key": "noReplyShare",
+      "label": "No reply logged",
+      "where": {
+        "field": "topic",
+        "op": "notIn",
+        "value": {
+          "setting": "notRequests"
+        }
+      },
+      "of": {
+        "any": [
+          {
+            "field": "agentReplies",
+            "op": "isEmpty"
+          },
+          {
+            "field": "agentReplies",
+            "op": "eq",
+            "value": 0
+          }
+        ]
+      },
+      "format": "percent",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "share",
+      "key": "closedByPartner",
+      "label": "Closed by the service desk",
+      "dateField": "resolved",
+      "of": {
+        "field": "closedByTeam",
+        "op": "eq",
+        "value": {
+          "setting": "partnerTeam"
+        }
+      },
+      "format": "percent",
+      "decimals": 1
     }
   ],
   "views": {
@@ -863,7 +993,7 @@
       "title": "IT Tickets: {period}",
       "standfirst": "{period.name} {trend:opened|was busier than|was quieter than|matched} {previous.name}: {opened} tickets came in, {resolved} were closed, and the open backlog ended at {openAtEnd}, {trend:openAtEnd|up from {openAtEnd@previous}|down from {openAtEnd@previous}|where it started}.",
       "notes": [
-        "Data through {asOf}, {rowCount} tickets in all.",
+        "Data through {asOf}, {rowCount} tickets in all. A month is counted only when the data holds all of it.",
         "Times are clock hours from created to final close, nights, weekends and holidays included.",
         "First reply counts only tickets that received an agent reply. Topics come from keyword rules on the subject and tags; Other is whatever no rule caught."
       ]
@@ -871,12 +1001,619 @@
     "quarterly": {
       "summary": "A quarter by quarter scorecard, for vendor and leadership reviews.",
       "dateField": "created",
-      "blocks": []
+      "kicker": "Quarterly ticket review",
+      "title": "IT Tickets: {period}",
+      "standfirst": "{period} averaged {openedPerMonth} tickets a month, {trend:openedPerMonth|up from {openedPerMonth@previous}|down from {openedPerMonth@previous}|the same as} in {previous}. The open backlog stood at {openAtEnd} on {period.through}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} tickets in all. Only whole months are counted, so a quarter or year in progress stops at the last finished month.",
+        "Times are clock hours from created to final close, nights, weekends and holidays included.",
+        "First reply counts only tickets that received an agent reply. Topics come from keyword rules on the subject and tags; Other is whatever no rule caught."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "openedPerMonth",
+              "detail": "{opened} in {period.months}"
+            },
+            {
+              "metric": "openAtEnd",
+              "label": "Open backlog",
+              "detail": "on {period.through}"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours",
+              "detail": "{firstReplyOnTarget.hits} of {firstReplyOnTarget.rows} that got a reply"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours",
+              "detail": "{resolvedOnTarget.hits} of {resolvedOnTarget.rows} closed"
+            },
+            {
+              "metric": "medianHoursToResolve"
+            },
+            {
+              "metric": "closedByPartner",
+              "label": "Closed by {setting.partnerTeam}",
+              "detail": "{closedByPartner.hits} of {closedByPartner.rows} closed",
+              "needs": [
+                "closedBy"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "volume",
+          "title": "Volume by quarter"
+        },
+        {
+          "kind": "columns",
+          "id": "byPeriod",
+          "caption": "Tickets opened and resolved by quarter. A part-quarter holds fewer months, so its bars are shorter.",
+          "series": [
+            {
+              "metric": "opened",
+              "label": "Opened"
+            },
+            {
+              "metric": "resolved",
+              "label": "Resolved"
+            }
+          ],
+          "range": {
+            "trailing": 6
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "targets",
+          "caption": "Share of tickets meeting each target.",
+          "series": [
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours"
+            }
+          ],
+          "range": {
+            "trailing": 6
+          },
+          "width": "half"
+        },
+        {
+          "kind": "columns",
+          "id": "whoCloses",
+          "caption": "Who closes the tickets.",
+          "series": [
+            {
+              "metric": "resolved",
+              "label": "{setting.partnerTeam}",
+              "where": {
+                "field": "closedByTeam",
+                "op": "eq",
+                "value": {
+                  "setting": "partnerTeam"
+                }
+              }
+            },
+            {
+              "metric": "resolved",
+              "label": "{setting.staffTeam}",
+              "where": {
+                "field": "closedByTeam",
+                "op": "eq",
+                "value": {
+                  "setting": "staffTeam"
+                }
+              }
+            }
+          ],
+          "range": {
+            "trailing": 6
+          },
+          "width": "half",
+          "needs": [
+            "closedBy"
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "scorecardSection",
+          "title": "Scorecard"
+        },
+        {
+          "kind": "periodTable",
+          "id": "scorecard",
+          "caption": "Service levels by quarter.",
+          "range": {
+            "trailing": 5
+          },
+          "rowLabel": "Quarter",
+          "showMonths": true,
+          "columns": [
+            {
+              "metric": "openAtEnd",
+              "label": "Open at end"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} h"
+            },
+            {
+              "metric": "medianFirstReplyHours",
+              "label": "Median hours to first reply"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} h"
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours to resolve"
+            },
+            {
+              "metric": "slowestTenthDays",
+              "label": "Slowest 10% took over (days)"
+            },
+            {
+              "metric": "noReplyShare",
+              "label": "No reply logged"
+            }
+          ]
+        },
+        {
+          "kind": "periodTable",
+          "id": "teams",
+          "caption": "{setting.partnerTeam} and {setting.staffTeam} side by side, by who each ticket is assigned to.",
+          "range": {
+            "trailing": 5
+          },
+          "rowLabel": "Quarter",
+          "by": "assignedTeam",
+          "byLabel": "Team",
+          "columns": [
+            {
+              "metric": "opened",
+              "label": "Assigned"
+            },
+            {
+              "metric": "openAtEnd",
+              "label": "Open at end"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} h"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} h"
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours to resolve"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "topics",
+          "title": "Where the demand comes from"
+        },
+        {
+          "kind": "heatTable",
+          "id": "topicHeat",
+          "caption": "Tickets opened by topic and quarter. Darker cells are busier.",
+          "metric": "opened",
+          "by": "topic",
+          "rowLabel": "Topic",
+          "range": {
+            "trailing": 5
+          },
+          "columns": [
+            {
+              "metric": "openedPerMonth",
+              "at": "previous",
+              "label": "Per month, {previous.name}"
+            },
+            {
+              "metric": "openedPerMonth",
+              "label": "Per month, {period.name}"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Closed within {setting.resolveTargetHours} h",
+              "flag": {
+                "op": "lt",
+                "value": 0.3334,
+                "word": "slow"
+              }
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "patterns",
+          "title": "Patterns to consider",
+          "items": [
+            {
+              "group": {
+                "by": "topic",
+                "metric": "opened",
+                "pick": "highest",
+                "exclude": [
+                  "Other"
+                ]
+              },
+              "text": "{group} is the largest topic, at {openedPerMonth} tickets a month, {trend:openedPerMonth|up from {openedPerMonth@previous}|down from {openedPerMonth@previous}|the same as} in {previous}."
+            },
+            {
+              "group": {
+                "by": "topic",
+                "metric": "resolvedOnTarget",
+                "pick": "lowest",
+                "exclude": [
+                  "Other"
+                ],
+                "atLeast": {
+                  "metric": "resolved",
+                  "value": 10
+                }
+              },
+              "text": "{group} tickets were the slowest to close: {resolvedOnTarget} within {setting.resolveTargetHours} hours, and a median of {medianHoursToResolve} hours."
+            },
+            {
+              "needs": [
+                "closedBy"
+              ],
+              "text": "{setting.partnerTeam} closed {closedByPartner} of tickets, {trend:closedByPartner|up from {closedByPartner@previous}|down from {closedByPartner@previous}|the same as} in {previous}."
+            },
+            {
+              "needs": [
+                "agentReplies"
+              ],
+              "when": {
+                "metric": "noReplyShare",
+                "part": "hits",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{noReplyShare} of IT requests have no agent reply logged, {trend:noReplyShare|up from {noReplyShare@previous}|down from {noReplyShare@previous}|the same as} in {previous}."
+            },
+            {
+              "when": {
+                "metric": "openOverThirtyDays",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Of {openNow} tickets open as of {asOf}, {openOverThirtyDays} are more than 30 days old."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Questions and next steps",
+          "prompt": "What should be raised at the review, and what should change?"
+        }
+      ]
     },
     "annual": {
       "summary": "The school year against the last, quarter by quarter. The year starts on 1 July.",
       "dateField": "created",
-      "blocks": []
+      "kicker": "Annual ticket review",
+      "title": "IT Tickets: {period}",
+      "standfirst": "{period} averaged {openedPerMonth} tickets a month, {trend:openedPerMonth|up from {openedPerMonth@previous}|down from {openedPerMonth@previous}|the same as} in {previous}. The open backlog stood at {openAtEnd} on {period.through}.",
+      "notes": [
+        "Data through {asOf}, {rowCount} tickets in all. Only whole months are counted, so a quarter or year in progress stops at the last finished month.",
+        "Times are clock hours from created to final close, nights, weekends and holidays included.",
+        "First reply counts only tickets that received an agent reply. Topics come from keyword rules on the subject and tags; Other is whatever no rule caught."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "openedPerMonth",
+              "detail": "{opened} in {period.months}"
+            },
+            {
+              "metric": "openAtEnd",
+              "label": "Open backlog",
+              "detail": "on {period.through}"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours",
+              "detail": "{firstReplyOnTarget.hits} of {firstReplyOnTarget.rows} that got a reply"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours",
+              "detail": "{resolvedOnTarget.hits} of {resolvedOnTarget.rows} closed"
+            },
+            {
+              "metric": "medianHoursToResolve"
+            },
+            {
+              "metric": "closedByPartner",
+              "label": "Closed by {setting.partnerTeam}",
+              "detail": "{closedByPartner.hits} of {closedByPartner.rows} closed",
+              "needs": [
+                "closedBy"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "volume",
+          "title": "The year by quarter"
+        },
+        {
+          "kind": "columns",
+          "id": "byPeriod",
+          "caption": "Tickets opened and resolved in each quarter of the year.",
+          "series": [
+            {
+              "metric": "opened",
+              "label": "Opened"
+            },
+            {
+              "metric": "resolved",
+              "label": "Resolved"
+            }
+          ],
+          "range": {
+            "each": "quarter"
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "targets",
+          "caption": "Share of tickets meeting each target, by quarter.",
+          "series": [
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} hours"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} hours"
+            }
+          ],
+          "range": {
+            "each": "quarter"
+          },
+          "width": "half"
+        },
+        {
+          "kind": "columns",
+          "id": "whoCloses",
+          "caption": "Who closes the tickets, by quarter.",
+          "series": [
+            {
+              "metric": "resolved",
+              "label": "{setting.partnerTeam}",
+              "where": {
+                "field": "closedByTeam",
+                "op": "eq",
+                "value": {
+                  "setting": "partnerTeam"
+                }
+              }
+            },
+            {
+              "metric": "resolved",
+              "label": "{setting.staffTeam}",
+              "where": {
+                "field": "closedByTeam",
+                "op": "eq",
+                "value": {
+                  "setting": "staffTeam"
+                }
+              }
+            }
+          ],
+          "range": {
+            "each": "quarter"
+          },
+          "width": "half",
+          "needs": [
+            "closedBy"
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "scorecardSection",
+          "title": "Scorecard"
+        },
+        {
+          "kind": "periodTable",
+          "id": "scorecard",
+          "caption": "Service levels by year.",
+          "range": {
+            "trailing": 3
+          },
+          "rowLabel": "Year",
+          "showMonths": true,
+          "columns": [
+            {
+              "metric": "openAtEnd",
+              "label": "Open at end"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} h"
+            },
+            {
+              "metric": "medianFirstReplyHours",
+              "label": "Median hours to first reply"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} h"
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours to resolve"
+            },
+            {
+              "metric": "slowestTenthDays",
+              "label": "Slowest 10% took over (days)"
+            },
+            {
+              "metric": "noReplyShare",
+              "label": "No reply logged"
+            }
+          ]
+        },
+        {
+          "kind": "periodTable",
+          "id": "teams",
+          "caption": "{setting.partnerTeam} and {setting.staffTeam} side by side, by who each ticket is assigned to.",
+          "range": {
+            "trailing": 3
+          },
+          "rowLabel": "Year",
+          "by": "assignedTeam",
+          "byLabel": "Team",
+          "columns": [
+            {
+              "metric": "opened",
+              "label": "Assigned"
+            },
+            {
+              "metric": "openAtEnd",
+              "label": "Open at end"
+            },
+            {
+              "metric": "firstReplyOnTarget",
+              "label": "First reply within {setting.firstReplyTargetHours} h"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Resolved within {setting.resolveTargetHours} h"
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours to resolve"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "topics",
+          "title": "Where the demand comes from"
+        },
+        {
+          "kind": "heatTable",
+          "id": "topicHeat",
+          "caption": "Tickets opened by topic in each quarter of the year. Darker cells are busier.",
+          "metric": "opened",
+          "by": "topic",
+          "rowLabel": "Topic",
+          "range": {
+            "each": "quarter"
+          },
+          "columns": [
+            {
+              "metric": "openedPerMonth",
+              "label": "Per month, {period.name}"
+            },
+            {
+              "metric": "resolvedOnTarget",
+              "label": "Closed within {setting.resolveTargetHours} h",
+              "flag": {
+                "op": "lt",
+                "value": 0.3334,
+                "word": "slow"
+              }
+            },
+            {
+              "metric": "medianHoursToResolve",
+              "label": "Median hours"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "patterns",
+          "title": "Patterns to consider",
+          "items": [
+            {
+              "group": {
+                "by": "topic",
+                "metric": "opened",
+                "pick": "highest",
+                "exclude": [
+                  "Other"
+                ]
+              },
+              "text": "{group} is the largest topic, at {openedPerMonth} tickets a month, {trend:openedPerMonth|up from {openedPerMonth@previous}|down from {openedPerMonth@previous}|the same as} in {previous}."
+            },
+            {
+              "group": {
+                "by": "topic",
+                "metric": "resolvedOnTarget",
+                "pick": "lowest",
+                "exclude": [
+                  "Other"
+                ],
+                "atLeast": {
+                  "metric": "resolved",
+                  "value": 10
+                }
+              },
+              "text": "{group} tickets were the slowest to close: {resolvedOnTarget} within {setting.resolveTargetHours} hours, and a median of {medianHoursToResolve} hours."
+            },
+            {
+              "needs": [
+                "closedBy"
+              ],
+              "text": "{setting.partnerTeam} closed {closedByPartner} of tickets, {trend:closedByPartner|up from {closedByPartner@previous}|down from {closedByPartner@previous}|the same as} in {previous}."
+            },
+            {
+              "needs": [
+                "agentReplies"
+              ],
+              "when": {
+                "metric": "noReplyShare",
+                "part": "hits",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{noReplyShare} of IT requests have no agent reply logged, {trend:noReplyShare|up from {noReplyShare@previous}|down from {noReplyShare@previous}|the same as} in {previous}."
+            },
+            {
+              "when": {
+                "metric": "openOverThirtyDays",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Of {openNow} tickets open as of {asOf}, {openOverThirtyDays} are more than 30 days old."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Questions and next steps",
+          "prompt": "What should be raised at the review, and what should change?"
+        }
+      ]
     }
   }
 }

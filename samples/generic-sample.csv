@@ -1,0 +1,559 @@
+Work Order,Date,Category,Building,Cost,Status
+WO-1001,7/4/2025,Custodial,Gymnasium,$102,Done
+WO-1002,7/4/2025,Plumbing,Science Wing,$701,Done
+WO-1003,7/4/2025,Heating and cooling,Library,$424,Done
+WO-1004,7/5/2025,Heating and cooling,Gymnasium,$398,Done
+WO-1005,7/7/2025,Electrical,Science Wing,$237,Done
+WO-1006,7/7/2025,Custodial,Library,$15,Done
+WO-1007,7/7/2025,Grounds,Gymnasium,$408,Done
+WO-1008,7/8/2025,Grounds,Library,$49,Done
+WO-1009,7/9/2025,Custodial,Science Wing,$113,Done
+WO-1010,7/9/2025,Custodial,Gymnasium,$41,Done
+WO-1011,7/9/2025,Electrical,Science Wing,$148,Done
+WO-1012,7/10/2025,Custodial,Main Hall,$114,Done
+WO-1013,7/10/2025,Heating and cooling,Library,$148,Done
+WO-1014,7/15/2025,Safety,Arts Center,$136,Done
+WO-1015,7/15/2025,Grounds,Library,$230,Done
+WO-1016,7/16/2025,Safety,Main Hall,$217,Done
+WO-1017,7/16/2025,Custodial,Library,$15,Done
+WO-1018,7/17/2025,Grounds,Library,$189,Done
+WO-1019,7/19/2025,Plumbing,Lower School,$802,Done
+WO-1020,7/19/2025,Safety,Main Hall,$270,Done
+WO-1021,7/19/2025,Custodial,Main Hall,$64,Done
+WO-1022,7/19/2025,Electrical,Library,$122,Done
+WO-1023,7/22/2025,Carpentry,Gymnasium,$78,Done
+WO-1024,7/22/2025,Heating and cooling,Arts Center,$127,Done
+WO-1025,7/22/2025,Safety,Science Wing,$186,Done
+WO-1026,7/22/2025,Grounds,Arts Center,$138,Done
+WO-1027,7/23/2025,Grounds,Arts Center,$74,Done
+WO-1028,7/24/2025,Electrical,Main Hall,$594,Done
+WO-1029,7/24/2025,Carpentry,Lower School,$100,Done
+WO-1030,7/25/2025,Custodial,Main Hall,$98,Done
+WO-1031,7/28/2025,Safety,Lower School,$31,Done
+WO-1032,7/28/2025,Custodial,Gymnasium,$149,Done
+WO-1033,7/28/2025,Custodial,Arts Center,$139,Done
+WO-1034,7/28/2025,Grounds,Library,$128,Done
+WO-1035,7/29/2025,Grounds,Gymnasium,$30,Done
+WO-1036,7/29/2025,Plumbing,Main Hall,$871,Done
+WO-1037,7/29/2025,Custodial,Library,$34,Done
+WO-1038,7/30/2025,Grounds,Arts Center,$30,Done
+WO-1039,7/30/2025,Plumbing,Gymnasium,$386,Done
+WO-1040,7/31/2025,Plumbing,Lower School,$343,Done
+WO-1041,8/1/2025,Plumbing,Main Hall,$381,Done
+WO-1042,8/2/2025,Custodial,Library,$28,Done
+WO-1043,8/2/2025,Electrical,Gymnasium,$206,Done
+WO-1044,8/4/2025,Plumbing,Main Hall,$198,Done
+WO-1045,8/4/2025,Custodial,Main Hall,$101,Done
+WO-1046,8/4/2025,Plumbing,Main Hall,$101,Done
+WO-1047,8/4/2025,Heating and cooling,Science Wing,$123,Done
+WO-1048,8/6/2025,Grounds,Library,$162,Done
+WO-1049,8/6/2025,Custodial,Lower School,$29,Done
+WO-1050,8/7/2025,Custodial,Gymnasium,$130,Done
+WO-1051,8/9/2025,Heating and cooling,Library,$132,Done
+WO-1052,8/9/2025,Custodial,Arts Center,$118,Done
+WO-1053,8/11/2025,Grounds,Arts Center,$478,Done
+WO-1054,8/12/2025,Carpentry,Gymnasium,$518,Done
+WO-1055,8/12/2025,Heating and cooling,Gymnasium,$456,Done
+WO-1056,8/14/2025,Plumbing,Gymnasium,$101,Done
+WO-1057,8/15/2025,Carpentry,Main Hall,$505,Done
+WO-1058,8/16/2025,Carpentry,Library,$51,Done
+WO-1059,8/18/2025,Custodial,Library,$17,Done
+WO-1060,8/18/2025,Grounds,Lower School,$34,Done
+WO-1061,8/20/2025,Carpentry,Gymnasium,$667,Done
+WO-1062,8/20/2025,Plumbing,Gymnasium,$269,Done
+WO-1063,8/21/2025,Electrical,Arts Center,$109,Done
+WO-1064,8/21/2025,Custodial,Library,$19,Done
+WO-1065,8/21/2025,Plumbing,Main Hall,$91,Done
+WO-1066,8/21/2025,Electrical,Main Hall,$55,Done
+WO-1067,8/22/2025,Heating and cooling,Main Hall,$280,Done
+WO-1068,8/22/2025,Electrical,Main Hall,$215,Done
+WO-1069,8/22/2025,Carpentry,Lower School,$664,Done
+WO-1070,8/23/2025,Custodial,Main Hall,$50,Done
+WO-1071,8/23/2025,Safety,Science Wing,$89,Done
+WO-1072,8/23/2025,Plumbing,Gymnasium,$116,Done
+WO-1073,8/23/2025,Electrical,Main Hall,$124,Done
+WO-1074,8/27/2025,Plumbing,Arts Center,$60,Done
+WO-1075,8/27/2025,Grounds,Lower School,$31,Done
+WO-1076,8/28/2025,Safety,Library,$268,Done
+WO-1077,8/28/2025,Custodial,Arts Center,$99,Done
+WO-1078,8/28/2025,Custodial,Library,$15,Done
+WO-1079,8/29/2025,Carpentry,Science Wing,$164,Done
+WO-1080,9/2/2025,Grounds,Arts Center,$350,Done
+WO-1081,9/2/2025,Plumbing,Science Wing,$62,Done
+WO-1082,9/3/2025,Grounds,Library,$187,Done
+WO-1083,9/4/2025,Heating and cooling,Library,$875,Done
+WO-1084,9/5/2025,Plumbing,Arts Center,$66,Done
+WO-1085,9/5/2025,Electrical,Library,$82,Done
+WO-1086,9/9/2025,Grounds,Lower School,$30,Done
+WO-1087,9/10/2025,Grounds,Gymnasium,$259,Done
+WO-1088,9/11/2025,Electrical,Main Hall,$163,Done
+WO-1089,9/12/2025,Custodial,Main Hall,$132,Done
+WO-1090,9/13/2025,Heating and cooling,Arts Center,$120,Done
+WO-1091,9/15/2025,Plumbing,Lower School,$661,Done
+WO-1092,9/16/2025,Plumbing,Science Wing,$68,Done
+WO-1093,9/17/2025,Custodial,Main Hall,$15,Done
+WO-1094,9/19/2025,Custodial,Science Wing,$15,Done
+WO-1095,9/20/2025,Custodial,Library,$15,Done
+WO-1096,9/23/2025,Grounds,Main Hall,$427,Done
+WO-1097,9/23/2025,Plumbing,Arts Center,$174,Done
+WO-1098,9/24/2025,Heating and cooling,Lower School,$575,Done
+WO-1099,9/27/2025,Grounds,Gymnasium,$30,Done
+WO-1100,9/30/2025,Grounds,Lower School,$282,Done
+WO-1101,9/30/2025,Safety,Arts Center,$277,Done
+WO-1102,10/2/2025,Carpentry,Gymnasium,$57,Done
+WO-1103,10/2/2025,Plumbing,Arts Center,$97,Done
+WO-1104,10/3/2025,Carpentry,Lower School,$164,Done
+WO-1105,10/6/2025,Heating and cooling,Main Hall,$831,Done
+WO-1106,10/7/2025,Electrical,Lower School,$560,Done
+WO-1107,10/9/2025,Plumbing,Main Hall,$798,Done
+WO-1108,10/9/2025,Custodial,Science Wing,$36,Done
+WO-1109,10/10/2025,Custodial,Science Wing,$17,Done
+WO-1110,10/10/2025,Carpentry,Lower School,$555,Done
+WO-1111,10/11/2025,Grounds,Science Wing,$108,Done
+WO-1112,10/11/2025,Grounds,Science Wing,$207,Done
+WO-1113,10/13/2025,Plumbing,Science Wing,$64,Done
+WO-1114,10/13/2025,Plumbing,Library,$170,Done
+WO-1115,10/14/2025,Electrical,Lower School,$61,Done
+WO-1116,10/15/2025,Custodial,Lower School,$25,Done
+WO-1117,10/17/2025,Custodial,Lower School,$142,Done
+WO-1118,10/17/2025,Plumbing,Gymnasium,$167,Done
+WO-1119,10/20/2025,Carpentry,Lower School,$579,Done
+WO-1120,10/22/2025,Carpentry,Library,$326,Done
+WO-1121,10/22/2025,Safety,Science Wing,$270,Done
+WO-1122,10/24/2025,Carpentry,Arts Center,$164,Done
+WO-1123,10/25/2025,Heating and cooling,Arts Center,$227,Done
+WO-1124,10/27/2025,Electrical,Arts Center,$42,Done
+WO-1125,10/29/2025,Custodial,Arts Center,$28,Done
+WO-1126,10/30/2025,Plumbing,Science Wing,$282,Done
+WO-1127,11/1/2025,Heating and cooling,Arts Center,"$1,629",Done
+WO-1128,11/3/2025,Plumbing,Gymnasium,$193,Done
+WO-1129,11/4/2025,Electrical,Main Hall,$48,Done
+WO-1130,11/4/2025,Heating and cooling,Lower School,"$1,107",Done
+WO-1131,11/5/2025,Heating and cooling,Science Wing,$122,Done
+WO-1132,11/5/2025,Heating and cooling,Gymnasium,$235,Done
+WO-1133,11/6/2025,Electrical,Gymnasium,$63,Done
+WO-1134,11/7/2025,Plumbing,Arts Center,$171,Done
+WO-1135,11/8/2025,Heating and cooling,Gymnasium,$121,Done
+WO-1136,11/10/2025,Custodial,Main Hall,$143,Done
+WO-1137,11/10/2025,Heating and cooling,Gymnasium,$123,Done
+WO-1138,11/11/2025,Plumbing,Arts Center,$772,Done
+WO-1139,11/12/2025,Grounds,Lower School,$102,Done
+WO-1140,11/13/2025,Grounds,Lower School,$62,Done
+WO-1141,11/14/2025,Heating and cooling,Lower School,"$1,046",Done
+WO-1142,11/15/2025,Plumbing,Lower School,$209,Done
+WO-1143,11/17/2025,Electrical,Main Hall,$118,Done
+WO-1144,11/17/2025,Plumbing,Science Wing,$263,Done
+WO-1145,11/18/2025,Electrical,Library,$80,Done
+WO-1146,11/22/2025,Custodial,Arts Center,$39,Done
+WO-1147,11/22/2025,Heating and cooling,Arts Center,$120,Done
+WO-1148,11/24/2025,Plumbing,Library,$842,Done
+WO-1149,11/24/2025,Grounds,Arts Center,$80,Done
+WO-1150,11/25/2025,Heating and cooling,Lower School,$120,Done
+WO-1151,11/29/2025,Custodial,Science Wing,$16,Done
+WO-1152,12/1/2025,Plumbing,Main Hall,$80,Done
+WO-1153,12/2/2025,Heating and cooling,Science Wing,$541,Done
+WO-1154,12/3/2025,Grounds,Science Wing,$86,Done
+WO-1155,12/4/2025,Custodial,Library,$128,Done
+WO-1156,12/6/2025,Plumbing,Library,$327,Done
+WO-1157,12/6/2025,Grounds,Gymnasium,$215,Done
+WO-1158,12/8/2025,Custodial,Arts Center,$29,Done
+WO-1159,12/8/2025,Custodial,Arts Center,$29,Done
+WO-1160,12/9/2025,Grounds,Arts Center,$152,Done
+WO-1161,12/10/2025,Grounds,Lower School,$238,Done
+WO-1162,12/11/2025,Grounds,Library,$455,Done
+WO-1163,12/11/2025,Heating and cooling,Library,"$1,306",Done
+WO-1164,12/13/2025,Heating and cooling,Lower School,"$1,340",Done
+WO-1165,12/15/2025,Electrical,Lower School,$169,Done
+WO-1166,12/15/2025,Electrical,Library,$40,Done
+WO-1167,12/16/2025,Electrical,Lower School,$70,Done
+WO-1168,12/18/2025,Custodial,Main Hall,$64,Done
+WO-1169,12/19/2025,Plumbing,Science Wing,$117,Done
+WO-1170,12/19/2025,Grounds,Main Hall,$104,Done
+WO-1171,12/22/2025,Heating and cooling,Science Wing,$224,Done
+WO-1172,12/23/2025,Heating and cooling,Library,$169,Done
+WO-1173,12/24/2025,Grounds,Science Wing,$77,Done
+WO-1174,12/24/2025,Electrical,Science Wing,$529,Done
+WO-1175,12/26/2025,Grounds,Gymnasium,$65,Done
+WO-1176,1/1/2026,Heating and cooling,Library,$138,Done
+WO-1177,1/2/2026,Custodial,Science Wing,$27,Done
+WO-1178,1/5/2026,Plumbing,Library,$762,Done
+WO-1179,1/7/2026,Custodial,Arts Center,$22,Done
+WO-1180,1/8/2026,Custodial,Gymnasium,$65,Done
+WO-1181,1/8/2026,Plumbing,Lower School,$714,Done
+WO-1182,1/13/2026,Grounds,Gymnasium,$30,Done
+WO-1183,1/15/2026,Grounds,Lower School,$184,Done
+WO-1184,1/21/2026,Heating and cooling,Gymnasium,$469,Done
+WO-1185,1/22/2026,Grounds,Gymnasium,$318,Done
+WO-1186,1/24/2026,Heating and cooling,Main Hall,$225,Done
+WO-1187,1/26/2026,Plumbing,Science Wing,$595,Done
+WO-1188,1/26/2026,Custodial,Main Hall,$64,Done
+WO-1189,1/27/2026,Custodial,Gymnasium,$29,Done
+WO-1190,1/28/2026,Heating and cooling,Main Hall,"$1,901",Done
+WO-1191,1/28/2026,Heating and cooling,Science Wing,$292,Done
+WO-1192,1/30/2026,Electrical,Main Hall,$95,Done
+WO-1193,1/30/2026,Custodial,Science Wing,$133,Done
+WO-1194,2/3/2026,Heating and cooling,Library,$133,Done
+WO-1195,2/3/2026,Plumbing,Arts Center,$60,Done
+WO-1196,2/4/2026,Electrical,Lower School,$364,Done
+WO-1197,2/5/2026,Electrical,Arts Center,$416,Done
+WO-1198,2/5/2026,Custodial,Main Hall,$51,Done
+WO-1199,2/9/2026,Custodial,Lower School,$18,Done
+WO-1200,2/9/2026,Grounds,Science Wing,$106,Done
+WO-1201,2/11/2026,Plumbing,Main Hall,$60,Done
+WO-1202,2/11/2026,Plumbing,Science Wing,$112,Done
+WO-1203,2/14/2026,Custodial,Library,$109,Done
+WO-1204,2/14/2026,Heating and cooling,Arts Center,$412,Done
+WO-1205,2/16/2026,Custodial,Main Hall,$139,Done
+WO-1206,2/19/2026,Grounds,Lower School,$393,Done
+WO-1207,2/20/2026,Custodial,Science Wing,$28,Done
+WO-1208,2/25/2026,Heating and cooling,Library,$758,Done
+WO-1209,2/25/2026,Custodial,Lower School,$111,Done
+WO-1210,2/26/2026,Custodial,Gymnasium,$39,Done
+WO-1211,3/2/2026,Carpentry,Lower School,$186,Done
+WO-1212,3/3/2026,Grounds,Library,$31,Done
+WO-1213,3/3/2026,Custodial,Library,$140,Done
+WO-1214,3/4/2026,Heating and cooling,Gymnasium,$624,Done
+WO-1215,3/5/2026,Plumbing,Library,$60,Done
+WO-1216,3/7/2026,Safety,Library,$157,Done
+WO-1217,3/11/2026,Custodial,Main Hall,$20,Done
+WO-1218,3/12/2026,Custodial,Lower School,$90,Done
+WO-1219,3/13/2026,Plumbing,Science Wing,$60,Done
+WO-1220,3/14/2026,Custodial,Lower School,$31,Done
+WO-1221,3/16/2026,Plumbing,Main Hall,$522,Done
+WO-1222,3/18/2026,Plumbing,Arts Center,$423,Done
+WO-1223,3/19/2026,Plumbing,Gymnasium,$81,Done
+WO-1224,3/21/2026,Carpentry,Lower School,$115,Done
+WO-1225,3/21/2026,Plumbing,Arts Center,$62,Done
+WO-1226,3/24/2026,Custodial,Main Hall,$141,Done
+WO-1227,3/24/2026,Safety,Library,$194,Done
+WO-1228,3/26/2026,Heating and cooling,Gymnasium,$140,Done
+WO-1229,3/28/2026,Grounds,Gymnasium,$419,Done
+WO-1230,3/28/2026,Plumbing,Science Wing,$92,Done
+WO-1231,3/30/2026,Custodial,Library,$34,Done
+WO-1232,3/30/2026,Custodial,Lower School,$16,Done
+WO-1233,3/31/2026,Grounds,Lower School,$316,Done
+WO-1234,4/1/2026,Plumbing,Gymnasium,$510,Done
+WO-1235,4/3/2026,Grounds,Library,$307,Done
+WO-1236,4/3/2026,Carpentry,Main Hall,$332,Done
+WO-1237,4/7/2026,Custodial,Main Hall,$15,Done
+WO-1238,4/8/2026,Plumbing,Lower School,$60,Done
+WO-1239,4/8/2026,Safety,Lower School,$335,Done
+WO-1240,4/9/2026,Plumbing,Lower School,$319,Done
+WO-1241,4/10/2026,Grounds,Science Wing,$353,Done
+WO-1242,4/13/2026,Plumbing,Gymnasium,$462,Done
+WO-1243,4/14/2026,Electrical,Lower School,$116,Done
+WO-1244,4/14/2026,Custodial,Lower School,$23,Done
+WO-1245,4/17/2026,Custodial,Library,$106,Done
+WO-1246,4/17/2026,Plumbing,Gymnasium,$288,Done
+WO-1247,4/21/2026,Carpentry,Arts Center,$660,Done
+WO-1248,4/23/2026,Electrical,Main Hall,$93,Done
+WO-1249,4/24/2026,Custodial,Science Wing,$31,Done
+WO-1250,4/25/2026,Custodial,Library,$112,Done
+WO-1251,4/27/2026,Custodial,Lower School,$53,Done
+WO-1252,4/30/2026,Plumbing,Science Wing,$152,Done
+WO-1253,4/30/2026,Custodial,Lower School,$22,Done
+WO-1254,5/1/2026,Grounds,Library,$171,Done
+WO-1255,5/2/2026,Custodial,Lower School,$23,Done
+WO-1256,5/5/2026,Custodial,Library,$73,Done
+WO-1257,5/5/2026,Safety,Library,$25,Done
+WO-1258,5/6/2026,Plumbing,Gymnasium,$327,Done
+WO-1259,5/7/2026,Plumbing,Main Hall,$295,Done
+WO-1260,5/8/2026,Custodial,Science Wing,$39,Done
+WO-1261,5/8/2026,Plumbing,Lower School,$231,Done
+WO-1262,5/9/2026,Plumbing,Arts Center,$239,Done
+WO-1263,5/9/2026,Plumbing,Lower School,$891,Done
+WO-1264,5/11/2026,Custodial,Arts Center,$17,Done
+WO-1265,5/11/2026,Custodial,Lower School,$34,Done
+WO-1266,5/12/2026,Custodial,Main Hall,$74,Done
+WO-1267,5/13/2026,Grounds,Science Wing,$30,Done
+WO-1268,5/13/2026,Grounds,Main Hall,$35,Done
+WO-1269,5/14/2026,Grounds,Main Hall,$63,Done
+WO-1270,5/14/2026,Plumbing,Arts Center,$159,Done
+WO-1271,5/16/2026,Heating and cooling,Lower School,$136,Done
+WO-1272,5/16/2026,Carpentry,Arts Center,$435,Done
+WO-1273,5/18/2026,Electrical,Library,$48,Done
+WO-1274,5/20/2026,Custodial,Main Hall,$33,Done
+WO-1275,5/23/2026,Safety,Gymnasium,$129,Done
+WO-1276,5/23/2026,Custodial,Library,$56,Done
+WO-1277,5/25/2026,Electrical,Lower School,$107,Done
+WO-1278,6/1/2026,Electrical,Lower School,$269,Done
+WO-1279,6/1/2026,Custodial,Science Wing,$85,Done
+WO-1280,6/3/2026,Custodial,Main Hall,$29,Done
+WO-1281,6/4/2026,Plumbing,Science Wing,$748,Done
+WO-1282,6/4/2026,Grounds,Lower School,$318,Done
+WO-1283,6/5/2026,Heating and cooling,Arts Center,$667,Done
+WO-1284,6/6/2026,Plumbing,Science Wing,$238,Done
+WO-1285,6/6/2026,Plumbing,Lower School,$68,Done
+WO-1286,6/9/2026,Grounds,Main Hall,$204,Done
+WO-1287,6/10/2026,Grounds,Arts Center,$362,Done
+WO-1288,6/10/2026,Electrical,Main Hall,$140,Done
+WO-1289,6/12/2026,Heating and cooling,Science Wing,$371,Done
+WO-1290,6/13/2026,Plumbing,Library,$89,Done
+WO-1291,6/16/2026,Plumbing,Gymnasium,$744,Done
+WO-1292,6/16/2026,Heating and cooling,Main Hall,$420,Done
+WO-1293,6/18/2026,Electrical,Gymnasium,$345,Done
+WO-1294,6/20/2026,Plumbing,Main Hall,$481,Done
+WO-1295,6/22/2026,Custodial,Science Wing,$15,Done
+WO-1296,6/22/2026,Custodial,Library,$16,Done
+WO-1297,6/23/2026,Heating and cooling,Gymnasium,"$2,141",Done
+WO-1298,6/24/2026,Custodial,Library,$46,Done
+WO-1299,6/29/2026,Grounds,Lower School,$31,Done
+WO-1300,6/29/2026,Custodial,Main Hall,$113,Done
+WO-1301,6/30/2026,Electrical,Main Hall,$312,Done
+WO-1302,7/1/2026,Plumbing,Library,$155,Done
+WO-1303,7/1/2026,Electrical,Library,$640,Done
+WO-1304,7/3/2026,Custodial,Lower School,$16,Done
+WO-1305,7/4/2026,Plumbing,Gymnasium,$117,Done
+WO-1306,7/4/2026,Custodial,Main Hall,$47,Done
+WO-1307,7/6/2026,Carpentry,Lower School,$51,Done
+WO-1308,7/6/2026,Plumbing,Gymnasium,$220,Done
+WO-1309,7/7/2026,Custodial,Gymnasium,$20,Done
+WO-1310,7/9/2026,Heating and cooling,Main Hall,$164,Done
+WO-1311,7/9/2026,Plumbing,Arts Center,$590,Done
+WO-1312,7/9/2026,Safety,Main Hall,$56,Done
+WO-1313,7/10/2026,Plumbing,Main Hall,$795,Done
+WO-1314,7/10/2026,Electrical,Main Hall,$44,Done
+WO-1315,7/10/2026,Custodial,Arts Center,$28,Done
+WO-1316,7/10/2026,Plumbing,Lower School,$254,Done
+WO-1317,7/11/2026,Custodial,Main Hall,$27,Done
+WO-1318,7/11/2026,Grounds,Main Hall,$97,Done
+WO-1319,7/13/2026,Plumbing,Science Wing,$336,Done
+WO-1320,7/13/2026,Plumbing,Library,$237,Done
+WO-1321,7/13/2026,Custodial,Main Hall,$16,Done
+WO-1322,7/13/2026,Grounds,Gymnasium,$41,Done
+WO-1323,7/14/2026,Carpentry,Lower School,$226,Done
+WO-1324,7/14/2026,Grounds,Lower School,$397,Done
+WO-1325,7/17/2026,Custodial,Gymnasium,$18,Done
+WO-1326,7/17/2026,Plumbing,Lower School,$861,Done
+WO-1327,7/17/2026,Carpentry,Science Wing,$133,Done
+WO-1328,7/18/2026,Safety,Library,$28,Done
+WO-1329,7/20/2026,Electrical,Gymnasium,$141,Done
+WO-1330,7/20/2026,Heating and cooling,Arts Center,$156,Done
+WO-1331,7/20/2026,Custodial,Gymnasium,$48,Done
+WO-1332,7/21/2026,Grounds,Arts Center,$287,Done
+WO-1333,7/21/2026,Custodial,Science Wing,$155,Done
+WO-1334,7/21/2026,Custodial,Gymnasium,$86,Done
+WO-1335,7/22/2026,Heating and cooling,Library,$299,Done
+WO-1336,7/22/2026,Electrical,Arts Center,$127,Done
+WO-1337,7/22/2026,Custodial,Library,$22,Done
+WO-1338,7/23/2026,Electrical,Main Hall,$529,Done
+WO-1339,7/25/2026,Heating and cooling,Science Wing,$164,Done
+WO-1340,7/25/2026,Plumbing,Main Hall,$662,Done
+WO-1341,7/25/2026,Grounds,Lower School,$54,Done
+WO-1342,7/27/2026,Custodial,Lower School,$17,Done
+WO-1343,7/29/2026,Custodial,Science Wing,$48,Done
+WO-1344,7/29/2026,Custodial,Library,$56,Done
+WO-1345,7/30/2026,Carpentry,Main Hall,$60,Done
+WO-1346,7/30/2026,Custodial,Gymnasium,$92,Done
+WO-1347,7/30/2026,Custodial,Library,$103,Done
+WO-1348,7/31/2026,Plumbing,Main Hall,$61,Done
+WO-1349,8/1/2026,Heating and cooling,Gymnasium,"$1,041",Done
+WO-1350,8/1/2026,Safety,Main Hall,$47,Done
+WO-1351,8/5/2026,Custodial,Arts Center,$74,Done
+WO-1352,8/5/2026,Heating and cooling,Science Wing,"$1,235",Done
+WO-1353,8/5/2026,Heating and cooling,Gymnasium,$362,Done
+WO-1354,8/6/2026,Safety,Lower School,$25,Done
+WO-1355,8/6/2026,Safety,Arts Center,$200,Done
+WO-1356,8/6/2026,Heating and cooling,Main Hall,$495,Done
+WO-1357,8/7/2026,Custodial,Gymnasium,$16,Done
+WO-1358,8/7/2026,Safety,Arts Center,$342,Done
+WO-1359,8/7/2026,Carpentry,Arts Center,$594,Done
+WO-1360,8/8/2026,Custodial,Library,$34,Done
+WO-1361,8/8/2026,Carpentry,Main Hall,$463,Done
+WO-1362,8/8/2026,Heating and cooling,Library,$182,Done
+WO-1363,8/8/2026,Carpentry,Main Hall,$495,Done
+WO-1364,8/10/2026,Custodial,Gymnasium,$19,Done
+WO-1365,8/11/2026,Safety,Science Wing,$25,Done
+WO-1366,8/12/2026,Carpentry,Science Wing,$189,Done
+WO-1367,8/12/2026,Custodial,Main Hall,$15,Done
+WO-1368,8/12/2026,Safety,Gymnasium,$332,Done
+WO-1369,8/12/2026,Plumbing,Science Wing,$60,Done
+WO-1370,8/13/2026,Custodial,Main Hall,$15,Done
+WO-1371,8/13/2026,Carpentry,Library,$465,Done
+WO-1372,8/13/2026,Electrical,Lower School,$71,Done
+WO-1373,8/14/2026,Custodial,Gymnasium,$25,Done
+WO-1374,8/15/2026,Plumbing,Lower School,$126,Done
+WO-1375,8/15/2026,Electrical,Gymnasium,$85,Done
+WO-1376,8/17/2026,Custodial,Science Wing,$47,Done
+WO-1377,8/17/2026,Custodial,Library,$66,Done
+WO-1378,8/18/2026,Electrical,Gymnasium,$458,Done
+WO-1379,8/18/2026,Custodial,Gymnasium,$53,Done
+WO-1380,8/18/2026,Grounds,Library,$145,Done
+WO-1381,8/19/2026,Grounds,Arts Center,$160,Done
+WO-1382,8/19/2026,Heating and cooling,Gymnasium,$695,Done
+WO-1383,8/20/2026,Custodial,Arts Center,$66,Done
+WO-1384,8/20/2026,Heating and cooling,Arts Center,$570,Done
+WO-1385,8/20/2026,Custodial,Library,$84,Done
+WO-1386,8/21/2026,Custodial,Arts Center,$83,Done
+WO-1387,8/21/2026,Carpentry,Lower School,$290,Done
+WO-1388,8/22/2026,Safety,Science Wing,$93,Done
+WO-1389,8/24/2026,Grounds,Gymnasium,$188,Done
+WO-1390,8/25/2026,Heating and cooling,Gymnasium,$379,Done
+WO-1391,8/25/2026,Electrical,Arts Center,$57,Done
+WO-1392,8/27/2026,Custodial,Lower School,$67,Done
+WO-1393,8/27/2026,Custodial,Lower School,$61,Done
+WO-1394,8/28/2026,Plumbing,Arts Center,$594,Done
+WO-1395,8/28/2026,Custodial,Arts Center,$136,Done
+WO-1396,8/29/2026,Grounds,Arts Center,$311,Done
+WO-1397,8/29/2026,Plumbing,Library,$227,Done
+WO-1398,8/31/2026,Heating and cooling,Library,$457,Done
+WO-1399,8/31/2026,Heating and cooling,Arts Center,"$1,376",Done
+WO-1400,8/31/2026,Safety,Gymnasium,$36,Done
+WO-1401,8/31/2026,Custodial,Main Hall,$67,Done
+WO-1402,9/3/2026,Plumbing,Lower School,$564,Done
+WO-1403,9/4/2026,Heating and cooling,Arts Center,"$1,081",Done
+WO-1404,9/5/2026,Plumbing,Gymnasium,$713,Done
+WO-1405,9/8/2026,Electrical,Lower School,$592,Done
+WO-1406,9/8/2026,Custodial,Library,$107,Done
+WO-1407,9/14/2026,Grounds,Science Wing,$372,Done
+WO-1408,9/14/2026,Electrical,Lower School,$42,Done
+WO-1409,9/18/2026,Custodial,Library,$37,Done
+WO-1410,9/21/2026,Grounds,Gymnasium,$117,Done
+WO-1411,9/23/2026,Safety,Science Wing,$25,Done
+WO-1412,9/23/2026,Custodial,Main Hall,$24,Done
+WO-1413,9/25/2026,Grounds,Arts Center,$75,Done
+WO-1414,9/28/2026,Custodial,Main Hall,$15,Done
+WO-1415,9/29/2026,Plumbing,Arts Center,$65,Done
+WO-1416,9/29/2026,Plumbing,Gymnasium,$391,Done
+WO-1417,9/30/2026,Electrical,Science Wing,$267,Done
+WO-1418,10/1/2026,Electrical,Library,$82,Done
+WO-1419,10/1/2026,Carpentry,Science Wing,$792,Done
+WO-1420,10/5/2026,Safety,Main Hall,$342,Done
+WO-1421,10/5/2026,Custodial,Main Hall,$138,Done
+WO-1422,10/9/2026,Custodial,Library,$153,Done
+WO-1423,10/9/2026,Electrical,Science Wing,$41,Done
+WO-1424,10/10/2026,Heating and cooling,Arts Center,$760,Done
+WO-1425,10/12/2026,Safety,Main Hall,$133,Done
+WO-1426,10/13/2026,Plumbing,Library,$64,Done
+WO-1427,10/14/2026,Electrical,Library,$311,Done
+WO-1428,10/15/2026,Plumbing,Lower School,$823,Done
+WO-1429,10/21/2026,Grounds,Science Wing,$155,Done
+WO-1430,10/22/2026,Safety,Gymnasium,$64,Done
+WO-1431,10/22/2026,Custodial,Science Wing,$31,Done
+WO-1432,10/23/2026,Grounds,Library,$340,Done
+WO-1433,10/24/2026,Plumbing,Science Wing,$501,Done
+WO-1434,10/26/2026,Electrical,Lower School,$96,Done
+WO-1435,10/27/2026,Heating and cooling,Lower School,"$1,334",Done
+WO-1436,10/28/2026,Heating and cooling,Arts Center,$120,Done
+WO-1437,10/31/2026,Heating and cooling,Lower School,$864,Done
+WO-1438,10/31/2026,Safety,Main Hall,$103,Done
+WO-1439,11/2/2026,Electrical,Library,$195,Done
+WO-1440,11/2/2026,Heating and cooling,Science Wing,$681,Done
+WO-1441,11/4/2026,Grounds,Library,$100,Done
+WO-1442,11/5/2026,Custodial,Science Wing,$31,Done
+WO-1443,11/7/2026,Electrical,Main Hall,$168,Done
+WO-1444,11/9/2026,Custodial,Arts Center,$24,Done
+WO-1445,11/11/2026,Plumbing,Science Wing,$232,Done
+WO-1446,11/11/2026,Heating and cooling,Arts Center,$713,Done
+WO-1447,11/13/2026,Custodial,Main Hall,$15,Done
+WO-1448,11/13/2026,Custodial,Main Hall,$17,Done
+WO-1449,11/18/2026,Custodial,Gymnasium,$131,Done
+WO-1450,11/19/2026,Heating and cooling,Gymnasium,$259,Done
+WO-1451,11/21/2026,Plumbing,Main Hall,$78,Done
+WO-1452,11/24/2026,Electrical,Lower School,$40,Done
+WO-1453,11/24/2026,Custodial,Science Wing,$20,Done
+WO-1454,11/25/2026,Plumbing,Gymnasium,$135,Done
+WO-1455,11/26/2026,Custodial,Arts Center,$18,Done
+WO-1456,12/2/2026,Electrical,Lower School,$68,Done
+WO-1457,12/2/2026,Custodial,Gymnasium,$53,Done
+WO-1458,12/3/2026,Heating and cooling,Gymnasium,$400,Done
+WO-1459,12/3/2026,Heating and cooling,Main Hall,"$1,688",Done
+WO-1460,12/4/2026,Plumbing,Main Hall,$467,Done
+WO-1461,12/5/2026,Heating and cooling,Lower School,$646,Done
+WO-1462,12/5/2026,Grounds,Gymnasium,$34,Done
+WO-1463,12/7/2026,Custodial,Lower School,$16,Done
+WO-1464,12/7/2026,Electrical,Library,$42,Done
+WO-1465,12/11/2026,Heating and cooling,Lower School,$191,Done
+WO-1466,12/14/2026,Grounds,Lower School,$93,Done
+WO-1467,12/15/2026,Plumbing,Arts Center,$87,Done
+WO-1468,12/15/2026,Grounds,Main Hall,$369,Done
+WO-1469,12/16/2026,Grounds,Gymnasium,$234,Done
+WO-1470,12/16/2026,Electrical,Gymnasium,$228,Done
+WO-1471,12/22/2026,Custodial,Library,$49,Done
+WO-1472,12/22/2026,Grounds,Arts Center,$95,Done
+WO-1473,12/23/2026,Heating and cooling,Main Hall,$355,Done
+WO-1474,12/23/2026,Plumbing,Gymnasium,$857,Done
+WO-1475,12/24/2026,Heating and cooling,Science Wing,$751,Done
+WO-1476,12/24/2026,Heating and cooling,Science Wing,$123,Done
+WO-1477,12/25/2026,Electrical,Science Wing,$64,Done
+WO-1478,12/26/2026,Custodial,Main Hall,$103,Done
+WO-1479,12/26/2026,Electrical,Science Wing,$50,Done
+WO-1480,12/28/2026,Custodial,Gymnasium,$49,Done
+WO-1481,1/1/2027,Heating and cooling,Science Wing,$152,Done
+WO-1482,1/4/2027,Heating and cooling,Library,$234,Done
+WO-1483,1/5/2027,Custodial,Lower School,$50,Done
+WO-1484,1/6/2027,Heating and cooling,Gymnasium,"$1,063",Done
+WO-1485,1/6/2027,Electrical,Lower School,$48,Done
+WO-1486,1/7/2027,Heating and cooling,Lower School,$325,Done
+WO-1487,1/7/2027,Custodial,Science Wing,$84,Done
+WO-1488,1/9/2027,Plumbing,Gymnasium,$335,Done
+WO-1489,1/11/2027,Electrical,Lower School,$454,Done
+WO-1490,1/12/2027,Custodial,Arts Center,$109,Done
+WO-1491,1/13/2027,Custodial,Library,$151,Done
+WO-1492,1/13/2027,Heating and cooling,Library,$541,Done
+WO-1493,1/16/2027,Plumbing,Library,$120,Done
+WO-1494,1/18/2027,Heating and cooling,Arts Center,$161,Done
+WO-1495,1/19/2027,Plumbing,Gymnasium,$64,Done
+WO-1496,1/19/2027,Plumbing,Main Hall,$241,Done
+WO-1497,1/21/2027,Heating and cooling,Library,$689,Done
+WO-1498,1/23/2027,Heating and cooling,Arts Center,$534,Done
+WO-1499,1/25/2027,Custodial,Library,$18,Done
+WO-1500,1/26/2027,Electrical,Arts Center,$260,Done
+WO-1501,1/26/2027,Plumbing,Main Hall,$714,Done
+WO-1502,1/28/2027,Heating and cooling,Gymnasium,$203,Done
+WO-1503,1/29/2027,Heating and cooling,Arts Center,"$1,614",Done
+WO-1504,1/30/2027,Heating and cooling,Science Wing,$129,Done
+WO-1505,1/30/2027,Heating and cooling,Lower School,"$1,384",Done
+WO-1506,2/3/2027,Custodial,Arts Center,$31,Done
+WO-1507,2/6/2027,Electrical,Main Hall,$44,Done
+WO-1508,2/8/2027,Electrical,Main Hall,$66,Done
+WO-1509,2/15/2027,Heating and cooling,Arts Center,"$2,101",Done
+WO-1510,2/16/2027,Custodial,Main Hall,$31,Done
+WO-1511,2/17/2027,Grounds,Main Hall,$111,Done
+WO-1512,2/17/2027,Plumbing,Main Hall,$109,Done
+WO-1513,2/18/2027,Heating and cooling,Main Hall,$256,Done
+WO-1514,2/18/2027,Custodial,Main Hall,$15,Done
+WO-1515,2/19/2027,Heating and cooling,Lower School,$227,Done
+WO-1516,2/19/2027,Electrical,Science Wing,$190,Done
+WO-1517,2/22/2027,Plumbing,Gymnasium,$61,Done
+WO-1518,2/22/2027,Heating and cooling,Gymnasium,"$1,962",Done
+WO-1519,2/23/2027,Custodial,Science Wing,$15,Done
+WO-1520,2/25/2027,Heating and cooling,Arts Center,$151,Done
+WO-1521,2/25/2027,Grounds,Gymnasium,$96,Done
+WO-1522,2/27/2027,Custodial,Arts Center,$137,Done
+WO-1523,2/27/2027,Custodial,Main Hall,$70,Done
+WO-1524,3/1/2027,Electrical,Arts Center,$48,Done
+WO-1525,3/1/2027,Custodial,Arts Center,$47,Done
+WO-1526,3/2/2027,Grounds,Main Hall,$69,Done
+WO-1527,3/2/2027,Heating and cooling,Science Wing,$829,Done
+WO-1528,3/3/2027,Safety,Arts Center,$213,Done
+WO-1529,3/4/2027,Safety,Main Hall,$27,Done
+WO-1530,3/4/2027,Custodial,Main Hall,$157,Done
+WO-1531,3/5/2027,Heating and cooling,Arts Center,$139,Done
+WO-1532,3/5/2027,Electrical,Lower School,$40,Done
+WO-1533,3/10/2027,Electrical,Library,$274,Done
+WO-1534,3/11/2027,Plumbing,Lower School,$346,Done
+WO-1535,3/12/2027,Plumbing,Library,$60,Done
+WO-1536,3/12/2027,Electrical,Lower School,$372,Done
+WO-1537,3/13/2027,Safety,Arts Center,$53,Done
+WO-1538,3/13/2027,Carpentry,Science Wing,$501,Done
+WO-1539,3/15/2027,Heating and cooling,Gymnasium,"$1,248",Done
+WO-1540,3/16/2027,Safety,Main Hall,$218,Done
+WO-1541,3/16/2027,Custodial,Gymnasium,$15,Done
+WO-1542,3/17/2027,Plumbing,Arts Center,$770,Done
+WO-1543,3/18/2027,Heating and cooling,Lower School,$127,Done
+WO-1544,3/18/2027,Electrical,Library,$46,Done
+WO-1545,3/19/2027,Plumbing,Main Hall,$725,Done
+WO-1546,3/22/2027,Custodial,Library,$18,Done
+WO-1547,3/22/2027,Plumbing,Arts Center,$858,Done
+WO-1548,3/23/2027,Safety,Library,$197,Done
+WO-1549,3/24/2027,Heating and cooling,Science Wing,$722,Done
+WO-1550,3/24/2027,Plumbing,Lower School,$163,Done
+WO-1551,3/25/2027,Plumbing,Lower School,$114,Done
+WO-1552,3/25/2027,Heating and cooling,Library,$123,Done
+WO-1553,3/26/2027,Grounds,Main Hall,$135,Open
+WO-1554,3/26/2027,Grounds,Science Wing,$55,Done
+WO-1555,3/29/2027,Custodial,Library,$18,Done
+WO-1556,3/29/2027,Custodial,Lower School,$90,Done
+WO-1557,3/30/2027,Heating and cooling,Lower School,"$1,312",Done
+WO-1558,3/31/2027,Plumbing,Library,$214,Done

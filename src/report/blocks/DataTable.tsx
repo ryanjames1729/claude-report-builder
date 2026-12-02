@@ -2,10 +2,10 @@ import { BLANK_GROUP, type Engine } from '../../engine/evaluate';
 import { fillText, periodAt } from '../../engine/facts';
 import { allOf } from '../../engine/filter';
 import { formatValue } from '../../engine/format';
-import type { Period } from '../../engine/periods';
+import { trailing, type Period } from '../../engine/periods';
 import type { BlockOf, Filter } from '../../templates/schema';
 
-interface BlockProps<K extends 'table' | 'crossTable'> {
+interface BlockProps<K extends 'table' | 'crossTable' | 'periodTable'> {
   block: BlockOf<K>;
   engine: Engine;
   period: Period;
@@ -133,6 +133,69 @@ export function CrossTable({ block, engine, period }: BlockProps<'crossTable'>) 
             <td>{formatValue(metric, grand)}</td>
           </tr>
         </tfoot>
+      </table>
+    </div>
+  );
+}
+
+/** A scorecard: one row per period, oldest first, one column per metric. With `by`, a row per period and group. */
+export function PeriodTable({ block, engine, period }: BlockProps<'periodTable'>) {
+  const scope = { engine, period };
+  const periods = trailing(period, block.range.trailing, engine.yearStart).filter((p) => engine.covers(p));
+  const groups = block.by
+    ? engine
+        .breakdown(block.columns[0].metric, period, block.by)
+        .map((g) => g.name)
+        .filter((name) => name !== BLANK_GROUP)
+    : [undefined];
+  const columns = block.columns.map((column) => ({
+    column,
+    metric: engine.template.metrics.find((m) => m.key === column.metric)!,
+    label: fillText(column.label, scope) ?? column.label,
+  }));
+
+  return (
+    <div className="table-scroll">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{block.rowLabel}</th>
+            {block.by && <th scope="col" className="is-text">{block.byLabel ?? ''}</th>}
+            {block.showMonths && <th scope="col" className="is-text">Months</th>}
+            {columns.map((c, i) => (
+              <th key={i} scope="col">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {periods.flatMap((p) => {
+            const covered = engine.coverage(p)!;
+            return groups.map((group) => (
+              <tr key={`${p.start}-${group ?? ''}`} className={group === groups[0] && block.by ? 'is-group-start' : undefined}>
+                <th scope="row">{p.shortLabel}</th>
+                {block.by && <td className="is-text">{group}</td>}
+                {block.showMonths && <td className="is-text">{covered.complete ? covered.shortLabel : `${covered.shortLabel} only`}</td>}
+                {columns.map((c, i) => {
+                  const value = engine.value(c.column.metric, p, group === undefined ? undefined : eq(block.by!, group)).value;
+                  const flagged = c.column.flag && value !== null && passes(value, c.column.flag.op, c.column.flag.value);
+                  return (
+                    <td key={i}>
+                      {flagged ? (
+                        <span className="flag">
+                          {formatValue(c.metric, value)} · {c.column.flag!.word}
+                        </span>
+                      ) : (
+                        formatValue(c.metric, value)
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ));
+          })}
+        </tbody>
       </table>
     </div>
   );
