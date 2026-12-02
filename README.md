@@ -1,0 +1,111 @@
+# Report Builder
+
+Turns a spreadsheet export into a finished report: key figures, charts, tables and sentences written from the numbers. It runs entirely in your browser. No file you load is sent anywhere.
+
+Published at: https://ryanjames1729.github.io/claude-report-builder/
+
+## Using it
+
+The app has four steps, shown across the top.
+
+1. **Report.** Pick a report type, then Monthly, Quarterly or Annual.
+2. **Data.** Choose a CSV or Excel (.xlsx) file. The app matches the file's columns to what the report needs and shows an example value for each. Fix any match that is wrong, choose how long the data should stay, then save.
+3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme and the targets and rules the report uses.
+4. **Export.** "Print or save as PDF" opens the browser's print dialog. "Download web page" saves one HTML file that opens on any computer with no network.
+
+When you load a later export of the same kind, you can add it to what is saved. Where the file has an ID column (IT Tickets always, Any spreadsheet when you match one), rows seen before are updated, not doubled. Without an ID, the new file replaces the old one.
+
+## Report types
+
+| Report type | What it needs from the file | What you get |
+|---|---|---|
+| IT Tickets | A help desk export: ticket ID, subject, created and closed dates, status, assigned agent, first reply time | Opened, resolved and open tickets, reply and resolve targets, topics, and a team scorecard |
+| Department Budget | Category, budget, actual. Department and month are optional | Spent and remaining, share spent against time gone, and lines over budget |
+| Division Attendance | Date, division, status. Student ID, grade and reason are optional | Attendance rate, absences and tardies by division, grade and day of the week |
+| Any spreadsheet | A date and a category. An amount and an ID are optional | A trend, a breakdown by category, and this period against the last |
+
+Each type comes in monthly, quarterly and annual versions. A budget file with no dates gives the annual report only.
+
+Made-up sample files for every type are in `samples/`. They contain no real data.
+
+## Where your data lives
+
+- **In your browser, on your computer.** Files are read by the page itself. The page is built so that it cannot send data anywhere: the browser blocks every outbound request it tries to make.
+- **Only the columns the report uses are kept.** Every other column in the file is dropped before saving.
+- **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. "Delete after 90 days without use" removes it on its own.
+- **Attendance data defaults to "This session only"** because it is student data.
+- **Report edits are saved the same way**: your wording, targets and colour choice stay in this browser.
+- **Nothing syncs.** A different browser or computer starts empty. Clearing the browser's site data removes everything.
+
+### Deleting data
+
+Open **Your data** in the top bar. You can delete one dataset, delete your report edits, or use **Delete everything**. Deleting cannot be undone.
+
+### Backing up and moving data
+
+In **Your data**, "Download a backup" saves one file holding your saved datasets and report edits. "Restore from a backup" loads it back, on this computer or another. Treat a backup like the original exports: anyone who has the file can read the data in it.
+
+### What an exported report contains
+
+The PDF and the HTML file hold what is on the page: figures, charts, tables and text. They do not hold the rows from your file. The attendance report names no student unless you turn on "Name students in the report" under targets and rules.
+
+## Adding a report type
+
+A report type is one JSON file in `templates/`. Adding one needs no other code change.
+
+1. Copy `templates/generic-spreadsheet.json` to a new file in `templates/`.
+2. Change `id` and `name`. The `id` must be unique.
+3. Edit the parts:
+   - `fields`: the columns the report needs, with the column names it should recognise (`aliases`).
+   - `settings`: targets and rules the user can change.
+   - `derived`: fields worked out from others, such as a topic from keywords.
+   - `metrics`: what is counted, summed or averaged.
+   - `views`: the page layout for `monthly`, `quarterly` and `annual`, as a list of blocks.
+4. Run the app. The new type appears on step 1. If the file has a mistake, step 1 says which file and what is wrong.
+
+`src/templates/schema.ts` defines everything a template can say, with a comment on each part. `PLAN.md` has a plain-language summary under "Template vocabulary". The other files in `templates/` are worked examples.
+
+Templates in this repository are public. Do not put names, email addresses or internal rules in one. Rules such as ticket topics can be entered in the app instead, where they stay in the browser.
+
+## Running it yourself
+
+You need Node.js 22 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds the site into `dist/` |
+| `npm run preview` | Serves the built site locally |
+| `npm test` | Runs the unit tests |
+| `npm run test:e2e` | Builds the app and runs the browser tests |
+| `npm run samples` | Regenerates the made-up sample files |
+
+To run the browser tests against the published site, give its address, ending in a slash:
+
+```bash
+REPORT_BUILDER_URL=https://ryanjames1729.github.io/claude-report-builder/ npm run test:e2e
+```
+
+## Hosting
+
+`.github/workflows/deploy.yml` builds the app and publishes it to GitHub Pages on every push to the default branch. It needs one setting, once: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
+The published site is public, but it holds no data. Each visitor's files stay in their own browser.
+
+If the repository is made private, GitHub Pages keeps working only on a paid GitHub plan. On a free plan the site is unpublished. The contents of `dist/` are plain files, so any static web host can serve them instead.
+
+## Project notes
+
+- `SCOPE.md`: what version 1 does and does not do.
+- `PLAN.md`: how it was built, milestone by milestone.
+- `LATER.md`: ideas set aside for later.
+- `design/DESIGN.md`: the design rules the app and the report page follow.

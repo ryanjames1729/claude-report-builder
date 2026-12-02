@@ -7,7 +7,7 @@ const sample = (name: string) => fileURLToPath(new URL(`../../samples/${name}`, 
 const editable = (page: Page, id: string) => page.locator(`[data-edit="${id}"] .editable-text`);
 
 async function buildReport(page: Page, file = sample('tickets-sample-next.csv')) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^IT Tickets/ }).click();
   await page.getByRole('button', { name: 'Continue with IT Tickets, monthly' }).click();
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(file);

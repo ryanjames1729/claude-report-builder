@@ -12,7 +12,7 @@ const stat = (page: Page, label: string) =>
 const MESSAGE_TEXT = 'Could someone take a look?';
 
 async function goToTickets(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^IT Tickets/ }).click();
   await page.getByRole('button', { name: 'Continue with IT Tickets, monthly' }).click();
   await expect(page.getByRole('heading', { name: 'Add your data' })).toBeVisible();

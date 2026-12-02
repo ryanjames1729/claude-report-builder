@@ -8,7 +8,7 @@ const value = (page: Page, metric: string) => page.locator(`[data-metric="${metr
 const STUDENT_ID = /S-\d{4}/;
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^Division Attendance/ }).click();
   await page.getByRole('button', { name: 'Continue with Division Attendance, monthly' }).click();
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(sample);

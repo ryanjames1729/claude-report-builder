@@ -5,7 +5,7 @@ const sample = (name: string) => fileURLToPath(new URL(`../../samples/${name}`, 
 const value = (page: Page, metric: string) => page.locator(`[data-metric="${metric}"] .figure-value`);
 
 async function open(page: Page, period: 'Monthly' | 'Quarterly' | 'Annual', file: string) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^Department Budget/ }).click();
   await page.getByRole('button', { name: new RegExp(`^${period}`) }).click();
   await page.getByRole('button', { name: `Continue with Department Budget, ${period.toLowerCase()}` }).click();

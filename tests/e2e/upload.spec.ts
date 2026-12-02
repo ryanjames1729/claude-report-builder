@@ -7,7 +7,7 @@ const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, i
 const filePicker = (page: Page) => page.getByLabel('Choose a CSV or Excel file');
 
 async function goToDataStep(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { name: 'What would you like to report on?' })).toBeVisible();
   await page.getByRole('button', { name: /^Any spreadsheet/ }).click();
   await page.getByRole('button', { name: /^Quarterly/ }).click();
@@ -16,7 +16,7 @@ async function goToDataStep(page: Page) {
 }
 
 test('step 1 lists the report types, then the periods of the one picked', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('button', { name: /^IT Tickets/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pick a report to continue' })).toBeDisabled();
   await page.getByRole('button', { name: /^Any spreadsheet/ }).click();

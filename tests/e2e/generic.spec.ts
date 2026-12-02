@@ -5,7 +5,7 @@ const sample = (name: string) => fileURLToPath(new URL(`../../samples/${name}`, 
 const value = (page: Page, metric: string) => page.locator(`[data-metric="${metric}"] .figure-value`);
 
 async function build(page: Page, template: RegExp, continueLabel: string, file: string) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: template }).click();
   await page.getByRole('button', { name: continueLabel }).click();
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(file);

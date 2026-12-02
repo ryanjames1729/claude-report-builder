@@ -15,7 +15,7 @@ async function addSampleData(page: Page) {
 }
 
 async function buildSampleReport(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^IT Tickets/ }).click();
   await page.getByRole('button', { name: 'Continue with IT Tickets, monthly' }).click();
   await addSampleData(page);

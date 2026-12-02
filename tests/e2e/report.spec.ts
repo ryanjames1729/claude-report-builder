@@ -15,7 +15,7 @@ async function saveFile(page: Page, path: string, button = 'Save and continue') 
 }
 
 async function buildSampleReport(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^IT Tickets/ }).click();
   await page.getByRole('button', { name: 'Continue with IT Tickets, monthly' }).click();
   await saveFile(page, sample('tickets-sample-next.csv'));
@@ -129,7 +129,7 @@ const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
 
 test('real data: November 2026 shows the six figures of the original report', async ({ page }) => {
   test.skip(!realCsv || !realXlsx, 'needs REPORT_BUILDER_REAL_DATA');
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: /^IT Tickets/ }).click();
   await page.getByRole('button', { name: 'Continue with IT Tickets, monthly' }).click();
   await saveFile(page, join(realDir!, realCsv!));
