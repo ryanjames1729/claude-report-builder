@@ -171,6 +171,10 @@ export const templateSchema = z.object({
   thumb: z.enum(['bars', 'rows']).default('bars'),
   /** Where its data usually comes from, shown on the card. */
   source: z.string().optional(),
+  /** Name offered for a new dataset of this type, such as "Help desk tickets". Defaults to the template name. */
+  datasetName: z.string().min(1).optional(),
+  /** Whether new data is kept on the computer or held for the session only, unless the user chooses otherwise. */
+  defaultRetention: z.enum(['keep', 'session']).default('keep'),
   fields: z.array(fieldSchema).min(1),
   settings: z.array(settingSchema).default([]),
   derived: z.array(derivedSchema).default([]),

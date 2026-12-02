@@ -1,0 +1,102 @@
+import { z } from 'zod';
+import type { DatasetStore, StoredDataset } from './store';
+
+const FORMAT = 'report-builder-backup';
+
+const value = z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())]);
+
+const count = z.number().int().nonnegative();
+
+const retention = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('keep') }),
+  z.object({ kind: z.literal('session') }),
+  z.object({ kind: z.literal('days'), days: z.number().int().positive() }),
+]);
+
+const dataset = z.object({
+  meta: z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    templateId: z.string().min(1),
+    fieldKeys: z.array(z.string()),
+    keyField: z.string().nullable(),
+    rowCount: z.number().int().nonnegative(),
+    bytes: z.number().nonnegative(),
+    createdAt: z.number(),
+    lastUsedAt: z.number(),
+    retention,
+    merges: z.array(
+      z.object({
+        at: z.number(),
+        fileName: z.string(),
+        mode: z.enum(['new', 'merged', 'replaced']),
+        incoming: count,
+        added: count,
+        updated: count,
+        unchanged: count,
+        skipped: count,
+        repeated: count,
+        before: count,
+        after: count,
+      }),
+    ),
+  }),
+  rows: z.array(z.array(value)),
+});
+
+const backup = z.object({
+  format: z.literal(FORMAT),
+  version: z.literal(1),
+  exportedAt: z.number(),
+  datasets: z.array(dataset),
+});
+
+export type Backup = z.infer<typeof backup>;
+
+/** Everything the app holds, as one object. The backup is as sensitive as the data in it. */
+export async function makeBackup(store: DatasetStore, now: number): Promise<Backup> {
+  const datasets: StoredDataset[] = [];
+  for (const meta of await store.list()) {
+    const stored = await store.get(meta.id);
+    if (stored) datasets.push(stored);
+  }
+  return { format: FORMAT, version: 1, exportedAt: now, datasets };
+}
+
+export class BackupError extends Error {}
+
+export function parseBackup(text: string): Backup {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new BackupError('This file is not a Report Builder backup.');
+  }
+  const parsed = backup.safeParse(raw);
+  if (!parsed.success) {
+    const isOurs = typeof raw === 'object' && raw !== null && (raw as { format?: unknown }).format === FORMAT;
+    throw new BackupError(
+      isOurs
+        ? 'This backup is damaged or was made by a newer version of the app.'
+        : 'This file is not a Report Builder backup.',
+    );
+  }
+  for (const { meta, rows } of parsed.data.datasets) {
+    if (rows.some((row) => row.length !== meta.fieldKeys.length)) {
+      throw new BackupError(`This backup is damaged: "${meta.name}" has rows that do not match its columns.`);
+    }
+  }
+  return parsed.data;
+}
+
+/** Puts a backup's datasets back. A dataset already present (same id) is replaced. */
+export async function restoreBackup(store: DatasetStore, data: Backup): Promise<number> {
+  for (const { meta, rows } of data.datasets) {
+    await store.put({ meta: { ...meta, rowCount: rows.length }, rows });
+  }
+  return data.datasets.length;
+}
+
+export function backupFileName(now: number): string {
+  return `report-builder-backup-${new Date(now).toISOString().slice(0, 10)}.json`;
+}

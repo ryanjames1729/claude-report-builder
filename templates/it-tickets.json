@@ -1,0 +1,43 @@
+{
+  "id": "it-tickets",
+  "name": "IT Tickets",
+  "description": "Volume, backlog, reply and resolution speed, and what the tickets were about.",
+  "version": 1,
+  "thumb": "bars",
+  "source": "Help desk export",
+  "datasetName": "Help desk tickets",
+  "fields": [
+    { "key": "ticketId", "label": "Ticket ID", "type": "text", "required": true, "mergeKey": true, "aliases": ["Ticket ID", "ID", "Ticket Number"] },
+    { "key": "subject", "label": "Subject", "type": "text", "required": true, "aliases": ["Ticket Subject", "Subject", "Title"] },
+    { "key": "created", "label": "Created", "type": "datetime", "required": true, "aliases": ["Created At", "Created", "Date Created", "Opened At"] },
+    { "key": "closed", "label": "Closed", "type": "datetime", "required": true, "aliases": ["Last Closed At", "Closed At", "Resolved At"], "help": "Blank for tickets that are still open." },
+    { "key": "status", "label": "Status", "type": "text", "required": true, "aliases": ["Ticket Status", "Status"] },
+    { "key": "assignedTo", "label": "Assigned to", "type": "text", "required": true, "aliases": ["Assigned Agent Name", "Assigned Agent", "Assigned To", "Assignee"] },
+    { "key": "firstReplyMinutes", "label": "First reply, minutes", "type": "number", "required": true, "aliases": ["First Response Time (Minutes)", "First Response (min)", "First Response Time"] },
+    { "key": "closedBy", "label": "Closed by", "type": "text", "aliases": ["Last Closed By", "Closed By"] },
+    { "key": "priority", "label": "Priority", "type": "text", "aliases": ["Ticket Priority", "Priority"] },
+    { "key": "category", "label": "Category", "type": "text", "aliases": ["Ticket Category", "Category"] },
+    { "key": "tags", "label": "Tags", "type": "list", "aliases": ["Ticket Tags", "Tags"] },
+    { "key": "requesterEmail", "label": "Requester email", "type": "text", "aliases": ["Contact Email", "Requester Email"], "help": "Used only to tell staff, students and parents apart." },
+    { "key": "agentReplies", "label": "Agent replies", "type": "number", "aliases": ["Number of Agent Replies", "Agent Replies"] },
+    { "key": "privateNotes", "label": "Private notes", "type": "number", "aliases": ["Number of Agent Private Notes", "Private Notes"] },
+    { "key": "updated", "label": "Last updated", "type": "datetime", "aliases": ["Last Updated At", "Updated At"] }
+  ],
+  "views": {
+    "monthly": {
+      "summary": "One month against the month before, with a 13-month trend.",
+      "dateField": "created",
+      "blocks": []
+    },
+    "quarterly": {
+      "summary": "A quarter by quarter scorecard, for vendor and leadership reviews.",
+      "dateField": "created",
+      "blocks": []
+    },
+    "annual": {
+      "summary": "The school year against the last, quarter by quarter. The year starts on 1 July.",
+      "dateField": "created",
+      "blocks": []
+    }
+  }
+}

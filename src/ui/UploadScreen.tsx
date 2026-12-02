@@ -1,30 +1,15 @@
-import { useId, useRef, useState, type DragEvent } from 'react';
-import { loadFile, type Cell, type LoadedFile, type ParsedSheet } from '../data/parse';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
+import type { SaveResult } from '../data/datasets';
+import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
+import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
+import type { Datasets } from '../data/useDatasets';
 import { VIEW_LABELS, type Template, type ViewKey } from '../templates/schema';
+import { KeepChoice, SavedData, SavedSummary, type Target } from './DatasetScreen';
+import { plural, showCell } from './format';
 import { Icon } from './Icon';
+import { ColumnMatching } from './MappingScreen';
 
 const PREVIEW_ROWS = 8;
-const whole = new Intl.NumberFormat('en-US');
-
-const dateTime = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC',
-});
-
-function showCell(cell: Cell): string {
-  if (cell === null) return '';
-  if (cell instanceof Date) return dateTime.format(cell);
-  if (typeof cell === 'string') return cell.replace(/\s+/g, ' ');
-  return String(cell);
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${whole.format(count)} ${count === 1 ? one : many}`;
-}
 
 function readTime(ms: number): string {
   return ms < 950 ? 'under a second' : `${(ms / 1000).toFixed(1)} seconds`;
@@ -67,20 +52,71 @@ function Preview({ sheet }: { sheet: ParsedSheet }) {
 interface UploadScreenProps {
   template: Template;
   view: ViewKey;
+  data: Datasets;
   loaded: LoadedFile | undefined;
   sheetIndex: number;
-  onLoaded: (file: LoadedFile) => void;
+  onLoaded: (file: LoadedFile | undefined) => void;
   onSheet: (index: number) => void;
   onBack: () => void;
 }
 
-/** Step 2: add a file and see what was read. Column matching joins this screen in the next milestone. */
-export function UploadScreen({ template, view, loaded, sheetIndex, onLoaded, onSheet, onBack }: UploadScreenProps) {
+/** Step 2: add a file, match its columns, choose how long to keep it, and save. */
+export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoaded, onSheet, onBack }: UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const sheetSelectId = useId();
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string>();
+  const [mapping, setMapping] = useState<Mapping>({});
+  const [target, setTarget] = useState<Target>();
+  const [saved, setSaved] = useState<SaveResult & { fileName: string }>();
+
+  const sheet = loaded?.sheets[sheetIndex];
+  const empty = sheet !== undefined && sheet.rows.length === 0;
+  const existing = useMemo(
+    () => data.datasets.filter((meta) => meta.templateId === template.id),
+    [data.datasets, template.id],
+  );
+
+  // A new file, sheet or report type starts the matching again from the column names.
+  useEffect(() => {
+    setMapping(sheet ? autoMatch(template.fields, sheet.columns) : {});
+    setSaved(undefined);
+  }, [sheet, template]);
+
+  // Default destination: the saved dataset if there is exactly one, otherwise a new one.
+  const defaultTarget = useMemo<Target>(
+    () =>
+      existing.length === 1
+        ? { kind: 'existing', datasetId: existing[0].id }
+        : {
+            kind: 'new',
+            name: template.datasetName ?? template.name,
+            retention: { kind: template.defaultRetention },
+          },
+    [existing, template],
+  );
+  const chosen = target ?? defaultTarget;
+  const chosenStillExists = chosen.kind === 'new' || existing.some((meta) => meta.id === chosen.datasetId);
+  const effective = chosenStillExists ? chosen : defaultTarget;
+
+  const mapped = useMemo(
+    () => (sheet ? applyMapping(template.fields, mapping, sheet) : undefined),
+    [sheet, mapping, template],
+  );
+  const missing = missingRequired(template.fields, mapping);
+  const unusable = mapped ? unusableRequired(template.fields, mapped) : [];
+
+  const targetMeta = effective.kind === 'existing' ? existing.find((m) => m.id === effective.datasetId) : undefined;
+  const replaceWarning =
+    targetMeta && mapped && (targetMeta.keyField === null || !mapped.fieldKeys.includes(targetMeta.keyField))
+      ? `Nothing in this file is matched to an ID column, so its rows cannot be matched to the ${plural(targetMeta.rowCount, 'row', 'rows')} already saved. Saving will replace them.`
+      : undefined;
+
+  const nameMissing = effective.kind === 'new' && effective.name.trim() === '';
+  const canSave = Boolean(
+    sheet && mapped && !empty && missing.length === 0 && unusable.length === 0 && !nameMissing && !busy,
+  );
 
   async function read(file: File | undefined) {
     if (!file) return;
@@ -106,8 +142,36 @@ export function UploadScreen({ template, view, loaded, sheetIndex, onLoaded, onS
     void read(event.dataTransfer.files[0]);
   }
 
-  const sheet = loaded?.sheets[sheetIndex];
-  const empty = sheet !== undefined && sheet.rows.length === 0;
+  async function save() {
+    if (!loaded || !mapped || !canSave) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const result = await data.save({
+        template,
+        fileName: loaded.fileName,
+        mapped,
+        target:
+          effective.kind === 'existing'
+            ? { datasetId: effective.datasetId }
+            : { name: effective.name.trim(), retention: effective.retention },
+        now: Date.now(),
+      });
+      setSaved({ ...result, fileName: loaded.fileName });
+      setTarget(undefined);
+    } catch {
+      setError(
+        'This browser would not save the data. It may be in a private window or out of space. "This session only" still works.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function addAnother() {
+    setSaved(undefined);
+    onLoaded(undefined);
+  }
 
   return (
     <main className="wrap">
@@ -116,119 +180,141 @@ export function UploadScreen({ template, view, loaded, sheetIndex, onLoaded, onS
           {template.name} · {VIEW_LABELS[view]}
         </span>
         <h1>Add your data</h1>
-        <p className="lead">Your file is read here in the browser. It is not uploaded anywhere.</p>
+        <p className="lead">
+          Your file is read here in the browser. Check the column matches, choose how long to keep it, and continue.
+        </p>
       </div>
 
-      <section className="card" aria-labelledby="file-heading">
-        <h2 id="file-heading">Your file</h2>
-        <input
-          ref={input}
-          type="file"
-          accept=".csv,.xlsx,.tsv,.txt"
-          className="visually-hidden"
-          aria-label="Choose a CSV or Excel file"
-          onChange={(event) => void read(event.target.files?.[0])}
-        />
+      {!loaded && data.ready && <SavedData datasets={existing} />}
 
-        {!loaded && (
-          <div
-            className={over ? 'drop is-over' : 'drop'}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={onDrop}
-          >
-            <strong>{busy ? 'Reading your file…' : 'Drop a CSV or Excel file here'}</strong>
-            <span className="muted small">A help desk export, a budget sheet, an attendance list. One file at a time.</span>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => input.current?.click()}>
-              <Icon name="upload" />
-              Choose a file
-            </button>
-          </div>
-        )}
+      {saved ? (
+        <SavedSummary meta={saved.meta} summary={saved.summary} fileName={saved.fileName} onAddAnother={addAnother} />
+      ) : (
+        <section className="card" aria-labelledby="file-heading">
+          <h2 id="file-heading">{existing.length && !loaded ? 'Add a newer file' : 'Your file'}</h2>
+          <input
+            ref={input}
+            type="file"
+            accept=".csv,.xlsx,.tsv,.txt"
+            className="visually-hidden"
+            aria-label="Choose a CSV or Excel file"
+            onChange={(event) => void read(event.target.files?.[0])}
+          />
 
-        {loaded && sheet && (
-          <div className="file" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
-            <span className="file-icon" aria-hidden="true">
-              <Icon name="file" />
-            </span>
-            <div className="grow">
-              <h3 className="file-name">{loaded.fileName}</h3>
-              <span className="muted small" data-testid="file-summary">
-                {plural(sheet.rows.length, 'row', 'rows')} · {plural(sheet.columns.length, 'column', 'columns')} · read
-                in {readTime(loaded.elapsedMs)}
+          {!loaded && (
+            <div
+              className={over ? 'drop is-over' : 'drop'}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setOver(true);
+              }}
+              onDragLeave={() => setOver(false)}
+              onDrop={onDrop}
+            >
+              <strong>{busy ? 'Reading your file…' : 'Drop a CSV or Excel file here'}</strong>
+              <span className="muted small">It is read on this computer and not uploaded. One file at a time.</span>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => input.current?.click()}>
+                <Icon name="upload" />
+                Choose a file
+              </button>
+            </div>
+          )}
+
+          {loaded && sheet && (
+            <div className="file" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
+              <span className="file-icon" aria-hidden="true">
+                <Icon name="file" />
+              </span>
+              <div className="grow">
+                <h3 className="file-name">{loaded.fileName}</h3>
+                <span className="muted small" data-testid="file-summary">
+                  {plural(sheet.rows.length, 'row', 'rows')} · {plural(sheet.columns.length, 'column', 'columns')} ·
+                  read in {readTime(loaded.elapsedMs)}
+                </span>
+              </div>
+              <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
+                {busy ? 'Reading…' : 'Replace'}
+              </button>
+            </div>
+          )}
+
+          {loaded && loaded.sheets.length > 1 && (
+            <label className="field" htmlFor={sheetSelectId}>
+              This workbook has {loaded.sheets.length} sheets. Which one holds the data?
+              <select id={sheetSelectId} value={sheetIndex} onChange={(event) => onSheet(Number(event.target.value))}>
+                {loaded.sheets.map((s, index) => (
+                  <option key={s.name} value={index}>
+                    {s.name} ({plural(s.rows.length, 'row', 'rows')})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {empty && (
+            <div className="notice notice-bad" role="alert">
+              <Icon name="alert" />
+              <span>
+                {loaded!.sheets.length > 1
+                  ? 'This sheet has a header row at most, and no data rows. Pick another sheet.'
+                  : 'This file has no data rows. Check the export and try again.'}
               </span>
             </div>
-            <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
-              {busy ? 'Reading…' : 'Replace'}
-            </button>
-          </div>
-        )}
+          )}
 
-        {loaded && loaded.sheets.length > 1 && (
-          <label className="field" htmlFor={sheetSelectId}>
-            This workbook has {loaded.sheets.length} sheets. Which one holds the data?
-            <select id={sheetSelectId} value={sheetIndex} onChange={(event) => onSheet(Number(event.target.value))}>
-              {loaded.sheets.map((s, index) => (
-                <option key={s.name} value={index}>
-                  {s.name} ({plural(s.rows.length, 'row', 'rows')})
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {error && (
-          <div className="notice notice-bad" role="alert">
-            <Icon name="alert" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {empty && (
-          <div className="notice notice-bad" role="alert">
-            <Icon name="alert" />
-            <span>
-              {loaded!.sheets.length > 1
-                ? 'This sheet has a header row at most, and no data rows. Pick another sheet.'
-                : 'This file has no data rows. Check the export and try again.'}
-            </span>
-          </div>
-        )}
-      </section>
-
-      {sheet && !empty && (
-        <section className="card" aria-labelledby="preview-heading">
-          <div className="row spread">
-            <h2 id="preview-heading">What was read</h2>
-            <span className="muted small">
-              First {Math.min(PREVIEW_ROWS, sheet.rows.length)} of {plural(sheet.rows.length, 'row', 'rows')}
-            </span>
-          </div>
-          <Preview sheet={sheet} />
-          <p className="muted small">
-            This report needs {template.fields.filter((f) => f.required).length} of these columns:{' '}
-            {template.fields
-              .filter((f) => f.required)
-              .map((f) => f.label)
-              .join(', ')}
-            . You will match them in the next step.
-          </p>
+          {sheet && !empty && (
+            <details className="peek">
+              <summary>Show the first {Math.min(PREVIEW_ROWS, sheet.rows.length)} rows as read</summary>
+              <Preview sheet={sheet} />
+            </details>
+          )}
         </section>
+      )}
+
+      {error && (
+        <div className="notice notice-bad" role="alert">
+          <Icon name="alert" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!saved && sheet && mapped && !empty && (
+        <>
+          <ColumnMatching template={template} table={sheet} mapping={mapping} mapped={mapped} onChange={setMapping} />
+          <KeepChoice existing={existing} target={effective} onChange={setTarget} replaceWarning={replaceWarning} />
+        </>
       )}
 
       <div className="foot">
         <button type="button" className="btn" onClick={onBack}>
           Back
         </button>
-        <div className="row">
-          <span className="muted small">Column matching is the next part to be built.</span>
-          <button type="button" className="btn btn-primary" disabled>
-            Match the columns
-          </button>
-        </div>
+        {saved ? (
+          <div className="row">
+            <span className="muted small">The report itself is the next part to be built.</span>
+            <button type="button" className="btn btn-primary" disabled>
+              Build the report
+            </button>
+          </div>
+        ) : (
+          <div className="row">
+            {sheet && !empty && missing.length > 0 && (
+              <span className="muted small">Match every required column to continue.</span>
+            )}
+            {sheet && !empty && missing.length === 0 && unusable.length > 0 && (
+              <span className="muted small">
+                Nothing in the column matched to {unusable[0].label} could be read. Choose another column to continue.
+              </span>
+            )}
+            {sheet && !empty && missing.length === 0 && unusable.length === 0 && nameMissing && (
+              <span className="muted small">Give this data a name to continue.</span>
+            )}
+            <button type="button" className="btn btn-primary" disabled={!canSave} onClick={() => void save()}>
+              {busy && loaded ? 'Saving…' : effective.kind === 'existing' ? 'Add to saved data' : 'Save and continue'}
+              {canSave && <Icon name="arrow" />}
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

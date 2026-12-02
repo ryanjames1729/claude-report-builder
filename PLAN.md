@@ -75,13 +75,13 @@ Published as one private design canvas with a row per direction (A · Guided, B 
 
 ## M2: Column mapping and the saved dataset
 
-- [ ] Done
+- [x] Done
 
 **Builds:** the mapping screen (auto-matches columns by alias, user confirms or corrects); type conversion (dates such as `19 Nov 2026 15:48`, numbers, blanks); saving the dataset in IndexedDB with only mapped columns kept; merge of a later file by the key field with a summary of added, updated and unchanged; backup to a file and restore.
 
 Data controls: a choice at load time between "keep on this computer" and "this session only" (nothing written to storage; gone when the tab closes); an optional per-dataset setting to delete it after a number of days without use; a "Your data" panel listing every saved dataset with its size, row count and last-used date, a delete button for each, and "delete everything". A template can set the default, and Division Attendance defaults to session only. The automatic delete runs when the app is next opened, so it is a tidy-up, not a guarantee that data is gone on a set date.
 
-**Files:** `src/data/mapping.ts`, `src/data/coerce.ts`, `src/data/merge.ts`, `src/data/store.ts`, `src/data/backup.ts`, `src/data/retention.ts`, `src/ui/MappingScreen.tsx`, `src/ui/DatasetScreen.tsx`, `src/ui/YourDataPanel.tsx`, `tests/retention.test.ts`, `tests/coerce.test.ts`, `tests/merge.test.ts`, `samples/tickets-sample.csv`, `scripts/make-samples.ts`
+**Files:** `src/data/mapping.ts`, `src/data/coerce.ts`, `src/data/merge.ts`, `src/data/store.ts`, `src/data/backup.ts`, `src/data/retention.ts`, `src/ui/MappingScreen.tsx`, `src/ui/DatasetScreen.tsx`, `src/ui/YourDataPanel.tsx`, `tests/retention.test.ts`, `tests/coerce.test.ts`, `tests/merge.test.ts`, `samples/tickets-sample.csv`, `scripts/make-samples.ts`. Added while building: `src/data/datasets.ts`, `src/data/useDatasets.ts`, `src/ui/format.ts`, `templates/it-tickets.json` (fields only; M3 adds its metrics and views), `samples/tickets-sample-next.csv`, `tests/mapping.test.ts`, `tests/e2e/data.spec.ts`
 
 **Verified by:** unit tests for conversion and merge. Acceptance check 2 with real data: CSV alone gives 2,947; adding the Tickets tab gives 3,262 with no duplicates. Acceptance check 3: Playwright goes offline after page load, uploads and saves, and it works. Original Message is absent from the saved dataset and the backup file. Deleting a dataset leaves nothing in browser storage (checked by reading IndexedDB directly); a session-only dataset writes nothing to storage and is gone after a reload; a dataset past its retention period is removed on the next open.
 

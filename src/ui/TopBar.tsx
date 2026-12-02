@@ -8,9 +8,14 @@ interface TopBarProps {
   /** The furthest step the user may jump to. */
   reachable: number;
   onStep: (index: number) => void;
+  /** True while the Your data screen is showing instead of a step. */
+  showingData: boolean;
+  /** How many datasets the app is holding. */
+  stored: number;
+  onYourData: () => void;
 }
 
-export function TopBar({ current, reachable, onStep }: TopBarProps) {
+export function TopBar({ current, reachable, onStep, showingData, stored, onYourData }: TopBarProps) {
   return (
     <header className="top">
       <div className="brand">
@@ -28,7 +33,7 @@ export function TopBar({ current, reachable, onStep }: TopBarProps) {
               <button
                 type="button"
                 className={index < current ? 'step is-done' : 'step'}
-                aria-current={index === current ? 'step' : undefined}
+                aria-current={index === current && !showingData ? 'step' : undefined}
                 disabled={index > reachable}
                 onClick={() => onStep(index)}
               >
@@ -42,10 +47,19 @@ export function TopBar({ current, reachable, onStep }: TopBarProps) {
           ))}
         </ol>
       </nav>
-      <span className="chip">
-        <Icon name="lock" small />
-        Stays on this computer
-      </span>
+      <div className="top-end">
+        <span className="chip">
+          <Icon name="lock" small />
+          Stays on this computer
+        </span>
+        <button type="button" className="chip chip-button" aria-pressed={showingData} onClick={onYourData}>
+          <Icon name="data" small />
+          Your data
+          <span className="chip-count" aria-label={`${stored} stored`}>
+            {stored}
+          </span>
+        </button>
+      </div>
     </header>
   );
 }

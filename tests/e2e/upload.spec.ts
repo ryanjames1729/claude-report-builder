@@ -15,8 +15,11 @@ async function goToDataStep(page: Page) {
   await expect(page.getByRole('heading', { name: 'Add your data' })).toBeVisible();
 }
 
-test('step 1 lists the bundled template with its three periods', async ({ page }) => {
+test('step 1 lists the report types, then the periods of the one picked', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('button', { name: /^IT Tickets/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pick a report to continue' })).toBeDisabled();
+  await page.getByRole('button', { name: /^Any spreadsheet/ }).click();
   await expect(page.getByRole('button', { name: /^Any spreadsheet/ })).toHaveAttribute('aria-pressed', 'true');
   for (const period of ['Monthly', 'Quarterly', 'Annual']) {
     await expect(page.getByRole('button', { name: new RegExp(`^${period}`) })).toBeVisible();
@@ -29,6 +32,7 @@ test('a CSV is read and previewed', async ({ page }) => {
   await filePicker(page).setInputFiles(fixture('made-up-tickets.csv'));
 
   await expect(page.getByTestId('file-summary')).toContainText('4 rows · 7 columns');
+  await page.getByText('Show the first 4 rows as read').click();
   await expect(page.getByRole('columnheader', { name: 'Status (2)' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Laptop, slow' })).toBeVisible();
   // A message that spans several lines stays in one cell, on one line.
@@ -42,7 +46,8 @@ test('a workbook offers its sheets and opens the one with the data', async ({ pa
   const sheets = page.getByLabel(/This workbook has 2 sheets/);
   await expect(sheets.locator('option:checked')).toHaveText('Tickets (4 rows)');
   await expect(page.getByTestId('file-summary')).toContainText('4 rows · 6 columns');
-  await expect(page.getByRole('cell', { name: '14 Mar 2027, 09:12' })).toBeVisible();
+  await page.getByText('Show the first 4 rows as read').click();
+  await expect(page.getByRole('cell', { name: '14 Mar 2027, 09:12' }).first()).toBeVisible();
 
   await sheets.selectOption({ label: 'Notes (1 row)' });
   await expect(page.getByTestId('file-summary')).toContainText('1 row · 1 column');
