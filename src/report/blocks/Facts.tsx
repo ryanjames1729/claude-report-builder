@@ -40,7 +40,7 @@ export function Facts({ block, written, period }: FactsProps) {
     <div className="facts" data-testid={`facts-${block.id}`}>
       <div className="facts-head">
         <EditableText id={`factsTitle:${block.id}`} auto={block.title} label="Section title" as="h3" />
-        <span className="page-note screen-only">Written from the numbers</span>
+        {editable && <span className="page-note screen-only">Written from the numbers</span>}
       </div>
       {rows.length > 0 || adding ? (
         <ol>

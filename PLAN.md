@@ -128,11 +128,11 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M6: Export
 
-- [ ] Done
+- [x] Done
 
 **Builds:** print styles (page size, margins, no chart or table row split across pages, app controls hidden) and a "Download HTML" button that writes one file with styles and charts inlined and no scripts or network references.
 
-**Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`
+**Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`. As built: `src/export/fonts.ts` holds the typefaces for the exported file, and `src/report/report.css` was split into `page.css` (the page, which the export carries) and `review.css` (the app around it)
 
 **Verified by:** acceptance check 12: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen, including a non-default colour scheme. The file is searched for any column that is not shown in the report.
 

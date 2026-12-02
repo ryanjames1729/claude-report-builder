@@ -42,6 +42,16 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
   const stale = edit !== undefined && auto !== '' && edit.auto !== auto;
   const Wrapper = inline ? 'span' : 'div';
 
+  // On a page that is only being shown, text is plain and anything empty is left out.
+  if (!editable) {
+    if (value === '') return null;
+    return (
+      <Wrapper className={inline ? 'editable editable-inline' : 'editable'}>
+        <Tag className={[className, multiline ? 'editable-multiline' : ''].filter(Boolean).join(' ') || undefined}>{value}</Tag>
+      </Wrapper>
+    );
+  }
+
   function commit() {
     const raw = element.current?.innerText ?? '';
     const next = multiline ? raw.replace(/\n{3,}/g, '\n\n').trim() : raw.replace(/\s+/g, ' ').trim();
@@ -65,18 +75,16 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
     }
   }
 
-  const props = editable
-    ? {
-        // The element keeps its own role (a heading stays a heading); being editable is announced on top of that.
-        contentEditable: 'plaintext-only' as const,
-        suppressContentEditableWarning: true,
-        'aria-description': `${label}. Editable.`,
-        'data-placeholder': placeholder,
-        spellCheck: true,
-        onBlur: commit,
-        onKeyDown,
-      }
-    : {};
+  const props = {
+    // The element keeps its own role (a heading stays a heading); being editable is announced on top of that.
+    contentEditable: 'plaintext-only' as const,
+    suppressContentEditableWarning: true,
+    'aria-description': `${label}. Editable.`,
+    'data-placeholder': placeholder,
+    spellCheck: true,
+    onBlur: commit,
+    onKeyDown,
+  };
 
   return (
     <Wrapper className={inline ? 'editable editable-inline' : 'editable'} data-edit={id} data-edited={edit ? 'true' : undefined}>
@@ -84,12 +92,12 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
         // React leaves an edited element's text alone unless its key changes, so the key carries the text.
         key={value}
         ref={element as never}
-        className={[className, editable ? 'editable-text' : '', multiline ? 'editable-multiline' : ''].filter(Boolean).join(' ') || undefined}
+        className={[className, 'editable-text', multiline ? 'editable-multiline' : ''].filter(Boolean).join(' ')}
         {...props}
       >
         {value}
       </Tag>
-      {editable && edit && !stale && (
+      {edit && !stale && (
         <span className="edit-mark screen-only">
           Edited
           {auto !== '' && (
@@ -99,7 +107,7 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
           )}
         </span>
       )}
-      {editable && stale && (
+      {stale && (
         <span className="edit-stale screen-only" role="status">
           <span>
             The numbers behind this changed after you edited it. It would now read: <q>{auto}</q>

@@ -40,7 +40,7 @@ export function App() {
 
   // The report needs data of the chosen type that is still stored.
   const dataset = data.datasets.find((meta) => meta.id === datasetId && meta.templateId === template?.id);
-  const reachable = !template || !view ? 0 : dataset ? 2 : 1;
+  const reachable = !template || !view ? 0 : dataset ? 3 : 1;
 
   const recents: Recent[] = reports
     .flatMap((state) => {
@@ -118,7 +118,7 @@ export function App() {
           onView={setView}
           onContinue={() => goToStep(1)}
         />
-      ) : step === 2 && dataset ? (
+      ) : step >= 2 && dataset ? (
         <ReportView
           key={dataset.id}
           template={template}
@@ -127,8 +127,11 @@ export function App() {
           datasetName={dataset.name}
           data={data}
           startPeriod={startPeriod}
+          exporting={step === 3}
           onView={setView}
           onBack={() => goToStep(1)}
+          onExport={() => goToStep(3)}
+          onReview={() => goToStep(2)}
         />
       ) : (
         <UploadScreen

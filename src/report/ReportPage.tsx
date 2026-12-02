@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, type TextScope } from '../engine/facts';
 import { formatDay, formatValue } from '../engine/format';
@@ -189,10 +189,12 @@ interface ReportPageProps {
   /** The user's text edits and how to change them. Left out, the page is read-only. */
   edits?: Edits;
   drafter?: Drafter;
+  /** Gives the caller the page's element, for exporting it. */
+  pageRef?: Ref<HTMLElement>;
 }
 
 /** The report itself: the page that is shown, printed and exported. */
-export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO_EDITS, drafter = ruleDrafter }: ReportPageProps) {
+export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO_EDITS, drafter = ruleDrafter, pageRef }: ReportPageProps) {
   const view = engine.template.views[engine.viewKey]!;
   const scope: TextScope = { engine, period };
   const numbering: Numbering = { figure: 0, table: 0 };
@@ -202,7 +204,7 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
 
   return (
     <EditsContext.Provider value={edits}>
-    <article className="report-page" data-testid="report-page" data-scheme={scheme.id} style={schemeStyle(scheme)}>
+    <article ref={pageRef} className="report-page" data-testid="report-page" data-scheme={scheme.id} style={schemeStyle(scheme)}>
       <header className="page-head">
         <EditableText id="kicker" auto={view.kicker ? (fillText(view.kicker, scope) ?? view.kicker) : ''} label="Line above the headline" className="page-kicker" placeholder="Add a line above the headline" />
         <EditableText id="title" auto={fillText(view.title, scope) ?? `${engine.template.name}: ${period.label}`} label="Headline" as="h1" />

@@ -120,10 +120,12 @@ The report page has six schemes, defined in `src/report/schemes.ts`. A scheme se
 
 ## Print and export
 
-- Letter, 60px by 64px margins. Charts and table rows never split across pages.
-- App chrome, controls, editing outlines and hover states do not print.
-- Each page has a footer rule with the data-through date and "Page n of m".
-- The HTML export is the report page alone, with styles, fonts and charts inlined, no scripts, and no references to other sites.
+- **Step 4, Export,** shows the page as it will leave the app: read-only, with no editing marks, and with unwritten sections left off. The rail holds the two ways out.
+- **PDF** goes through the browser's print dialog. Letter, with margins that leave the 688px content width the charts are drawn at, so nothing reflows between screen and paper.
+- A chart, the key figures, a sentence and a table row each stay on one page. A heading stays with what follows it. A long table repeats its heading row.
+- Each printed page has a footer: the headline and data-through date on the left, "Page n of m" on the right. The user is told to turn off the browser's own headers and footers.
+- Only the page prints. The top bar, rail, buttons, editing outlines and prompts never do, from either the Review or the Export step.
+- **The web page export** is one HTML file: the page's markup, its styles and its six font files inside it. No scripts, no links, and a policy that forbids it loading anything. It contains what is on the page and no rows from the data. Charts keep their hidden data tables for screen readers; hover readouts are left out because they need scripts.
 
 ## Small screens
 

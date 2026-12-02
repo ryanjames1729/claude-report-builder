@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearAllTexts, clearText, setScheme, setSetting, setText, textsFor } from '../data/reportState';
 import type { StoredDataset } from '../data/store';
 import type { Datasets } from '../data/useDatasets';
@@ -6,7 +6,9 @@ import { useReportState } from '../data/useReportState';
 import { createEngine } from '../engine/evaluate';
 import { formatDay } from '../engine/format';
 import { periodsBetween } from '../engine/periods';
+import { exportHtml } from '../export/html';
 import { VIEW_LABELS, viewsOf, type Template, type ViewKey } from '../templates/schema';
+import { ExportBar } from '../ui/ExportBar';
 import { plural } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { SchemePicker } from '../ui/SchemePicker';
@@ -14,7 +16,9 @@ import { SettingsPanel } from '../ui/SettingsPanel';
 import type { Edits } from './EditableText';
 import { ReportPage } from './ReportPage';
 import { schemeById } from './schemes';
-import './report.css';
+import './page.css';
+import './review.css';
+import '../export/print.css';
 
 interface ReportViewProps {
   template: Template;
@@ -25,12 +29,24 @@ interface ReportViewProps {
   data: Datasets;
   /** The period to open on, when resuming a report. */
   startPeriod?: number;
+  /** True on step 4: the page is shown as it will be exported, with the export controls beside it. */
+  exporting: boolean;
   onView: (view: ViewKey) => void;
   onBack: () => void;
+  onExport: () => void;
+  onReview: () => void;
 }
 
-/** Step 3: the report for one period, with the controls to change its period, look, settings and wording. */
-export function ReportView({ template, view, datasetId, datasetName, data, startPeriod, onView, onBack }: ReportViewProps) {
+/** Text for a CSS `content` string. */
+const cssString = (text: string) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`;
+
+/**
+ * Steps 3 and 4. Review shows the report for one period with the controls to change its
+ * period, look, settings and wording. Export shows the same page as it will leave the app.
+ */
+export function ReportView({ template, view, datasetId, datasetName, data, startPeriod, exporting, onView, onBack, onExport, onReview }: ReportViewProps) {
+  const page = useRef<HTMLElement>(null);
+  const [headline, setHeadline] = useState('');
   const [dataset, setDataset] = useState<StoredDataset | null>();
   const [periodStart, setPeriodStart] = useState<number | undefined>(startPeriod);
   const [showSettings, setShowSettings] = useState(false);
@@ -74,6 +90,24 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
     update((state, now) => ({ ...state, last: { view, periodStart: period.start, periodLabel: period.label }, updatedAt: now }));
   }, [ready, view, period?.start, period?.label, update]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The headline as it stands on the page, edits included. It names the printed footer, the PDF and the exported file.
+  useEffect(() => {
+    setHeadline(page.current?.querySelector('h1')?.textContent ?? '');
+  });
+  // Moving between Review and Export starts at the top of the page.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [exporting]);
+  useEffect(() => {
+    if (!exporting || !headline) return;
+    const before = document.title;
+    // Browsers offer the page title as the PDF's file name.
+    document.title = headline;
+    return () => {
+      document.title = before;
+    };
+  }, [exporting, headline]);
+
   if (dataset === null) {
     return (
       <main className="wrap">
@@ -94,7 +128,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
   const texts = report.state && period ? textsFor(report.state, view, period.start) : {};
   const editCount = Object.keys(texts).length;
   const edits: Edits = {
-    editable: true,
+    editable: !exporting,
     texts,
     setText: (id, text, auto) => period && update((state, now) => setText(state, view, period.start, id, text, auto, now)),
     clearText: (id) => period && update((state, now) => clearText(state, view, period.start, id, now)),
@@ -103,8 +137,15 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
 
   return (
     <main className="wrap wrap-report">
+      {engine && headline && (
+        // The running footer of each printed page. Page numbers are added on the other side by print.css.
+        <style>{`@page { @bottom-left { content: ${cssString(`${headline} · data through ${formatDay(engine.asOf)}`)}; font: 500 11px 'Plus Jakarta Sans', system-ui, sans-serif; color: #4a5564; } }`}</style>
+      )}
       <div className="review">
         <div className="review-page">
+          {exporting && engine && period && (
+            <p className="export-note muted small">This is the page as it will be exported. To change it, go back to Review.</p>
+          )}
           {!engine && <p className="muted">Building the report…</p>}
           {engine && !period && (
             <div className="notice notice-bad" role="alert">
@@ -112,9 +153,21 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
               <span>None of the rows in this data has a date the report can use, so there is no period to show.</span>
             </div>
           )}
-          {engine && period && <ReportPage engine={engine} period={period} scheme={scheme} edits={edits} />}
+          {engine && period && <ReportPage engine={engine} period={period} scheme={scheme} edits={edits} pageRef={page} />}
         </div>
 
+        {exporting ? (
+          <aside className="rail" aria-label="Export">
+            <ExportBar
+              summary={[period?.label, `${scheme.name} colours`, editCount > 0 ? plural(editCount, 'edit', 'edits') : 'no edits'].filter(Boolean).join(' · ')}
+              onPrint={() => window.print()}
+              onHtml={async () => {
+                if (page.current) await exportHtml(page.current, headline || template.name);
+              }}
+              onBackToReview={onReview}
+            />
+          </aside>
+        ) : (
         <aside className="rail" aria-label="Report controls">
           <section className="rail-section">
             <h2>Period</h2>
@@ -184,6 +237,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
             )}
           </section>
         </aside>
+        )}
       </div>
 
       {showSettings && engine && (
@@ -197,15 +251,15 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
       )}
 
       <div className="foot">
-        <button type="button" className="btn" onClick={onBack}>
+        <button type="button" className="btn" onClick={exporting ? onReview : onBack}>
           Back
         </button>
-        <div className="row">
-          <span className="muted small">Export is the next part to be built.</span>
-          <button type="button" className="btn btn-primary" disabled>
+        {!exporting && (
+          <button type="button" className="btn btn-primary" disabled={!engine || !period} onClick={onExport}>
             Export
+            <Icon name="arrow" />
           </button>
-        </div>
+        )}
       </div>
     </main>
   );

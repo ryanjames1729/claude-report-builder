@@ -1,0 +1,107 @@
+/*
+ * Printing, and saving as PDF through the print dialog. Only the report page prints.
+ * The page on screen is already laid out at the printed width, so nothing reflows:
+ * these rules remove the app around it and decide where pages may break.
+ */
+
+@page {
+  size: letter;
+  /* Leaves the 688px content width the charts are drawn at. */
+  margin: 60px 64px 68px;
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font: 500 11px 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: #4a5564;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  /* Everything that is not the page. */
+  .top,
+  .rail,
+  .foot,
+  .notice,
+  .settings,
+  .export-note,
+  .screen-only,
+  .chart-tip {
+    display: none !important;
+  }
+
+  .wrap,
+  .wrap-report,
+  .review,
+  .review-page {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .report-page {
+    /* Block layout: browsers place page breaks more reliably than inside a flex column. */
+    display: block;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    /* Chart fills and hatching are content, not decoration. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-page > * + * {
+    margin-top: 26px;
+  }
+
+  /* A chart, a key figure, a sentence and a table row each stay in one piece. */
+  .page-figure:has(.chart),
+  .page-row-two,
+  .figures,
+  .facts li,
+  .narrative,
+  .data-table tr,
+  .page-head {
+    break-inside: avoid;
+  }
+
+  /* A heading stays with what it introduces. */
+  .page-section,
+  .facts-head,
+  .page-figure figcaption,
+  .report-page h1,
+  .report-page h2,
+  .report-page h3 {
+    break-after: avoid;
+  }
+
+  /* A long table repeats its heading row on each page it runs onto. */
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  /* Nothing of the editing shows: no outlines, no prompts in empty boxes, no empty sections. */
+  .editable-text {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .editable-text:empty::before {
+    content: none;
+  }
+
+  .narrative:has(.narrative-text:empty),
+  .editable:has(> .editable-text:empty) {
+    display: none;
+  }
+}
