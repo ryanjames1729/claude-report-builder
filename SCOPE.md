@@ -13,18 +13,20 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 | Templates | Template files in the repo plus a column-mapping step. No in-app template builder in v1. |
 | Second use case | A generic "any spreadsheet" template, to prove the app is not IT-only. |
 | Look and feel | Polished is a requirement, not a nice-to-have. Ryan picks from three design directions shown as mock-ups before any screen is built. |
+| Design chosen | Direction A's guided four-step flow with direction C's editorial report page. |
+| Report type, then period | Step 1 picks a report type, then monthly, quarterly or annual. There is one IT Tickets report with three period views, not separate monthly and quarterly templates. |
 | Added templates | Department Budget and Division Attendance, added at the scope gate. No sample exports yet, so both are scoped on the assumed columns below. |
 
 ## v1 must-haves
 
 1. **Load and keep data, in the browser only.** Upload CSV or XLSX, confirm which columns match what the template needs, and save the dataset in the browser. A later export merges into the saved dataset by ID (new rows added, changed rows updated), so history builds up month to month. The dataset can be backed up to a file and restored. The user controls how long it stays: keep on this computer, this session only, or delete after a set number of days without use, with a panel that shows what is stored and deletes it on request.
 2. **Template system.** A template is a config file that defines required columns, derived fields (such as topic from keyword rules), settings (such as the 4-hour and 24-hour targets), metrics, sections, charts, tables and fact sentences. Adding a template means adding a file, not changing app code. Template settings are editable in the app.
-3. **Five templates shipped.**
-   - **IT Tickets Monthly** and **IT Tickets Quarterly**, matching the two sample PDFs.
-   - **Generic Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
-   - **Department Budget.** Budget against actual for one department or several. Shows spent and remaining for the year to date, percent spent against percent of the fiscal year elapsed, variance by category with over-budget lines flagged, and spend by month when the file has dates. Fiscal year start is a setting (default 1 July).
-   - **Division Attendance.** Attendance rate, absences and tardies by division and grade, trend by week, pattern by day of week, and a count of students above a chronic-absence threshold (a setting, default 10% of days). The report shows counts, not student names, unless a setting turns names on.
-4. **Report view.** Pick a template, dataset and period. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and editable narrative blocks. Edits are saved per report and period.
+3. **Four report types, each monthly, quarterly or annual.** The user picks the report type first, then the period. A year starts on 1 July by default (the school and fiscal year); the start month is a setting.
+   - **IT Tickets.** Monthly and quarterly views carry the content of the two sample PDFs. The annual view shows the year against the last, by quarter.
+   - **Department Budget.** Budget against actual for one department or several: spent and remaining, percent spent against percent of the period elapsed, variance by category with over-budget lines flagged, and spend by month when the file has dates.
+   - **Division Attendance.** Attendance rate, absences and tardies by division and grade, trend over the period, pattern by day of week, and a count of students above a chronic-absence threshold (a setting, default 10% of days). The report shows counts, not student names, unless a setting turns names on.
+   - **Any Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
+4. **Report view.** Pick a report type, period, and dataset. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and editable narrative blocks. Edits are saved per report and period.
 5. **Export.** A print-quality PDF through the browser's print dialog, and a single self-contained HTML file. Neither contains raw rows beyond what the report shows.
 
 ### Assumed inputs for the two added templates
@@ -45,7 +47,7 @@ Test files for these two templates in the repo are made-up data. Real exports ar
 - Server, login, shared datasets, or shared report library.
 - Direct connections to HappyFox, ConnectWise, Google Sheets or any other API. Input is file upload only.
 - Scheduled or emailed reports.
-- Hand-entered monthly totals from before ticket-level data (July 2024 to October 2025). The quarterly template covers ticket-level data only in v1, so its volume chart starts in Q4 2025.
+- Hand-entered monthly totals from before ticket-level data (July 2024 to October 2025). The quarterly and annual views cover ticket-level data only in v1, so their charts start in Q4 2025.
 - Tartan phishing template.
 - Reports that join two files, such as a transaction ledger in one file and budget amounts in another. Each v1 template reads one dataset.
 - Attendance exports that list only absences and tardies with no present rows. An attendance rate needs enrollment and school-day counts that such a file does not hold.
@@ -54,19 +56,22 @@ Test files for these two templates in the repo are made-up data. Real exports ar
 
 ## Acceptance checks (Ryan can run these)
 
-1. **Numbers match.** Load the Ticket Insights workbook's Tickets tab, pick IT Tickets Monthly, November 2026. The tiles read: 282 opened, 292 resolved, 44 open at month end, 74.5% first reply within 4 hours (102 of 137), 52.4% resolved within 24 hours, 22.7 median hours to resolve. These match the November PDF.
+1. **Numbers match.** Load the Ticket Insights workbook's Tickets tab, pick IT Tickets, then Monthly, November 2026. The tiles read: 282 opened, 292 resolved, 44 open at month end, 74.5% first reply within 4 hours (102 of 137), 52.4% resolved within 24 hours, 22.7 median hours to resolve. These match the November PDF.
 2. **Merge works.** Start from the 2 Dec 2025 to 1 Dec 2026 HappyFox CSV alone, then load the workbook's Tickets tab on top. Ticket count goes from 2,947 to 3,262 with no duplicates, and the merge summary says how many were added, updated and unchanged.
 3. **Nothing leaves the browser.** Load the app, turn off Wi-Fi, then upload the CSV and build a report. It works. With Wi-Fi on, the browser's Network tab shows no request carrying file data.
-4. **Not IT-only.** Upload any non-ticket spreadsheet with a date and a category column, pick Generic Spreadsheet, map two columns, and get a report with a trend chart, a category breakdown and a prior-period comparison.
+4. **Not IT-only.** Upload any non-ticket spreadsheet with a date and a category column, pick Any Spreadsheet, map two columns, and get a report with a trend chart, a category breakdown and a prior-period comparison.
 5. **Budget report.** Load the made-up budget sample (or a real budget file in the assumed shape), pick Department Budget, and get year-to-date spent and remaining, percent spent against percent of year elapsed, and a category table with over-budget lines flagged. The totals match a sum done by hand in a spreadsheet.
 6. **Attendance report.** Load the made-up attendance sample (or a real file in the assumed shape), pick Division Attendance, and get an attendance rate per division, absences and tardies by grade, and a weekly trend. No student names appear unless the setting is turned on.
-7. **Templates are files.** Copy the Generic Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
-8. **Data can be removed.** Open "Your data", delete a dataset, and it is gone after a reload. Load a file as "this session only", close the tab, reopen the app, and nothing is there.
-9. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
-10. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
+7. **Period choice works.** With the same ticket data, switch IT Tickets from Monthly to Quarterly to Annual. Each gives a report without reloading the file, and the annual totals equal the sum of that year's months.
+8. **Templates are files.** Copy the Any Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
+9. **Data can be removed.** Open "Your data", delete a dataset, and it is gone after a reload. Load a file as "this session only", close the tab, reopen the app, and nothing is there.
+10. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
+11. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
 
 ## Open risks
 
+- **Annual views are new, with no sample to match.** The monthly and quarterly IT reports follow your PDFs; the annual layouts are my design. For IT Tickets, ticket-level data starts in late 2025, so the first annual report has no full prior year to compare against and will say so.
+- **Twelve report views instead of five templates.** Four types times three periods is more to build and test. Budget, Attendance and Any Spreadsheet use one layout at three period sizes; only IT Tickets has a distinct layout per period.
 - **Browser storage is per browser and can be cleared.** A dataset saved in Chrome on one Mac does not exist anywhere else. Backup and restore to a file is the mitigation; it relies on people using it.
 - **Exports hold personal data.** The HappyFox CSV carries full ticket messages, student names and staff emails. The app will not upload it, but the saved browser dataset and any backup file hold it. v1 should drop columns the template does not need (such as Original Message) before saving.
 - **Quarterly report loses its long history.** Without the hand-entered totals, the quarterly volume chart starts in Q4 2025 rather than Q3 2024. If that matters for the MSP meeting, it moves up from "not in v1".
@@ -79,4 +84,4 @@ Test files for these two templates in the repo are made-up data. Real exports ar
 
 ## Size: M
 
-Several sessions, at the upper end of M now that there are five templates across three data shapes. The work is a data loader with merge, a template and metric engine, a report renderer with charts, five templates and two export paths. That is well past five files, but there is no backend, login or database, which keeps it out of L.
+Several sessions, at the upper end of M now that there are four report types across three data shapes, each in three period views. The work is a data loader with merge, a template and metric engine, a report renderer with charts, four report types in three period views, and two export paths. That is well past five files, but there is no backend, login or database, which keeps it out of L.

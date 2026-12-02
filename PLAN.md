@@ -41,7 +41,8 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `bucket` (number into ranges), `valueMap` (rename or group values), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
 - **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), and point-in-time (rows "open" at a given moment from a start and end date field).
-- **periods**: month, quarter, fiscal year to date, custom range. Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
+- **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
+- **views**: a template is one report type with a monthly, a quarterly and an annual view. The views share the template's fields, settings, derived fields and metrics; each view has its own list of blocks. A view can be left out, and the app then does not offer that period for the report type.
 - **blocks**: KPI tiles, chart (bar, grouped bar, line, horizontal bar with comparison marker), table (with conditional highlight), heat table, fact sentences (text with number placeholders and up/down variants), narrative (user-edited text).
 
 ---
@@ -52,7 +53,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 **Builds:** three clearly different design directions, each a clickable mock-up of the same four screens: start (pick a template), load data and map columns, the report with its editing controls, and the printed report page. Each direction makes its own choices on layout (for example a step-by-step flow against a single workspace with a side panel), type, colour, density and chart styling, in light and dark. All numbers and names in the mock-ups are made up, because the comparison page is hosted outside the app.
 
-Published as one private design canvas with a row per direction (A · Guided, B · Workspace, C · Editorial), so the same screen can be compared across rows. The canvas is not kept in the repo. Ryan picks one, or names parts to combine. One refinement round on the pick follows if needed. The result is written down as design tokens and a short component guide that every later milestone follows.
+Published as one private design canvas with a row per direction (A · Guided, B · Workspace, C · Editorial), so the same screen can be compared across rows. The canvas is not kept in the repo. Ryan picks one, or names parts to combine. **Chosen: A's guided flow with C's editorial report page, shown as row D on the canvas's "Chosen direction" page.** Step 1 picks a report type and then monthly, quarterly or annual. One refinement round on the pick follows if needed. The result is written down as design tokens and a short component guide that every later milestone follows.
 
 **Files:** none in the repo for the comparison itself; then `src/styles/tokens.css` and `design/DESIGN.md` once a direction is chosen.
 
@@ -86,13 +87,13 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Routing:** sonnet, medium effort, main thread.
 
-## M3: Metric engine and the IT Tickets Monthly numbers
+## M3: Metric engine and the IT Tickets monthly numbers
 
 - [ ] Done
 
-**Builds:** the engine with no screen: derived fields, filters, metrics, periods and comparisons from the vocabulary above, covering counts, sums and ratios from the start. The full `it-tickets-monthly.json` template (fields, settings with the workbook's topic rules and targets, derived fields, every metric the November PDF uses).
+**Builds:** the engine with no screen: derived fields, filters, metrics, periods and comparisons from the vocabulary above, covering counts, sums and ratios from the start. The `it-tickets.json` template with its monthly view (fields, settings with the workbook's topic rules and targets, derived fields, every metric the November PDF uses).
 
-**Files:** `src/engine/derive.ts`, `src/engine/filter.ts`, `src/engine/aggregate.ts`, `src/engine/periods.ts`, `src/engine/evaluate.ts`, `templates/it-tickets-monthly.json`, `tests/engine/*.test.ts`, `tests/real/it-monthly.real.test.ts`
+**Files:** `src/engine/derive.ts`, `src/engine/filter.ts`, `src/engine/aggregate.ts`, `src/engine/periods.ts`, `src/engine/evaluate.ts`, `templates/it-tickets.json`, `tests/engine/*.test.ts`, `tests/real/it-monthly.real.test.ts`
 
 **Verified by:** unit tests on small hand-checked tables for every metric type, including a sum, a ratio and a rate so budget and attendance are not blocked later. Acceptance check 1 at engine level with real data: 282, 292, 44, 74.5% (102 of 137), 52.4%, 22.7. Topic counts for November match the PDF's topic table.
 
@@ -102,7 +103,7 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 - [ ] Done
 
-**Builds:** the report screen: template, dataset and period pickers; KPI tiles with change against the prior period; charts; tables with highlight rules; fact sentences. IT Tickets Monthly laid out to match the November PDF's three pages, without the hand-written sections.
+**Builds:** the four-step flow from the chosen design (Report, Data, Review, Export), with step 1 picking a report type and then monthly, quarterly or annual; the report screen with dataset and period pickers; KPI tiles with change against the prior period; charts; tables with highlight rules; fact sentences. The IT Tickets monthly view laid out with the November PDF's content in the chosen report style, without the hand-written sections.
 
 **Files:** `src/report/ReportView.tsx`, `src/report/blocks/KpiTiles.tsx`, `src/report/blocks/Chart.tsx`, `src/report/blocks/DataTable.tsx`, `src/report/blocks/Facts.tsx`, `src/report/format.ts`, `src/engine/facts.ts`, `src/report/report.css`, `tests/facts.test.ts`, `tests/e2e/report.spec.ts`
 
@@ -118,7 +119,7 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Files:** `src/report/blocks/Narrative.tsx`, `src/report/drafter.ts`, `src/ui/SettingsPanel.tsx`, `src/data/reportState.ts`, `tests/reportState.test.ts`, `tests/e2e/edits.spec.ts`
 
-**Verified by:** acceptance check 9 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
+**Verified by:** acceptance check 10 in Playwright: type into "Recommended next steps", reload, text is still there, and a different month has its own text. Changing the 24-hour target to 48 changes the tile. Adding an "apple id" topic rule moves tickets out of Classroom AV.
 
 **Routing:** sonnet, medium effort, main thread.
 
@@ -130,21 +131,21 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`
 
-**Verified by:** acceptance check 10: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
+**Verified by:** acceptance check 11: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
 
 **Routing:** sonnet, medium effort, main thread.
 
-## M7: IT Tickets Quarterly and Generic Spreadsheet
+## M7: IT Tickets quarterly and annual views, and Any Spreadsheet
 
 - [ ] Done
 
-**Builds:** `it-tickets-quarterly.json` (quarter periods, part-quarter handling, scorecard by quarter, EO against CDS staff table, topic-by-quarter heat table) and the full `generic-spreadsheet.json`. Adds the heat table block.
+**Builds:** the quarterly view of `it-tickets.json` (quarter periods, part-quarter handling, scorecard by quarter, EO against CDS staff table, topic-by-quarter heat table); its annual view (the year against the last, by quarter, with the same scorecard and topic blocks at year grain); and the full `generic-spreadsheet.json` with all three views. Adds the heat table block.
 
-**Files:** `templates/it-tickets-quarterly.json`, `templates/generic-spreadsheet.json`, `src/report/blocks/HeatTable.tsx`, `samples/generic-sample.csv`, `tests/real/it-quarterly.real.test.ts`, `tests/e2e/generic.spec.ts`
+**Files:** `templates/it-tickets.json`, `templates/generic-spreadsheet.json`, `src/engine/periods.ts`, `src/report/blocks/HeatTable.tsx`, `samples/generic-sample.csv`, `tests/real/it-quarterly.real.test.ts`, `tests/e2e/generic.spec.ts`
 
-**Verified by:** with real data, the quarterly scorecard rows for Q1 to Q4 2026 match the PDF (for example Q4: 72.3% first reply, 50.2% resolved within 24 hours, 23.9 median hours, 71.4% closed by EO). Acceptance check 4 with the made-up generic file. Acceptance check 7: copy the generic template, change title and one chart, and it appears in the picker.
+**Verified by:** with real data, the quarterly scorecard rows for Q1 to Q4 2026 match the PDF (for example Q4: 72.3% first reply, 50.2% resolved within 24 hours, 23.9 median hours, 71.4% closed by EO). The annual view's year totals equal the sum of its months, and a year with missing months is labelled as partial. Acceptance check 4 with the made-up generic file, in all three views. Acceptance checks 7 and 8: switch IT Tickets between the three periods; copy the generic template, change title and one chart, and it appears in the picker.
 
-**Routing:** sonnet, medium effort, main thread. If the quarterly template needs an engine change larger than one new period type, stop and switch to opus.
+**Routing:** sonnet, medium effort, main thread. If the quarterly or annual view needs an engine change larger than one new period type, stop and switch to opus.
 
 ## M8: Department Budget and Division Attendance
 
