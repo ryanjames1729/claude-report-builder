@@ -3,6 +3,7 @@ import type { RowSet } from '../data/merge';
 import type { Derived, KeywordRule, Template } from '../templates/schema';
 import { isBlank, matches, type Row, type Settings } from './filter';
 
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const UNIT_MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 } as const;
 
 function text(value: Value | undefined): string {
@@ -74,6 +75,10 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
       const value = row[d.source];
       return typeof value === 'number' ? (value * d.multiplyBy) / d.divideBy : null;
     }
+    case 'weekday': {
+      const value = row[d.source];
+      return typeof value === 'number' ? WEEKDAYS[new Date(value).getUTCDay()] : null;
+    }
     case 'emailDomainClass': {
       const value = row[d.source];
       if (typeof value !== 'string' || !value.includes('@')) return null;
@@ -94,15 +99,41 @@ export function deriveRows(template: Template, data: RowSet, settings: Settings,
   });
 }
 
-/** The latest moment in the given date fields: how far the data runs. */
+/** The latest moment in the given date fields. */
 export function latestMoment(data: RowSet, fields: string[]): number | null {
+  return dataEnd(data, fields).latest;
+}
+
+export interface DataEnd {
+  /** The latest moment in the given date fields: how far the data runs. Null with no dates. */
+  latest: number | null;
+  /** True when every date is the first of a month at midnight: a file with one row per month. */
+  monthly: boolean;
+}
+
+/** How far the data runs. With `counts`, only rows passing it are looked at for the latest moment. */
+export function dataEnd(data: RowSet, fields: string[], counts?: (row: Row) => boolean): DataEnd {
   const columns = fields.map((field) => data.fieldKeys.indexOf(field)).filter((i) => i !== -1);
   let latest: number | null = null;
-  for (const row of data.rows) {
+  let monthly = true;
+  let any = false;
+  for (const values of data.rows) {
+    let row: Row | undefined;
     for (const i of columns) {
-      const value = row[i];
-      if (typeof value === 'number' && (latest === null || value > latest)) latest = value;
+      const value = values[i];
+      if (typeof value !== 'number') continue;
+      any = true;
+      const d = new Date(value);
+      if (d.getUTCDate() !== 1 || value % 86_400_000 !== 0) monthly = false;
+      if (counts) {
+        if (!row) {
+          row = {};
+          data.fieldKeys.forEach((key, at) => (row![key] = values[at]));
+        }
+        if (!counts(row)) continue;
+      }
+      if (latest === null || value > latest) latest = value;
     }
   }
-  return latest;
+  return { latest, monthly: any && monthly };
 }

@@ -232,7 +232,7 @@ describe('rates: attendance', () => {
       { key: 'student', label: 'Student', type: 'text' }, { key: 'division', label: 'Division', type: 'text' },
       { key: 'date', label: 'Date', type: 'date' }, { key: 'status', label: 'Status', type: 'text' },
     ],
-    settings: [{ key: 'chronic', label: 'Chronic absence at', type: 'number', default: 0.3 }],
+    settings: [{ key: 'chronic', label: 'Chronic absence at', type: 'number', default: 30, unit: '%' }],
     metrics: [
       { kind: 'share', key: 'attendanceRate', label: 'Attendance rate', of: { field: 'status', op: 'in', value: ['Present', 'Tardy'] }, format: 'percent' },
       { kind: 'share', key: 'absenceRate', label: 'Absence rate', of: { field: 'status', op: 'eq', value: 'Absent' }, format: 'percent' },
@@ -264,7 +264,7 @@ describe('rates: attendance', () => {
 
   it('counts students at or over a threshold, without naming them', () => {
     expect(engine.value('chronicStudents', march)).toEqual({ value: 1, rows: 3, hits: 1 });
-    const stricter = createEngine({ template: attendance, viewKey: 'monthly', data, settings: { chronic: 0.25 } });
+    const stricter = createEngine({ template: attendance, viewKey: 'monthly', data, settings: { chronic: 25 } });
     expect(stricter.value('chronicStudents', march).value).toBe(2);
     expect(engine.value('chronicStudents', march, { field: 'division', op: 'eq', value: 'Lower' })).toEqual({ value: 0, rows: 2, hits: 0 });
   });

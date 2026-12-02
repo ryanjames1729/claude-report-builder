@@ -3,7 +3,7 @@ import { clearAllTexts, clearText, setScheme, setSetting, setText, textsFor } fr
 import type { StoredDataset } from '../data/store';
 import type { Datasets } from '../data/useDatasets';
 import { useReportState } from '../data/useReportState';
-import { createEngine } from '../engine/evaluate';
+import { createEngine, type Engine } from '../engine/evaluate';
 import { formatDay } from '../engine/format';
 import { periodsBetween } from '../engine/periods';
 import { exportHtml } from '../export/html';
@@ -38,6 +38,10 @@ interface ReportViewProps {
 }
 
 /** Text for a CSS `content` string. */
+/** A real moment as the clock time it was here, held the way dates from files are. */
+const clockTime = (at: number) => at - new Date(at).getTimezoneOffset() * 60_000;
+/** How far the figures run, for the rail and the printed footer. */
+const through = (engine: Engine) => `${engine.undated ? 'no dates, loaded' : 'data through'} ${formatDay(engine.asOf)}`;
 const cssString = (text: string) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`;
 
 /**
@@ -69,7 +73,13 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
   const engine = useMemo(
     () =>
       dataset && overrides
-        ? createEngine({ template, viewKey: view, data: { fieldKeys: dataset.meta.fieldKeys, rows: dataset.rows }, settings: overrides })
+        ? createEngine({
+            template,
+            viewKey: view,
+            data: { fieldKeys: dataset.meta.fieldKeys, rows: dataset.rows },
+            settings: overrides,
+            loadedAt: clockTime(dataset.meta.merges[0]?.at ?? dataset.meta.createdAt),
+          })
         : undefined,
     [dataset, template, view, overrides],
   );
@@ -140,7 +150,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
     <main className="wrap wrap-report">
       {engine && headline && (
         // The running footer of each printed page. Page numbers are added on the other side by print.css.
-        <style>{`@page { @bottom-left { content: ${cssString(`${headline} · data through ${formatDay(engine.asOf)}`)}; font: 500 11px 'Plus Jakarta Sans', system-ui, sans-serif; color: #4a5564; } }`}</style>
+        <style>{`@page { @bottom-left { content: ${cssString(`${headline} · ${through(engine)}`)}; font: 500 11px 'Plus Jakarta Sans', system-ui, sans-serif; color: #4a5564; } }`}</style>
       )}
       <div className="review">
         <div className="review-page">
@@ -196,7 +206,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
             )}
             {dataset && engine && (
               <span className="muted small" data-testid="report-source">
-                {dataset.meta.name} · {plural(dataset.meta.rowCount, 'row', 'rows')} · data through {formatDay(engine.asOf)}
+                {dataset.meta.name} · {plural(dataset.meta.rowCount, 'row', 'rows')} · {through(engine)}
               </span>
             )}
           </section>

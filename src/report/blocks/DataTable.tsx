@@ -19,15 +19,17 @@ function passes(value: number, op: 'lt' | 'lte' | 'gt' | 'gte', limit: number): 
 export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
   const scope = { engine, period };
   const first = block.columns[0];
-  const groups = engine
-    .breakdown(first.metric, periodAt(scope, first.at), block.by)
-    .slice(0, block.limit)
-    .map((g) => g.name);
+  const groups =
+    block.groups ??
+    engine
+      .breakdown(first.metric, periodAt(scope, first.at), block.by)
+      .slice(0, block.limit)
+      .map((g) => g.name);
   const columns = block.columns.map((column) => {
     const metric = engine.template.metrics.find((m) => m.key === column.metric)!;
     const when = periodAt(scope, column.at);
     // A period the data does not reach shows as blank, not as a column of zeros.
-    const values = engine.covers(when)
+    const values = engine.covers(when, column.metric)
       ? engine.breakdown(column.metric, when, block.by, { groups }).map((g) => g.result.value)
       : groups.map(() => null);
     return { column, metric, values, label: fillText(column.label, scope) ?? metric.label };

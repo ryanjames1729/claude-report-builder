@@ -4,7 +4,7 @@ import type { ViewKey } from '../templates/schema';
  * Periods of time. All dates in the app are clock times as written in the file, held as if
  * they were UTC, so everything here works in UTC and never shifts between time zones.
  */
-export type Grain = 'day' | 'month' | 'quarter' | 'year';
+export type Grain = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export interface Period {
   grain: Grain;
@@ -38,11 +38,30 @@ const monthIndex = (ms: number) => {
 const fromIndex = (index: number) => Date.UTC(Math.floor(index / 12), ((index % 12) + 12) % 12, 1);
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
-function months(grain: Exclude<Grain, 'day'>): number {
+type MonthGrain = Exclude<Grain, 'day' | 'week'>;
+const WEEK = 7 * DAY;
+/** Weeks start on Monday. 1 January 1970 was a Thursday. */
+const weekStart = (at: number) => (Math.floor((Math.floor(at / DAY) + 3) / 7) * 7 - 3) * DAY;
+
+function week(at: number): Period {
+  const start = weekStart(at);
+  const d = new Date(start);
+  const day = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return {
+    grain: 'week',
+    start,
+    end: start + WEEK,
+    label: `Week of ${day} ${d.getUTCFullYear()}`,
+    name: `the week of ${day}`,
+    shortLabel: `${d.getUTCDate()} ${short(d.getUTCMonth())}`,
+  };
+}
+
+function months(grain: MonthGrain): number {
   return grain === 'month' ? 1 : grain === 'quarter' ? 3 : 12;
 }
 
-function build(grain: Exclude<Grain, 'day'>, startIndex: number, yearStart: number): Period {
+function build(grain: MonthGrain, startIndex: number, yearStart: number): Period {
   const start = fromIndex(startIndex);
   const end = fromIndex(startIndex + months(grain));
   const year = Math.floor(startIndex / 12);
@@ -107,6 +126,7 @@ export function periodOf(grain: Grain, at: number, yearStart = DEFAULT_YEAR_STAR
       shortLabel: String(d.getUTCDate()),
     };
   }
+  if (grain === 'week') return week(at);
   const index = monthIndex(at);
   const offset = mod(index - (yearStart - 1), months(grain));
   return build(grain, index - offset, yearStart);
@@ -115,6 +135,7 @@ export function periodOf(grain: Grain, at: number, yearStart = DEFAULT_YEAR_STAR
 /** The period `count` steps later (or earlier, for a negative count). */
 export function shiftPeriod(period: Period, count: number, yearStart = DEFAULT_YEAR_START): Period {
   if (period.grain === 'day') return periodOf('day', period.start + count * DAY, yearStart);
+  if (period.grain === 'week') return week(period.start + count * WEEK);
   return build(period.grain, monthIndex(period.start) + count * months(period.grain), yearStart);
 }
 
@@ -124,6 +145,7 @@ export function yearEarlier(period: Period, yearStart = DEFAULT_YEAR_START): Per
     const d = new Date(period.start);
     return periodOf('day', Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate()), yearStart);
   }
+  if (period.grain === 'week') return week(period.start - 52 * WEEK);
   return build(period.grain, monthIndex(period.start) - 12, yearStart);
 }
 

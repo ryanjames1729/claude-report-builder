@@ -1,7 +1,7 @@
 import type { RowSet } from '../data/merge';
 import type { Filter, Metric, Template, ViewKey } from '../templates/schema';
 import { mean, median, percentile, sum } from './aggregate';
-import { deriveRows, latestMoment } from './derive';
+import { dataEnd, deriveRows } from './derive';
 import { allOf, isBlank, matches, type Row, type Settings } from './filter';
 import { DEFAULT_YEAR_START, monthRange, monthsBetween, monthStart, nextMonthStart, periodOf, VIEW_GRAIN, type Grain, type Period } from './periods';
 
@@ -51,6 +51,8 @@ export interface Engine {
   settings: Settings;
   /** The moment the data runs through. */
   asOf: number;
+  /** True when the file has no date column for this view. Every row then counts toward the period that holds the day the file was loaded. */
+  undated: boolean;
   yearStart: number;
   /** The earliest and latest dates in the view's date field, or null with no data. */
   span: { earliest: number; latest: number } | null;
@@ -62,8 +64,12 @@ export interface Engine {
   coverage(period: Period): Coverage | null;
   /** The view's period containing a moment (by default, the end of the data). */
   period(at?: number): Period;
-  /** False for a period the data does not reach: before its first date, or after its last. Such a period has no figures, not zeros. */
-  covers(period: Period): boolean;
+  /**
+   * False for a period the data does not reach: before its first date, or after its last. Such a
+   * period has no figures, not zeros. Give a metric to ask about that metric: one that counts
+   * the whole period (a budget) also reaches the months to come that the file holds rows for.
+   */
+  covers(period: Period, metricKey?: string): boolean;
   /** True when the data stops before the period does, so its totals are not final. */
   isPartial(period: Period): boolean;
   value(metricKey: string, period: Period, where?: Filter): MetricResult;
@@ -80,6 +86,8 @@ export interface EngineInput {
   settings?: Settings;
   /** Overrides how far the data runs. Normally worked out from the data itself. */
   asOf?: number;
+  /** When the file was loaded, as clock time. Only used for a file with no dates, which has nothing else to say when it is from. */
+  loadedAt?: number;
 }
 
 export const BLANK_GROUP = '(blank)';
@@ -89,7 +97,7 @@ function groupNames(value: Row[string]): string[] {
   return Array.isArray(value) ? value : [String(value)];
 }
 
-export function createEngine({ template, viewKey, data, settings: overrides, asOf: givenAsOf }: EngineInput): Engine {
+export function createEngine({ template, viewKey, data, settings: overrides, asOf: givenAsOf, loadedAt }: EngineInput): Engine {
   const view = template.views[viewKey];
   if (!view) throw new Error(`${template.name} has no ${viewKey} view.`);
 
@@ -101,9 +109,16 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   const asOfFields = template.asOfFields.length ? template.asOfFields : [view.dateField];
   // A date with no time of day stands for the whole day, so data dated 31 March runs to the end of 31 March.
   const wholeDays = asOfFields.every((key) => template.fields.find((field) => field.key === key)?.type === 'date');
-  const latest = latestMoment(data, asOfFields);
-  const asOf = givenAsOf ?? (latest === null ? 0 : wholeDays ? latest + 86_400_000 - 1 : latest);
+  const asOfWhere = template.asOfWhere;
+  const ends = dataEnd(data, asOfFields, asOfWhere ? (row) => matches(asOfWhere, row, settings) : undefined);
+  const undated = !data.fieldKeys.includes(view.dateField) && !template.derived.some((d) => d.key === view.dateField);
+  // A file with one row per month, each dated the first, runs to the end of its last month.
+  const latest = ends.latest;
+  const dataAsOf =
+    latest === null ? null : wholeDays && ends.monthly ? nextMonthStart(latest) - 1 : wholeDays ? latest + 86_400_000 - 1 : latest;
+  const asOf = givenAsOf ?? dataAsOf ?? (undated ? (loadedAt ?? 0) : 0);
   const rows = deriveRows(template, data, settings, asOf);
+  if (undated) for (const row of rows) row[view.dateField] = asOf;
   const metrics = new Map(template.metrics.map((m) => [m.key, m]));
   const grain = VIEW_GRAIN[viewKey];
 
@@ -152,6 +167,14 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     return found;
   }
 
+  /** Does this metric, or the ones it is made from, count the whole period? */
+  function wholePeriod(m: Metric): boolean {
+    if (m.wholePeriod) return true;
+    if (m.kind === 'ratio') return wholePeriod(metric(m.numerator)) && wholePeriod(metric(m.denominator));
+    if (m.kind === 'difference') return wholePeriod(metric(m.of)) && wholePeriod(metric(m.minus));
+    return false;
+  }
+
   /** The rows a metric measures in a period. */
   function scope(m: Metric, period: Period, where: Filter | undefined): Row[] {
     const filter = allOf(m.where, where);
@@ -167,8 +190,8 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       });
     }
     const dateField = m.dateField ?? view!.dateField;
-    const from = Math.max(period.start, reach?.start ?? period.start);
-    const to = Math.min(period.end, reach?.end ?? period.end);
+    const from = m.wholePeriod ? period.start : Math.max(period.start, reach?.start ?? period.start);
+    const to = m.wholePeriod ? period.end : Math.min(period.end, reach?.end ?? period.end);
     return rows.filter((row) => {
       const at = row[dateField];
       if (typeof at !== 'number' || at < from || at >= to) return false;
@@ -194,6 +217,18 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       return { value: ok ? top.value! / bottom.value! : null, rows: bottom.rows };
     }
 
+    if (m.kind === 'difference') {
+      const left = value(m.of, period, allOf(m.where, where));
+      const right = value(m.minus, period, allOf(m.where, where));
+      const ok = left.value !== null && right.value !== null;
+      return { value: ok ? left.value! - right.value! : null, rows: left.rows };
+    }
+
+    if (m.kind === 'elapsed') {
+      const passed = Math.min(period.end, asOf + 1) - period.start;
+      return { value: reach ? Math.max(0, passed) / (period.end - period.start) : null, rows: 0 };
+    }
+
     if (m.kind === 'perMonth') {
       const total = value(m.metric, period, allOf(m.where, where));
       const months = coverage(period)?.months ?? 0;
@@ -201,7 +236,10 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     }
 
     if (m.kind === 'groupsMeeting') {
-      const threshold = typeof m.value === 'number' ? m.value : (settings[m.value.setting] as number);
+      // A threshold from a setting is typed as a percentage ("10") when what it tests is a percent.
+      const fromSetting = typeof m.value === 'number' ? null : (settings[m.value.setting] as number);
+      const threshold =
+        fromSetting === null ? (m.value as number) : metric(m.metric).format === 'percent' ? fromSetting / 100 : fromSetting;
       const groups = breakdown(m.metric, period, m.by, { where: allOf(m.where, where) }).filter(
         (group) => group.name !== BLANK_GROUP,
       );
@@ -237,7 +275,13 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     if (!names) {
       // Groups come from the rows this metric would count. A ratio takes them from its denominator.
       const base =
-        m.kind === 'ratio' ? metric(m.denominator) : m.kind === 'groupsMeeting' || m.kind === 'perMonth' ? metric(m.metric) : m;
+        m.kind === 'ratio'
+          ? metric(m.denominator)
+          : m.kind === 'difference'
+            ? metric(m.of)
+            : m.kind === 'groupsMeeting' || m.kind === 'perMonth'
+              ? metric(m.metric)
+              : m;
       const found = new Set<string>();
       for (const row of scope(base, period, allOf(m.kind === 'ratio' ? m.where : undefined, options.where))) {
         for (const name of groupNames(row[byField])) found.add(name);
@@ -265,13 +309,18 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     rows,
     settings,
     asOf,
+    undated,
     yearStart,
     span,
     reach,
     hasField: (key) => known.has(key),
     coverage,
     period: (at = reach ? reach.end - 1 : asOf) => periodOf(grain, at, yearStart),
-    covers: (period) => coverage(period) !== null,
+    covers: (period, metricKey) => {
+      if (coverage(period) !== null) return true;
+      const planned = metricKey !== undefined && wholePeriod(metric(metricKey));
+      return planned && span !== null && period.end > monthStart(span.earliest) && period.start <= span.latest;
+    },
     isPartial: (period) => coverage(period)?.complete !== true,
     value,
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),

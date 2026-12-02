@@ -81,6 +81,8 @@ The report page has one set of sizes, used on screen, in print and in the export
 - A period the data only partly covers says so under the summary: "Q4 2026 covers October and November only, and is not over yet." Tables and chart readouts name the months too: "Oct–Nov only".
 - Where part-periods sit beside whole ones, volumes are also given per month, so a two-month quarter compares fairly with a three-month one.
 - Report types that count events from a rolling export count whole months only. A date with no time of day stands for the whole day.
+- A file with no dates says so under the summary, with the day it was loaded. A view the file cannot support (a monthly budget report from a file with no dates) shows one sentence saying which column is missing and which period choices do work, and nothing else.
+- Blocks that name people are off unless a setting turns them on. The setting sits with the targets and rules.
 
 ## Scorecards and heat tables
 

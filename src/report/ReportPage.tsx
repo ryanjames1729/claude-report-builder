@@ -3,7 +3,7 @@ import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, type TextScope } from '../engine/facts';
 import { formatDay, formatValue } from '../engine/format';
 import { subPeriods, trailing, type Period } from '../engine/periods';
-import { VIEW_LABELS, type Block, type BlockOf, type Filter } from '../templates/schema';
+import { VIEW_KEYS, VIEW_LABELS, type Block, type BlockOf, type Filter } from '../templates/schema';
 import { BarsChart, ColumnsAndLineChart, ColumnsChart, LinesChart, type PeriodLabel, type Series } from './blocks/Chart';
 import { BreakdownTable, CrossTable, PeriodTable } from './blocks/DataTable';
 import { HeatTable } from './blocks/HeatTable';
@@ -33,7 +33,7 @@ function seriesFor(engine: Engine, periods: Period[], scope: TextScope, spec: Se
     color,
     textured,
     // A period the data does not reach has no value, rather than a zero.
-    values: engine.series(spec.metric, periods, spec.where).map((result, i) => (engine.covers(periods[i]) ? result.value : null)),
+    values: engine.series(spec.metric, periods, spec.where).map((result, i) => (engine.covers(periods[i], spec.metric) ? result.value : null)),
   };
 }
 
@@ -140,7 +140,7 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
     }
     case 'bars': {
       const metric = metricOf(block.metric);
-      const groups = engine.breakdown(block.metric, period, block.by).slice(0, block.limit);
+      const groups = engine.breakdown(block.metric, period, block.by, block.groups ? { groups: block.groups } : {}).slice(0, block.limit);
       const wanted = block.compare ? periodAt(scope, block.compare) : undefined;
       const other = wanted && engine.covers(wanted) ? wanted : undefined;
       const compared = other ? engine.breakdown(block.metric, other, block.by, { groups: groups.map((g) => g.name) }) : undefined;
@@ -221,11 +221,24 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
   const scope: TextScope = { engine, period };
   const numbering: Numbering = { figure: 0, table: 0 };
   const context: Context = { engine, period, numbering, drafter, scheme };
-  const standfirst = view.standfirst ? (drafter.text(view.standfirst, engine, period) ?? '') : '';
   const partial = engine.isPartial(period);
   const covered = engine.coverage(period);
   // Blocks that need a column the data does not have are left out.
-  const blocks = view.blocks.filter((block) => (block.needs ?? []).every((field) => engine.hasField(field)));
+  // So are blocks behind a yes-or-no setting that is off, such as a table that names people.
+  const missing = (view.needs ?? []).filter((field) => !engine.hasField(field));
+  const blocks =
+    missing.length > 0
+      ? []
+      : view.blocks.filter(
+          (block) =>
+            (block.needs ?? []).every((field) => engine.hasField(field)) && (!block.showWhen || engine.settings[block.showWhen] === true),
+        );
+  const fieldLabel = (key: string) => engine.template.fields.find((f) => f.key === key)?.label ?? key;
+  const standfirst = view.standfirst && missing.length === 0 ? (drafter.text(view.standfirst, engine, period) ?? '') : '';
+  const otherViews = VIEW_KEYS.filter((v) => {
+    const other = engine.template.views[v];
+    return other && v !== engine.viewKey && (other.needs ?? []).every((field) => engine.hasField(field));
+  });
 
   return (
     <EditsContext.Provider value={edits}>
@@ -236,7 +249,12 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
         {(standfirst !== '' || edits.texts.standfirst) && (
           <EditableText id="standfirst" auto={standfirst} label="Summary" as="p" className="page-standfirst" multiline />
         )}
-        {partial && covered && (
+        {engine.undated && missing.length === 0 && (
+          <p className="page-muted" data-testid="undated-note">
+            This file has no dates, so its figures are taken as they stood on {formatDay(engine.asOf)}, the day it was loaded.
+          </p>
+        )}
+        {partial && covered && !engine.undated && missing.length === 0 && (
           <p className="page-muted" data-testid="partial-note">
             {engine.grain === 'month'
               ? `${period.label} is not over yet. These figures run through ${formatDay(engine.asOf)} and will change.`
@@ -245,7 +263,16 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
         )}
       </header>
 
-      {blocks.length === 0 && (
+      {missing.length > 0 && (
+        <p className="page-muted" data-testid="view-needs">
+          A {VIEW_LABELS[engine.viewKey].toLowerCase()} {engine.template.name} report needs a {missing.map(fieldLabel).join(' and a ')} column, and
+          this file has none matched.{' '}
+          {otherViews.length > 0 ? `Choose ${otherViews.map((v) => VIEW_LABELS[v]).join(' or ')} above, or go` : 'Go'} back to Data and match the
+          column.
+        </p>
+      )}
+
+      {missing.length === 0 && blocks.length === 0 && (
         <p className="page-muted" data-testid="empty-view">
           The {VIEW_LABELS[engine.viewKey].toLowerCase()} layout for {engine.template.name} has not been built yet.
         </p>

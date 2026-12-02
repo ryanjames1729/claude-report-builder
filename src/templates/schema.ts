@@ -138,6 +138,8 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     unit: z.enum(['hours', 'days']),
     whole: z.boolean().default(true),
   }),
+  /** The day of the week a date falls on: "Monday". */
+  z.object({ kind: z.literal('weekday'), key, label: z.string().min(1), source: key }),
   /** Labels an email address by whether its domain matches a setting. */
   z.object({
     kind: z.literal('emailDomainClass'),
@@ -156,6 +158,11 @@ const metricBase = {
   /** The date field that places a row in a period. Defaults to the view's own date field. */
   dateField: key.optional(),
   where: filterSchema.optional(),
+  /**
+   * Count the whole period, even the part after the data ends. For planned amounts such as a
+   * budget, where the rows for later months are already in the file.
+   */
+  wholePeriod: z.boolean().default(false),
   format: z.enum(['number', 'percent', 'hours', 'days', 'currency']).default('number'),
   decimals: z.number().int().min(0).max(4).default(0),
   /** Which direction is good news, for colouring changes. */
@@ -172,6 +179,10 @@ export const metricSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('share'), of: filterSchema, ...metricBase }),
   /** One metric divided by another. */
   z.object({ kind: z.literal('ratio'), numerator: key, denominator: key, ...metricBase }),
+  /** One metric minus another, such as budget minus spent. */
+  z.object({ kind: z.literal('difference'), of: key, minus: key, ...metricBase }),
+  /** How much of the period has passed at the point the data runs through, as a share. */
+  z.object({ kind: z.literal('elapsed'), ...metricBase }),
   /** Another metric averaged over the months the period covers, so a part-quarter compares fairly with a whole one. */
   z.object({ kind: z.literal('perMonth'), metric: key, ...metricBase }),
   /**
@@ -208,6 +219,10 @@ const seriesSchema = z.object({
 
 /** Leave a block or figure out when the data lacks any of these fields, such as an optional column nobody matched. */
 const needs = z.array(key).optional();
+/** When a block is shown: `needs` as above, and `showWhen` names a yes-or-no setting that must be on. */
+const shown = { needs, showWhen: key.optional() };
+/** Use exactly these groups, in this order, instead of the largest first: the days of the week, say. */
+const fixedGroups = z.array(z.string().min(1)).min(1).optional();
 
 const flagSchema = z.object({ op: z.enum(['lt', 'lte', 'gt', 'gte']), value: z.number(), word: z.string().min(1) });
 const width = z.enum(['full', 'half']).default('full');
@@ -215,7 +230,7 @@ const width = z.enum(['full', 'half']).default('full');
 /** Which periods a chart runs over: the last N of the view's size, or each smaller period inside the current one. */
 const rangeSchema = z.union([
   z.object({ trailing: z.number().int().min(2).max(36) }),
-  z.object({ each: z.enum(['day', 'month', 'quarter']) }),
+  z.object({ each: z.enum(['day', 'week', 'month', 'quarter']) }),
 ]);
 
 /** Which period a table column or comparison is about. */
@@ -253,7 +268,7 @@ export const factSchema = z.object({
 
 export const blockSchema = z.discriminatedUnion('kind', [
   /** Starts a new section of the page. */
-  z.object({ kind: z.literal('section'), id: key, title: z.string().min(1), note: z.string().optional(), needs }),
+  z.object({ kind: z.literal('section'), id: key, title: z.string().min(1), note: z.string().optional(), ...shown }),
   /** The row of large numbers, each with its change against the period before. */
   z.object({
     kind: z.literal('keyFigures'),
@@ -262,14 +277,14 @@ export const blockSchema = z.discriminatedUnion('kind', [
       .array(z.object({ metric: key, label: z.string().optional(), detail: z.string().optional(), needs }))
       .min(1)
       .max(6),
-    needs,
+    ...shown,
   }),
   /** Vertical bars over time, one group of bars per period. */
-  z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width, needs }),
+  z.object({ kind: z.literal('columns'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(3), range: rangeSchema, width, ...shown }),
   /** Lines over time. */
-  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width, needs }),
+  z.object({ kind: z.literal('lines'), id: key, caption: z.string().min(1), series: z.array(seriesSchema).min(1).max(4), range: rangeSchema, width, ...shown }),
   /** Bars for one metric with a line for another, both counted on the same axis. */
-  z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width, needs }),
+  z.object({ kind: z.literal('columnsAndLine'), id: key, caption: z.string().min(1), columns: seriesSchema, line: seriesSchema, range: rangeSchema, width, ...shown }),
   /** Horizontal bars, one per value of a field, with an optional marker for a comparison period. */
   z.object({
     kind: z.literal('bars'),
@@ -278,9 +293,10 @@ export const blockSchema = z.discriminatedUnion('kind', [
     metric: key,
     by: key,
     compare: z.enum(['previous', 'yearEarlier']).optional(),
+    groups: fixedGroups,
     limit: z.number().int().min(1).max(30).default(15),
     width,
-    needs,
+    ...shown,
   }),
   /** One row per value of a field, one column per metric. */
   z.object({
@@ -302,9 +318,10 @@ export const blockSchema = z.discriminatedUnion('kind', [
       )
       .min(1)
       .max(8),
+    groups: fixedGroups,
     limit: z.number().int().min(1).max(50).default(20),
     width,
-    needs,
+    ...shown,
   }),
   /** One row per period, one column per metric: a scorecard. With `by`, one row per period and group. */
   z.object({
@@ -321,7 +338,7 @@ export const blockSchema = z.discriminatedUnion('kind', [
     showMonths: z.boolean().default(false),
     columns: z.array(z.object({ metric: key, label: z.string().min(1), flag: flagSchema.optional() })).min(1).max(8),
     width,
-    needs,
+    ...shown,
   }),
   /** One row per value of a field, one shaded column per period, and optional plain columns after them. */
   z.object({
@@ -337,7 +354,7 @@ export const blockSchema = z.discriminatedUnion('kind', [
       .array(z.object({ metric: key, at: whenSchema.default('current'), label: z.string().min(1), flag: flagSchema.optional() }))
       .max(5)
       .default([]),
-    needs,
+    ...shown,
   }),
   /** One metric counted by two fields at once: rows by one, columns by the other, with totals. */
   z.object({
@@ -350,12 +367,12 @@ export const blockSchema = z.discriminatedUnion('kind', [
     columns: key,
     maxColumns: z.number().int().min(1).max(6).default(3),
     width,
-    needs,
+    ...shown,
   }),
   /** Sentences written from the numbers. */
-  z.object({ kind: z.literal('facts'), id: key, title: z.string().min(1), items: z.array(factSchema).min(1), needs }),
+  z.object({ kind: z.literal('facts'), id: key, title: z.string().min(1), items: z.array(factSchema).min(1), ...shown }),
   /** A section the user writes. */
-  z.object({ kind: z.literal('narrative'), id: key, title: z.string().min(1), prompt: z.string().optional(), needs }),
+  z.object({ kind: z.literal('narrative'), id: key, title: z.string().min(1), prompt: z.string().optional(), ...shown }),
 ]);
 
 export const viewSchema = z.object({
@@ -363,6 +380,8 @@ export const viewSchema = z.object({
   summary: z.string().min(1),
   /** The date field that places rows in this view's periods. */
   dateField: key,
+  /** Fields this view cannot do without. A file lacking one gets a message instead of the report. */
+  needs: z.array(key).optional(),
   /** Small line above the headline, such as "Monthly ticket report". */
   kicker: z.string().optional(),
   /** The headline. Defaults to the report type and the period. */
@@ -407,6 +426,11 @@ export const templateSchema = z.object({
   fields: z.array(fieldSchema).min(1),
   /** Date fields whose latest value marks how far the data runs. Defaults to each view's own date field. */
   asOfFields: z.array(key).default([]),
+  /**
+   * Only rows passing this test count toward how far the data runs. For a budget file that already
+   * holds rows for months to come, the test is "has an actual amount". Uses the file's own fields.
+   */
+  asOfWhere: filterSchema.optional(),
   settings: z.array(settingSchema).default([]),
   derived: z.array(derivedSchema).default([]),
   metrics: z.array(metricSchema).default([]),
@@ -575,6 +599,9 @@ export function validateTemplate(raw: unknown): ValidationResult {
         needField(where, d.left);
         needField(where, d.right);
         break;
+      case 'weekday':
+        needField(where, d.source);
+        break;
       case 'emailDomainClass':
         needField(where, d.source);
         needSetting(where, d.domainSetting, 'text');
@@ -603,6 +630,15 @@ export function validateTemplate(raw: unknown): ValidationResult {
         }
       }
     }
+    if (m.kind === 'difference') {
+      for (const part of [m.of, m.minus]) {
+        const other = metricByKey.get(part);
+        if (!other) problems.push(`${where}: "${part}" is not a metric in this template`);
+        else if (other.kind === 'difference' || other.kind === 'groupsMeeting') {
+          problems.push(`${where}: "${part}" cannot be used inside a difference; use plain metrics`);
+        }
+      }
+    }
     if (m.kind === 'perMonth') {
       const other = metricByKey.get(m.metric);
       if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
@@ -617,6 +653,15 @@ export function validateTemplate(raw: unknown): ValidationResult {
     }
   }
   template.asOfFields.forEach((name) => needField('asOfFields', name));
+  if (template.asOfWhere) {
+    const fields = new Set<string>();
+    const settings = new Set<string>();
+    filterRefs(template.asOfWhere, fields, settings);
+    fields.forEach((name) => {
+      if (!fieldKeys.includes(name)) problems.push(`asOfWhere: "${name}" is not a field from the file`);
+    });
+    settings.forEach((name) => needSetting('asOfWhere', name));
+  }
 
   const views = VIEW_KEYS.filter((v) => template.views[v]);
   if (views.length === 0) {
@@ -628,6 +673,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
     if (!known.has(view.dateField)) {
       problems.push(`views.${v}.dateField: "${view.dateField}" is not a field in this template`);
     }
+    (view.needs ?? []).forEach((name) => needField(`views.${v}.needs`, name));
     for (const name of duplicates(view.blocks.map((b) => b.id))) {
       problems.push(`views.${v}.blocks: "${name}" is used more than once`);
     }
@@ -637,6 +683,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
     for (const block of view.blocks) {
       const where = `views.${v}.blocks.${block.id}`;
       (block.needs ?? []).forEach((name) => needField(where, name));
+      if (block.showWhen) needSetting(where, block.showWhen, 'boolean');
       switch (block.kind) {
         case 'keyFigures':
           block.figures.forEach((figure) => {
