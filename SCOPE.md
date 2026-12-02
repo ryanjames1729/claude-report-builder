@@ -12,11 +12,12 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 | Narrative text | The app writes factual sentences from template rules; interpretation and next steps are text boxes the user edits. Built so AI drafting with an API key can be added later. |
 | Templates | Template files in the repo plus a column-mapping step. No in-app template builder in v1. |
 | Second use case | A generic "any spreadsheet" template, to prove the app is not IT-only. |
+| Look and feel | Polished is a requirement, not a nice-to-have. Ryan picks from three design directions shown as mock-ups before any screen is built. |
 | Added templates | Department Budget and Division Attendance, added at the scope gate. No sample exports yet, so both are scoped on the assumed columns below. |
 
 ## v1 must-haves
 
-1. **Load and keep data, in the browser only.** Upload CSV or XLSX, confirm which columns match what the template needs, and save the dataset in the browser. A later export merges into the saved dataset by ID (new rows added, changed rows updated), so history builds up month to month. The dataset can be backed up to a file and restored.
+1. **Load and keep data, in the browser only.** Upload CSV or XLSX, confirm which columns match what the template needs, and save the dataset in the browser. A later export merges into the saved dataset by ID (new rows added, changed rows updated), so history builds up month to month. The dataset can be backed up to a file and restored. The user controls how long it stays: keep on this computer, this session only, or delete after a set number of days without use, with a panel that shows what is stored and deletes it on request.
 2. **Template system.** A template is a config file that defines required columns, derived fields (such as topic from keyword rules), settings (such as the 4-hour and 24-hour targets), metrics, sections, charts, tables and fact sentences. Adding a template means adding a file, not changing app code. Template settings are editable in the app.
 3. **Five templates shipped.**
    - **IT Tickets Monthly** and **IT Tickets Quarterly**, matching the two sample PDFs.
@@ -60,8 +61,9 @@ Test files for these two templates in the repo are made-up data. Real exports ar
 5. **Budget report.** Load the made-up budget sample (or a real budget file in the assumed shape), pick Department Budget, and get year-to-date spent and remaining, percent spent against percent of year elapsed, and a category table with over-budget lines flagged. The totals match a sum done by hand in a spreadsheet.
 6. **Attendance report.** Load the made-up attendance sample (or a real file in the assumed shape), pick Division Attendance, and get an attendance rate per division, absences and tardies by grade, and a weekly trend. No student names appear unless the setting is turned on.
 7. **Templates are files.** Copy the Generic Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
-8. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
-9. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
+8. **Data can be removed.** Open "Your data", delete a dataset, and it is gone after a reload. Load a file as "this session only", close the tab, reopen the app, and nothing is there.
+9. **Edits stick.** Type into "Recommended next steps", close the tab, reopen the same report and period, and the text is still there.
+10. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
 
 ## Open risks
 

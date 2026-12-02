@@ -11,3 +11,5 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Tartan phishing template.
 - Business-hours clock for reply and resolution times (the reports use clock hours).
 - PowerPoint, Word and Google Docs export.
+- School logo and per-department report themes.
+- Encrypting the saved dataset with a passphrase.

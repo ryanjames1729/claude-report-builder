@@ -1,6 +1,6 @@
 # PLAN: Report Builder
 
-Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tick a milestone only after its verification has run.
+Builds what `SCOPE.md` describes. Ten milestones (M0 to M9), each testable on its own. Tick a milestone only after its verification has run.
 
 ## Stack
 
@@ -18,7 +18,21 @@ Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tic
 
 - **The repo is public.** Real exports never go in it. Real-data tests read from a folder outside the repo, named by the `REPORT_BUILDER_REAL_DATA` environment variable, and skip when it is not set. Everything committed under `samples/` is made-up data.
 - Templates use a fixed vocabulary (below). A template never contains code.
+- **The app makes no outside requests.** Fonts and libraries are bundled, there is no analytics, and a Content-Security-Policy tag tells the browser to block any connection the app tries to make. The promise "nothing is uploaded" is then enforced by the browser, not only by how the code is written.
 - Anything not in `SCOPE.md` goes to `LATER.md`.
+
+## Where data lives
+
+| Data | Where it lives | How long | Who can see it |
+|---|---|---|---|
+| The file you upload | The browser tab's memory while it is read | Until the tab closes | Only that tab |
+| Saved dataset (mapped columns only) | The browser's own storage (IndexedDB) on that computer, in that browser profile | Until deleted in the app, removed by a retention setting, or the browser's site data is cleared | Anyone who can use that browser profile on that computer |
+| Session-only dataset | The browser tab's memory | Until the tab closes | Only that tab |
+| Narrative text and settings | Same browser storage as the dataset | Same as the dataset | Same |
+| Exported PDF or HTML, backup files | Wherever the user saves them | Until the user deletes them; the app has no control after the save | Whoever can reach that folder, including any cloud sync on it |
+| The app itself on the static host | The host | n/a | The host sees a normal page visit, never the data |
+
+The saved dataset is not encrypted by the app. It relies on the computer's login and disk encryption, like any other file on that machine. Browser storage is not included in Chrome Sync.
 
 ## Template vocabulary (the contract M1 and M3 implement)
 
@@ -32,15 +46,29 @@ Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tic
 
 ---
 
+## M0: Design directions (pick the look before building)
+
+- [ ] Done
+
+**Builds:** three clearly different design directions, each a clickable mock-up of the same four screens: start (pick a template), load data and map columns, the report with its editing controls, and the printed report page. Each direction makes its own choices on layout (for example a step-by-step flow against a single workspace with a side panel), type, colour, density and chart styling, in light and dark. All numbers and names in the mock-ups are made up, because the comparison page is hosted outside the app.
+
+Published as one comparison page with a switcher, so the same screen can be flipped between directions A, B and C. Ryan picks one, or names parts to combine. One refinement round on the pick follows if needed. The result is written down as design tokens and a short component guide that every later milestone follows.
+
+**Files:** `design/directions.html` (the comparison page), then `src/styles/tokens.css` and `design/DESIGN.md` once a direction is chosen.
+
+**Verified by:** Ryan's choice. Before showing: each direction is checked in light and dark, at laptop and phone width, for text contrast, and with the dataviz skill's chart rules.
+
+**Routing:** opus, high effort, main thread. Design judgment, not boilerplate.
+
 ## M1: Project skeleton, file loading, template loader
 
 - [ ] Done
 
-**Builds:** the Vite project; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
+**Builds:** the Vite project, styled from the M0 tokens, with the Content-Security-Policy tag in place; upload of CSV and XLSX (with a sheet picker for workbooks); a preview of columns and first rows; the template schema and a loader that lists every valid file in `templates/` in a picker and reports a clear error for an invalid one. One stub template to prove the loader.
 
 **Files:** `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/data/parse.ts`, `src/templates/schema.ts`, `src/templates/registry.ts`, `src/ui/UploadScreen.tsx`, `src/ui/TemplatePicker.tsx`, `templates/generic-spreadsheet.json` (stub), `tests/parse.test.ts`, `tests/schema.test.ts`
 
-**Verified by:** unit tests pass. With real data: the HappyFox CSV parses to 2,947 rows and the workbook's Tickets tab to 3,262. Playwright loads the app, uploads a made-up CSV and sees the preview.
+**Verified by:** unit tests pass. With real data: the HappyFox CSV parses to 2,947 rows and the workbook's Tickets tab to 3,262. Playwright loads the app, uploads a made-up CSV and sees the preview. A test makes the page attempt an outside request and confirms the browser blocks it.
 
 **Routing:** sonnet, medium effort, main thread.
 
@@ -50,9 +78,11 @@ Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tic
 
 **Builds:** the mapping screen (auto-matches columns by alias, user confirms or corrects); type conversion (dates such as `19 Nov 2026 15:48`, numbers, blanks); saving the dataset in IndexedDB with only mapped columns kept; merge of a later file by the key field with a summary of added, updated and unchanged; backup to a file and restore.
 
-**Files:** `src/data/mapping.ts`, `src/data/coerce.ts`, `src/data/merge.ts`, `src/data/store.ts`, `src/data/backup.ts`, `src/ui/MappingScreen.tsx`, `src/ui/DatasetScreen.tsx`, `tests/coerce.test.ts`, `tests/merge.test.ts`, `samples/tickets-sample.csv`, `scripts/make-samples.ts`
+Data controls: a choice at load time between "keep on this computer" and "this session only" (nothing written to storage; gone when the tab closes); an optional per-dataset setting to delete it after a number of days without use; a "Your data" panel listing every saved dataset with its size, row count and last-used date, a delete button for each, and "delete everything". A template can set the default, and Division Attendance defaults to session only. The automatic delete runs when the app is next opened, so it is a tidy-up, not a guarantee that data is gone on a set date.
 
-**Verified by:** unit tests for conversion and merge. Acceptance check 2 with real data: CSV alone gives 2,947; adding the Tickets tab gives 3,262 with no duplicates. Acceptance check 3: Playwright goes offline after page load, uploads and saves, and it works. Original Message is absent from the saved dataset and the backup file.
+**Files:** `src/data/mapping.ts`, `src/data/coerce.ts`, `src/data/merge.ts`, `src/data/store.ts`, `src/data/backup.ts`, `src/data/retention.ts`, `src/ui/MappingScreen.tsx`, `src/ui/DatasetScreen.tsx`, `src/ui/YourDataPanel.tsx`, `tests/retention.test.ts`, `tests/coerce.test.ts`, `tests/merge.test.ts`, `samples/tickets-sample.csv`, `scripts/make-samples.ts`
+
+**Verified by:** unit tests for conversion and merge. Acceptance check 2 with real data: CSV alone gives 2,947; adding the Tickets tab gives 3,262 with no duplicates. Acceptance check 3: Playwright goes offline after page load, uploads and saves, and it works. Original Message is absent from the saved dataset and the backup file. Deleting a dataset leaves nothing in browser storage (checked by reading IndexedDB directly); a session-only dataset writes nothing to storage and is gone after a reload; a dataset past its retention period is removed on the next open.
 
 **Routing:** sonnet, medium effort, main thread.
 
@@ -100,7 +130,7 @@ Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tic
 
 **Files:** `src/export/print.css`, `src/export/html.ts`, `src/ui/ExportBar.tsx`, `tests/e2e/export.spec.ts`
 
-**Verified by:** acceptance check 9: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
+**Verified by:** acceptance check 10: Playwright produces a PDF of the November report; each page is checked for split charts and rows. The exported HTML is opened from disk with the network off and matches the screen. The file is searched for any column that is not shown in the report.
 
 **Routing:** sonnet, medium effort, main thread.
 
@@ -132,7 +162,7 @@ Builds what `SCOPE.md` describes. Nine milestones, each testable on its own. Tic
 
 - [ ] Done
 
-**Builds:** a GitHub Actions workflow that builds and publishes to GitHub Pages, and a README covering how to use the app, how to back up data, and how to add a template.
+**Builds:** a GitHub Actions workflow that builds and publishes to GitHub Pages, and a README covering how to use the app, where data lives and how to delete it, how to back up data, and how to add a template.
 
 **Files:** `.github/workflows/deploy.yml`, `README.md`, `vite.config.ts` (base path)
 
@@ -150,4 +180,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6.
