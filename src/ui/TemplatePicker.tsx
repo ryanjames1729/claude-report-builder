@@ -1,5 +1,6 @@
+import { viewsAcross, type Choice } from '../templates/family';
 import type { TemplateRegistry } from '../templates/registry';
-import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
+import { viewLabel, type Template, type ViewKey } from '../templates/schema';
 import type { ReportState } from '../data/reportState';
 import { day } from './format';
 import { Icon } from './Icon';
@@ -36,6 +37,8 @@ export interface Recent {
 
 interface TemplatePickerProps {
   registry: TemplateRegistry;
+  /** The cards: one per report type, or one for a family of report types that read different exports. */
+  choices: Choice[];
   recents: Recent[];
   onResume: (recent: Recent) => void;
   template: Template | undefined;
@@ -46,8 +49,12 @@ interface TemplatePickerProps {
 }
 
 /** Step 1: what to report on, then how much time it covers. */
-export function TemplatePicker({ registry, recents, onResume, template, view, onTemplate, onView, onContinue }: TemplatePickerProps) {
-  const ready = template !== undefined && view !== undefined;
+export function TemplatePicker({ registry, choices, recents, onResume, template, view, onTemplate, onView, onContinue }: TemplatePickerProps) {
+  const chosen = template && choices.find((choice) => choice.members.some((m) => m.id === template.id));
+  // A family offers every period any of its members has; the file decides which member it is.
+  const views = chosen ? viewsAcross(chosen.members) : [];
+  const from = (v: ViewKey) => chosen!.members.find((m) => m.views[v])!;
+  const ready = chosen !== undefined && view !== undefined && views.includes(view);
 
   return (
     <main className="wrap">
@@ -69,24 +76,23 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
       )}
 
       <div className="grid">
-        {registry.templates.map((t) => {
-          const selected = t.id === template?.id;
+        {choices.map((choice) => {
+          const selected = choice === chosen;
+          const lead = choice.members[0];
+          const tag = choice.members.length > 1 ? `Reads ${choice.members.length} kinds of file` : lead.source;
           return (
             <button
-              key={t.id}
+              key={choice.key}
               type="button"
               className="choice"
               aria-pressed={selected}
-              onClick={() => onTemplate(t)}
+              // Picking the family again keeps whichever member the last file turned it into.
+              onClick={() => onTemplate(selected && template ? template : lead)}
             >
-              <Thumb kind={t.thumb} />
-              <h3>{t.name}</h3>
-              <span className="muted small">{t.description}</span>
-              {selected ? (
-                <span className="tag tag-accent">Selected</span>
-              ) : (
-                t.source && <span className="tag">{t.source}</span>
-              )}
+              <Thumb kind={lead.thumb} />
+              <h3>{choice.name}</h3>
+              <span className="muted small">{choice.description}</span>
+              {selected ? <span className="tag tag-accent">Selected</span> : tag && <span className="tag">{tag}</span>}
             </button>
           );
         })}
@@ -115,17 +121,17 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
         </div>
       )}
 
-      {template && (
+      {chosen && (
         <section className="head" aria-labelledby="period-heading">
           <h2 id="period-heading">How much time should it cover?</h2>
           <div className="options">
-            {viewsOf(template).map((v) => (
+            {views.map((v) => (
               <button key={v} type="button" className="option" aria-pressed={v === view} onClick={() => onView(v)}>
                 <span className="radio" aria-hidden="true" />
                 <span>
-                  <strong>{viewLabel(template, v)}</strong>
+                  <strong>{viewLabel(from(v), v)}</strong>
                   <br />
-                  <span className="muted small">{template.views[v]!.summary}</span>
+                  <span className="muted small">{from(v).views[v]!.summary}</span>
                 </span>
               </button>
             ))}
@@ -162,7 +168,7 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
       <div className="foot">
         <span className="muted small">Step 1 of 4</span>
         <button type="button" className="btn btn-primary" disabled={!ready} onClick={onContinue}>
-          {ready ? `Continue with ${template.name}, ${viewLabel(template, view).toLowerCase()}` : 'Pick a report to continue'}
+          {ready ? `Continue with ${chosen.name}, ${viewLabel(from(view), view).toLowerCase()}` : 'Pick a report to continue'}
           {ready && <Icon name="arrow" />}
         </button>
       </div>

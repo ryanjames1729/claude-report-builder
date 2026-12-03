@@ -472,6 +472,22 @@ export const templateSchema = z.object({
   thumb: z.enum(['bars', 'rows']).default('bars'),
   /** Where its data usually comes from, shown on the card. */
   source: z.string().optional(),
+  /**
+   * Report types that read different exports of the same thing share a family. Step 1 offers
+   * the family as one choice, and the app picks the member whose columns a file has.
+   */
+  family: z
+    .object({
+      /** The name on the shared card, such as "Attendance". */
+      name: z.string().min(1),
+      /** What the shared card says. Taken from the first member that has one. */
+      description: z.string().min(1).optional(),
+      /** Members are tried and listed in this order. The first is what a new report starts as. */
+      order: z.number().int().default(0),
+      /** What a file this member reads is called once recognised, such as "a list of absences". */
+      reads: z.string().min(1).optional(),
+    })
+    .optional(),
   /** Name offered for a new dataset of this type, such as "Help desk tickets". Defaults to the template name. */
   datasetName: z.string().min(1).optional(),
   /** Whether new data is kept on the computer or held for the session only, unless the user chooses otherwise. */

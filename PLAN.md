@@ -41,6 +41,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided; an empty side can be read as zero), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
 - **metrics**: count, sum (rows with nothing to add can total zero), distinct (how many different values, such as students or school days; it can ignore the narrowing to one group), entered (numbers a person typed for each group, such as enrolment, added up for the groups in scope and optionally multiplied by another metric), mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric; it can give no count when the period is too short to judge), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
+- **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
@@ -214,6 +215,18 @@ Added when a third real attendance export arrived: one row for every student on 
 
 **Verified by:** acceptance check 6. A hand-counted small file; the sample against counts worked out from its text, and against the list-of-absences sample; the real export against counts taken from the workbook cells for the quarter, each month and each day of the week. No name or student ID appears in the report or its HTML export.
 
+## M12: One Attendance choice that recognises the file
+
+- [x] Done
+
+Asked for after M11: keep all three attendance report types, and have the app tell their files apart.
+
+**Builds:** an optional `family` on a template (name, order, what its kind of file is called, and the text for the shared card). Step 1 shows one card per family, with every period any member offers. On the Data step, each new file or sheet is checked against every member: the one whose required columns are all found by name is used, the app says which it took the file for, and a "Read this file as" list lets the user overrule it. A file one required column short of a member is offered as that member; anything further off is not guessed at. The period asked for on step 1 is remembered, so a summary (whole file only) followed by a dated file goes back to it. Saved data of any member is listed before a file is added, and opens as its own report type.
+
+**Files:** `src/templates/family.ts`, `src/templates/schema.ts`, `src/App.tsx`, `src/ui/TemplatePicker.tsx`, `src/ui/UploadScreen.tsx`, `src/styles/app.css`, the three attendance templates, `tests/family.test.ts`, `tests/e2e/attendance-recognition.spec.ts`, `tests/e2e/attendance.spec.ts`, `tests/e2e/daily-attendance.spec.ts`, `tests/real/attendance.real.test.ts`.
+
+**Verified by:** each of the three samples, and each of the three real exports, is read by exactly one member and recognised whichever member was current. Browser tests take each sample through the one Attendance choice, replace one kind of file with another, add a file that is not attendance, overrule the choice, and reopen saved data of another kind.
+
 ---
 
 ## After M9: Phase 4 review
@@ -222,4 +235,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice.

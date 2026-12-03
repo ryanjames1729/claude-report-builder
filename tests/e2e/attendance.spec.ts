@@ -8,11 +8,13 @@ const value = (page: Page, metric: string) => page.locator(`[data-metric="${metr
 /** Every last name in the made-up samples. None may reach a report unless names are turned on. */
 const NAMES = /Alvarez|Brandt|Brooks|Castellan|Fischer|Haddad|Idowu|Lindqvist|Marlowe|Nakamura|Okafor|Petrov|Quinn|Raman|Sato|Whitlock/;
 
-async function load(page: Page, report: string, size: string, file: string, required: number) {
+/** Every attendance file goes in through the one Attendance choice. The app works out which report it is. */
+async function load(page: Page, report: string, file: string, required: number) {
   await page.goto('./');
-  await page.getByRole('button', { name: new RegExp(`^${report}`) }).click();
-  await page.getByRole('button', { name: `Continue with ${report}, ${size}` }).click();
+  await page.getByRole('button', { name: /^Attendance/ }).click();
+  await page.getByRole('button', { name: 'Continue with Attendance, monthly' }).click();
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(file);
+  await expect(page.getByTestId('recognised')).toContainText(`The report will be built as ${report}.`);
   await expect(page.getByTestId('match-summary')).toHaveText(`${required} of ${required} required columns matched`);
   // Student data is held for the session unless the user chooses to keep it.
   await expect(page.getByRole('button', { name: /^This session only/ })).toHaveAttribute('aria-pressed', 'true');
@@ -36,7 +38,7 @@ async function enterEnrollment(page: Page) {
  * (tests/attendance.test.ts counts them from the files' text).
  */
 test('acceptance check 6: a list of absences becomes a report by division and grade, with no student named', async ({ page }, testInfo) => {
-  await load(page, 'Division Attendance', 'monthly', absences, 4);
+  await load(page, 'Division Attendance', absences, 4);
 
   // The file stops on 20 November, so the report opens on October, the last whole month.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('October 2026');
@@ -79,7 +81,7 @@ test('acceptance check 6: a list of absences becomes a report by division and gr
 });
 
 test('a list of absences gives an attendance rate once enrolment is typed in', async ({ page }) => {
-  await load(page, 'Division Attendance', 'monthly', absences, 4);
+  await load(page, 'Division Attendance', absences, 4);
 
   // The file says who was away, not who was here, so there is no rate to start with.
   await expect(page.locator('[data-metric="attendanceRate"]')).toHaveCount(0);
@@ -108,7 +110,7 @@ test('a list of absences gives an attendance rate once enrolment is typed in', a
 });
 
 test('students are named only when the setting is turned on', async ({ page }) => {
-  await load(page, 'Division Attendance', 'monthly', absences, 4);
+  await load(page, 'Division Attendance', absences, 4);
   await expect(page.locator('[data-block="studentTable"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Change targets and rules' }).click();
@@ -122,7 +124,7 @@ test('students are named only when the setting is turned on', async ({ page }) =
 });
 
 test('the chronic-absence line is a setting', async ({ page }) => {
-  await load(page, 'Division Attendance', 'monthly', absences, 4);
+  await load(page, 'Division Attendance', absences, 4);
   await expect(value(page, 'chronicStudents')).toHaveText('12');
 
   await page.getByRole('button', { name: 'Change targets and rules' }).click();
@@ -133,7 +135,7 @@ test('the chronic-absence line is a setting', async ({ page }) => {
 });
 
 test('a file of totals per student becomes an attendance summary', async ({ page }, testInfo) => {
-  await load(page, 'Attendance Summary', 'whole file', summary, 3);
+  await load(page, 'Attendance Summary', summary, 3);
 
   // The file has no dates, so there is one report for the whole file and no period to choose.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Attendance summary');

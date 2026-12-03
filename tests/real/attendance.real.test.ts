@@ -5,6 +5,7 @@ import { applyMapping, autoMatch } from '../../src/data/mapping';
 import { largestSheet, parseXlsx, type ParsedTable } from '../../src/data/parse';
 import { createEngine } from '../../src/engine/evaluate';
 import { periodOf } from '../../src/engine/periods';
+import { reads, recognise } from '../../src/templates/family';
 import { validateTemplate, type Template } from '../../src/templates/schema';
 
 /**
@@ -214,4 +215,20 @@ describe.skipIf(!dailyFile)('real daily attendance records', async () => {
     const reasons = quarterly.breakdown('withReason', p, 'reason');
     expect(reasons.reduce((sum, g) => sum + (g.result.value ?? 0), 0)).toBe(1084);
   });
+});
+
+describe.skipIf(!summaryFile || !absencesFile || !dailyFile)('real attendance exports are told apart by their columns', async () => {
+  const family = [load('daily-attendance'), load('division-attendance'), load('attendance-summary')];
+  const cases = [
+    { name: 'daily records', sheet: await table(dailyFile), id: 'daily-attendance' },
+    { name: 'list of absences', sheet: await table(absencesFile), id: 'division-attendance' },
+    { name: 'per-student summary', sheet: await table(summaryFile), id: 'attendance-summary' },
+  ];
+
+  for (const { name, sheet, id } of cases) {
+    it(`the ${name} file is read by one report type only, whichever was chosen before`, () => {
+      expect(family.filter((member) => reads(member, sheet.columns)).map((t) => t.id)).toEqual([id]);
+      for (const current of [undefined, ...family]) expect(recognise(family, sheet.columns, current)?.id).toBe(id);
+    });
+  }
 });

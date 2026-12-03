@@ -11,9 +11,10 @@ const IDS = /\b6[5-9]\d{5}\b/;
 
 async function upload(page: Page) {
   await page.goto('./');
-  await page.getByRole('button', { name: /^Daily Attendance/ }).click();
-  await page.getByRole('button', { name: 'Continue with Daily Attendance, monthly' }).click();
+  await page.getByRole('button', { name: /^Attendance/ }).click();
+  await page.getByRole('button', { name: 'Continue with Attendance, monthly' }).click();
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(daily);
+  await expect(page.getByTestId('recognised')).toContainText('The report will be built as Daily Attendance.');
   await expect(page.getByTestId('match-summary')).toHaveText('3 of 3 required columns matched');
 }
 

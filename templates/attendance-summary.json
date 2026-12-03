@@ -5,6 +5,11 @@
   "version": 1,
   "thumb": "bars",
   "source": "Orah attendance summary, or any per-student totals",
+  "family": {
+    "name": "Attendance",
+    "order": 3,
+    "reads": "a summary with one row of totals per student"
+  },
   "datasetName": "Attendance summary",
   "defaultRetention": "session",
   "fields": [

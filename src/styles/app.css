@@ -441,6 +441,15 @@ select {
   margin-top: 3px;
 }
 
+.notice-good .icon {
+  color: var(--good);
+  margin-top: 3px;
+}
+
+.notice .field {
+  margin-top: var(--space-3);
+}
+
 .notice ul {
   margin: 6px 0 0;
   padding-left: 18px;

@@ -3,7 +3,7 @@ import type { SaveResult } from '../data/datasets';
 import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
 import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
 import type { Datasets } from '../data/useDatasets';
-import { viewLabel, type Template, type ViewKey } from '../templates/schema';
+import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { KeepChoice, SavedData, SavedSummary, type Target } from './DatasetScreen';
 import { plural, showCell } from './format';
 import { Icon } from './Icon';
@@ -52,6 +52,12 @@ function Preview({ sheet }: { sheet: ParsedSheet }) {
 interface UploadScreenProps {
   template: Template;
   view: ViewKey;
+  /** Report types that read other exports of the same thing, this one included. A file picks between them. */
+  family: Template[];
+  /** The name they share on step 1, when there is more than one. */
+  familyName: string | undefined;
+  /** Reads the file as another member of the family. */
+  onTemplate: (template: Template) => void;
   data: Datasets;
   loaded: LoadedFile | undefined;
   sheetIndex: number;
@@ -63,9 +69,23 @@ interface UploadScreenProps {
 }
 
 /** Step 2: add a file, match its columns, choose how long to keep it, and save. */
-export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoaded, onSheet, onBack, onBuild }: UploadScreenProps) {
+export function UploadScreen({
+  template,
+  view,
+  family,
+  familyName,
+  onTemplate,
+  data,
+  loaded,
+  sheetIndex,
+  onLoaded,
+  onSheet,
+  onBack,
+  onBuild,
+}: UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const sheetSelectId = useId();
+  const formatSelectId = useId();
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string>();
@@ -78,6 +98,11 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
   const existing = useMemo(
     () => data.datasets.filter((meta) => meta.templateId === template.id),
     [data.datasets, template.id],
+  );
+  // Before a file is added, saved data of any member can be opened: the report follows the data.
+  const savedForFamily = useMemo(
+    () => data.datasets.filter((meta) => family.some((member) => member.id === meta.templateId)),
+    [data.datasets, family],
   );
 
   // A new file, sheet or report type starts the matching again from the column names.
@@ -180,8 +205,10 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
   return (
     <main className="wrap">
       <div className="head">
-        <span className="tag tag-accent">
-          {template.name} · {viewLabel(template, view)}
+        <span className="tag tag-accent" data-testid="report-type">
+          {/* Until a file says which member this is, the family's own name is the honest label. */}
+          {familyName && !loaded && !saved && template.id === family[0].id ? familyName : template.name} ·{' '}
+          {viewLabel(template, view)}
         </span>
         <h1>Add your data</h1>
         <p className="lead">
@@ -189,7 +216,7 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
         </p>
       </div>
 
-      {!loaded && !saved && data.ready && <SavedData datasets={existing} onUse={onBuild} />}
+      {!loaded && !saved && data.ready && <SavedData datasets={savedForFamily} onUse={onBuild} />}
 
       {saved ? (
         <SavedSummary meta={saved.meta} summary={saved.summary} fileName={saved.fileName} onAddAnother={addAnother} />
@@ -279,6 +306,50 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
         <div className="notice notice-bad" role="alert">
           <Icon name="alert" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {!saved && sheet && mapped && !empty && family.length > 1 && (
+        <div className={missing.length === 0 ? 'notice notice-good' : 'notice notice-bad'} role="status" data-testid="recognised">
+          <Icon name={missing.length === 0 ? 'check' : 'alert'} />
+          <div className="grow">
+            {missing.length === 0 ? (
+              <strong>
+                This looks like {template.family?.reads ?? `a file for ${template.name}`}. The report will be built as{' '}
+                {template.name}.
+              </strong>
+            ) : (
+              <strong>
+                This file does not look like any of the {family.length} kinds this report reads. It is being read as{' '}
+                {template.name}.
+              </strong>
+            )}
+            <p className="muted small">
+              {missing.length === 0
+                ? viewsOf(template).length === 1
+                  ? `This kind of file cannot be split by month, quarter or year. It is reported as "${viewLabel(template, view)}".`
+                  : 'The kind of file was worked out from its column names.'
+                : 'Match its columns below, or choose the kind of file it is.'}
+            </p>
+            <label className="field" htmlFor={formatSelectId}>
+              Read this file as
+              <select
+                id={formatSelectId}
+                value={template.id}
+                onChange={(event) => {
+                  const next = family.find((member) => member.id === event.target.value);
+                  if (next) onTemplate(next);
+                }}
+              >
+                {family.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                    {member.family?.reads ? `: ${member.family.reads}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       )}
 

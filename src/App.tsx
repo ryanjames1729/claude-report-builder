@@ -4,6 +4,7 @@ import type { ReportState } from './data/reportState';
 import { useDatasets } from './data/useDatasets';
 import { reportStore } from './data/useReportState';
 import { ReportView } from './report/ReportView';
+import { choicesOf, familyOf, recognise, viewsAcross } from './templates/family';
 import { loadBundledTemplates } from './templates/registry';
 import { viewsOf, type Template, type ViewKey } from './templates/schema';
 import { TemplatePicker, type Recent } from './ui/TemplatePicker';
@@ -22,7 +23,8 @@ export function App() {
   const [template, setTemplate] = useState<Template | undefined>(
     registry.templates.length === 1 ? registry.templates[0] : undefined,
   );
-  const [view, setView] = useState<ViewKey | undefined>(template ? viewsOf(template)[0] : undefined);
+  // What the user asked for. A report type that does not offer it falls back to its first choice.
+  const [wantedView, setWantedView] = useState<ViewKey | undefined>(template ? viewsOf(template)[0] : undefined);
   const [loaded, setLoaded] = useState<LoadedFile>();
   const [sheetIndex, setSheetIndex] = useState(0);
   const [datasetId, setDatasetId] = useState<string>();
@@ -37,6 +39,16 @@ export function App() {
   }, []);
   // Report edits change on the Review step, so the list is read again whenever the user leaves it.
   useEffect(refreshReports, [refreshReports, step, showingData]);
+
+  const choices = useMemo(() => choicesOf(registry.templates), [registry]);
+  // Report types that read other exports of the same thing. A file can turn the report into any of them.
+  const family = useMemo(() => (template ? familyOf(registry.templates, template) : []), [registry, template]);
+  const familyName = family.length > 1 ? template?.family?.name : undefined;
+  const view: ViewKey | undefined = !template
+    ? undefined
+    : wantedView && viewsOf(template).includes(wantedView)
+      ? wantedView
+      : viewsOf(template)[0];
 
   // The report needs data of the chosen type that is still stored.
   const dataset = data.datasets.find((meta) => meta.id === datasetId && meta.templateId === template?.id);
@@ -57,8 +69,24 @@ export function App() {
       setDatasetId(undefined);
     }
     setTemplate(next);
-    const views = viewsOf(next);
-    setView((current) => (current && views.includes(current) ? current : views[0]));
+    const views = viewsAcross(familyOf(registry.templates, next));
+    setWantedView((current) => (current && views.includes(current) ? current : views[0]));
+  }
+
+  /** Changes which member of the family reads the file. The file itself stays. */
+  function readAs(next: Template) {
+    if (next.id === template?.id) return;
+    setTemplate(next);
+    setDatasetId(undefined);
+  }
+
+  /** A new file or sheet: the report becomes whichever member of the family has its columns. */
+  function recogniseSheet(file: LoadedFile | undefined, index: number) {
+    if (!template || family.length < 2) return;
+    const sheet = file?.sheets[index];
+    // With no file, the next one could be any of them, so start again from the first.
+    const found = sheet && sheet.rows.length > 0 ? recognise(family, sheet.columns, template) : file ? template : family[0];
+    if (found) readAs(found);
   }
 
   function goToStep(index: number) {
@@ -70,7 +98,7 @@ export function App() {
     const views = viewsOf(recent.template);
     const lastView = recent.state.last?.view;
     setTemplate(recent.template);
-    setView(lastView && views.includes(lastView) ? lastView : views[0]);
+    setWantedView(lastView && views.includes(lastView) ? lastView : views[0]);
     setLoaded(undefined);
     const match = data.datasets.find((meta) => meta.templateId === recent.template.id && sameName(meta.name, recent.state.datasetName));
     if (match) {
@@ -110,12 +138,13 @@ export function App() {
       ) : step === 0 || !template || !view ? (
         <TemplatePicker
           registry={registry}
+          choices={choices}
           recents={recents}
           onResume={resume}
           template={template}
-          view={view}
+          view={wantedView}
           onTemplate={chooseTemplate}
-          onView={setView}
+          onView={setWantedView}
           onContinue={() => goToStep(1)}
         />
       ) : step >= 2 && dataset ? (
@@ -128,7 +157,7 @@ export function App() {
           data={data}
           startPeriod={startPeriod}
           exporting={step === 3}
-          onView={setView}
+          onView={setWantedView}
           onBack={() => goToStep(1)}
           onExport={() => goToStep(3)}
           onReview={() => goToStep(2)}
@@ -137,16 +166,27 @@ export function App() {
         <UploadScreen
           template={template}
           view={view}
+          family={family}
+          familyName={familyName}
+          onTemplate={readAs}
           data={data}
           loaded={loaded}
           sheetIndex={sheetIndex}
           onLoaded={(file) => {
             setLoaded(file);
             setSheetIndex(file?.suggestedSheet ?? 0);
+            recogniseSheet(file, file?.suggestedSheet ?? 0);
           }}
-          onSheet={setSheetIndex}
+          onSheet={(index) => {
+            setSheetIndex(index);
+            recogniseSheet(loaded, index);
+          }}
           onBack={() => goToStep(0)}
           onBuild={(id) => {
+            // Saved data may belong to another member of the family; the report follows the data.
+            const owner = data.datasets.find((meta) => meta.id === id)?.templateId;
+            const member = family.find((t) => t.id === owner);
+            if (member && member.id !== template.id) setTemplate(member);
             setDatasetId(id);
             setStartPeriod(undefined);
             goToStep(2);

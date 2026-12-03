@@ -8,7 +8,7 @@ Published at: https://ryanjames1729.github.io/claude-report-builder/
 
 The app has four steps, shown across the top.
 
-1. **Report.** Pick a report type, then Monthly, Quarterly or Annual. (Attendance Summary has one choice, Whole file.)
+1. **Report.** Pick a report type, then Monthly, Quarterly or Annual. Attendance is one choice for all three attendance files.
 2. **Data.** Choose a CSV or Excel (.xlsx) file. The app matches the file's columns to what the report needs and shows an example value for each. Fix any match that is wrong, choose how long the data should stay, then save.
 3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme and the targets and rules the report uses.
 4. **Export.** "Print or save as PDF" opens the browser's print dialog. "Download web page" saves one HTML file that opens on any computer with no network.
@@ -28,7 +28,9 @@ When you load a later export of the same kind, you can add it to what is saved. 
 
 Each type comes in monthly, quarterly and annual versions, except Attendance Summary: its file has no dates, so it gives one report for whatever dates the file was exported for. A budget file with no dates gives the annual report only.
 
-### Attendance: which report for which file
+### Attendance: one choice, three kinds of file
+
+Pick **Attendance** on the Report step and add your file on the Data step. The app reads the column names, works out which of the three kinds of file it is, and tells you: for example, "This looks like daily attendance records. The report will be built as Daily Attendance." If it has it wrong, or the file's columns have unusual names, choose the kind under **Read this file as** and match the columns by hand. A per-student summary has no dates, so it is reported as a whole file whatever period you picked.
 
 - **Daily attendance records** have a row for every student on every school day, present or not. This is the file to use when you have it: Daily Attendance gives a true attendance rate with nothing typed in. Under **Change targets and rules** you can say which codes count as absent or late, and list reasons that should count as attended, such as a school trip. The export has no grade or division column; if one is added, the report gains a table by it.
 - **A list of absences** says who was away, not who was here. Division Attendance counts absences straight from it. For an attendance rate, open **Change targets and rules** on the Review step and type the number of students enrolled in each division. The report then counts every enrolled student as present on each school day the file does not list them absent. A school day is a date with at least one absence or tardy in the file.

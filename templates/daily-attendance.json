@@ -5,6 +5,12 @@
   "version": 1,
   "thumb": "bars",
   "source": "Daily attendance records export",
+  "family": {
+    "name": "Attendance",
+    "order": 1,
+    "reads": "daily attendance records, with one row per student per day",
+    "description": "Attendance rate, absences and late arrivals. Add daily attendance records, a list of absences or a per-student summary, and the app works out which it is. Students are counted, not named."
+  },
   "datasetName": "Daily attendance records",
   "defaultRetention": "session",
   "startsAtFirstDate": true,

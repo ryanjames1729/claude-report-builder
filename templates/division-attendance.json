@@ -5,6 +5,11 @@
   "version": 2,
   "thumb": "rows",
   "source": "Blackbaud attendance export, or any list of absences",
+  "family": {
+    "name": "Attendance",
+    "order": 2,
+    "reads": "a list of absences and tardies, with one row per absence"
+  },
   "datasetName": "Absences and tardies",
   "defaultRetention": "session",
   "startsAtFirstDate": true,
