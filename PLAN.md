@@ -174,13 +174,13 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 ## M9: Hosting and user guide
 
-- [ ] Done
+- [x] Done
 
 **Builds:** a GitHub Actions workflow that builds and publishes to GitHub Pages, and a README covering how to use the app, where data lives and how to delete it, how to back up data, and how to add a template.
 
 **Files:** `.github/workflows/deploy.yml`, `README.md`, `vite.config.ts` (base path). As built: the base path was already relative, so `vite.config.ts` did not change. `playwright.config.ts` takes `REPORT_BUILDER_URL` so the browser tests can run against the published site, and the tests open the page by a relative address so they work under the site's sub-path
 
-**Verified by:** the published URL loads, and acceptance check 3 is repeated against it.
+**Verified by:** the published URL loads, and acceptance check 3 is repeated against it. As verified: the whole browser suite (50 tests, acceptance check 3 among them) passes against the published site.
 
 **Routing:** haiku for the README and workflow boilerplate, low effort, main thread.
 
