@@ -8,6 +8,8 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Hand-entered monthly totals as a second input, so the quarterly report can reach back before ticket-level data.
 - Two-file templates (transaction ledger joined to a budget table).
 - Attendance: one report from two files at once (a per-student summary and a list of absences), matched by student name. It needs names in both files, a rule for which system wins where they disagree, and it still cannot place students with no absence in a division unless one file has a grade for every student.
+- Attendance: add a later daily export to the saved one, matching rows on student and date together, so a year builds up month by month. Today a later file replaces the saved one.
+- Attendance: decide whether to retire Division Attendance and Attendance Summary now that Daily Attendance has present rows.
 - Attendance: enrolment typed in per grade, or read from a roster file, for an attendance rate by grade.
 - Attendance: a school calendar setting, so school days do not depend on a date having at least one absence.
 - Budget: read the general ledger PDF or its spreadsheet export directly.

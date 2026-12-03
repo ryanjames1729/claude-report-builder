@@ -200,6 +200,20 @@ Added after M9, when two real attendance exports (names removed) arrived. They d
 
 **Verified by:** acceptance check 6. Hand-counted small files for both templates; both samples against counts worked out from the files' text; both real exports against totals counted from the workbook cells, including the summary's own rate column for every student. No student name appears in either report or its HTML export with the names setting off.
 
+## M11: Daily Attendance from the daily records export
+
+- [x] Done
+
+Added when a third real attendance export arrived: one row for every student on every school day, with a code for the day. It has the present rows the other two lacked, so it became the main attendance report. The two M10 report types stay, for the files they read.
+
+**Builds:** `templates/daily-attendance.json`, with monthly, quarterly and annual views: attendance rate, days absent and late, weekly trend, a table by day of the week, reasons recorded, students with no absence and chronic absence against each student's own recorded days. Codes that count as absent or late, and reasons that count as attended, are settings. An optional grade or division column adds a table. A third made-up sample from the same made-up term as the other two.
+
+**App change:** a monthly report with no whole month now opens on the latest month that has ended, not on the month in progress.
+
+**Files:** `templates/daily-attendance.json`, `samples/attendance-daily-sample.csv`, `scripts/make-attendance-sample.ts`, `src/report/ReportView.tsx`, `tests/daily-attendance.test.ts`, `tests/e2e/daily-attendance.spec.ts`, `tests/real/attendance.real.test.ts`. No engine or schema change was needed.
+
+**Verified by:** acceptance check 6. A hand-counted small file; the sample against counts worked out from its text, and against the list-of-absences sample; the real export against counts taken from the workbook cells for the quarter, each month and each day of the week. No name or student ID appears in the report or its HTML export.
+
 ---
 
 ## After M9: Phase 4 review
@@ -208,4 +222,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10.

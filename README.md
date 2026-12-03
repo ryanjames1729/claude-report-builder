@@ -13,7 +13,7 @@ The app has four steps, shown across the top.
 3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme and the targets and rules the report uses.
 4. **Export.** "Print or save as PDF" opens the browser's print dialog. "Download web page" saves one HTML file that opens on any computer with no network.
 
-When you load a later export of the same kind, you can add it to what is saved. Where the file has an ID column (IT Tickets always, Any spreadsheet when you match one), rows seen before are updated, not doubled. Without an ID, the new file replaces the old one.
+When you load a later export of the same kind, you can add it to what is saved. Where the file has an ID column (IT Tickets always, Any spreadsheet when you match one), rows seen before are updated, not doubled. Without an ID, the new file replaces the old one. Attendance and budget files have no such ID, so export the whole stretch you want to report on.
 
 ## Report types
 
@@ -21,6 +21,7 @@ When you load a later export of the same kind, you can add it to what is saved. 
 |---|---|---|
 | IT Tickets | A help desk export: ticket ID, subject, created and closed dates, status, assigned agent, first reply time | Opened, resolved and open tickets, reply and resolve targets, topics, and a team scorecard |
 | Department Budget | Category, budget, actual. Department and month are optional | Spent and remaining, share spent against time gone, and lines over budget |
+| Daily Attendance | Daily attendance records, one row per student per school day: date, attendance code, student ID. Reason is optional | Attendance rate, days absent and late, a weekly trend, each day of the week, reasons, and students chronically absent |
 | Division Attendance | A list of absences and tardies, such as the Blackbaud (My CDS) export: date, grade, absence type, last name. First name and reason are optional | Days absent and tardy by division, grade, day of the week and reason, and students chronically absent. Type in the students enrolled in each division to get an attendance rate |
 | Attendance Summary | One row of totals per student, such as the Orah export: present days, unexcused and excused absence days. Tardy days and classes missed are optional | Daily attendance rate, days absent and tardy, students with no absence, and students by their own attendance rate |
 | Any spreadsheet | A date and a category. An amount and an ID are optional | A trend, a breakdown by category, and this period against the last |
@@ -29,6 +30,7 @@ Each type comes in monthly, quarterly and annual versions, except Attendance Sum
 
 ### Attendance: which report for which file
 
+- **Daily attendance records** have a row for every student on every school day, present or not. This is the file to use when you have it: Daily Attendance gives a true attendance rate with nothing typed in. Under **Change targets and rules** you can say which codes count as absent or late, and list reasons that should count as attended, such as a school trip. The export has no grade or division column; if one is added, the report gains a table by it.
 - **A list of absences** says who was away, not who was here. Division Attendance counts absences straight from it. For an attendance rate, open **Change targets and rules** on the Review step and type the number of students enrolled in each division. The report then counts every enrolled student as present on each school day the file does not list them absent. A school day is a date with at least one absence or tardy in the file.
 - **A summary per student** already holds present days, so Attendance Summary gives a rate with nothing typed in. It has no grade or division column, so it cannot split by division.
 - Divisions come from the grade. The rules are under **Change targets and rules**; add a rule at the top for a programme with its own grade names.
@@ -55,7 +57,7 @@ In **Your data**, "Download a backup" saves one file holding your saved datasets
 
 ### What an exported report contains
 
-The PDF and the HTML file hold what is on the page: figures, charts, tables and text. They do not hold the rows from your file. The attendance reports name no student unless you turn on "Name students in the report" under targets and rules. Division Attendance needs the name columns to count each student once a day; they stay in the browser. Attendance Summary never takes the name column unless you match it yourself.
+The PDF and the HTML file hold what is on the page: figures, charts, tables and text. They do not hold the rows from your file. The attendance reports name no student unless you turn on "Name students in the report" under targets and rules. Daily Attendance counts students by ID and never shows the ID; it takes the name column only if you match it yourself, and so does Attendance Summary. Division Attendance needs the name columns to count each student once a day; they stay in the browser.
 
 ## Adding a report type
 

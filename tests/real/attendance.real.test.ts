@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { applyMapping, autoMatch } from '../../src/data/mapping';
 import { largestSheet, parseXlsx, type ParsedTable } from '../../src/data/parse';
 import { createEngine } from '../../src/engine/evaluate';
+import { periodOf } from '../../src/engine/periods';
 import { validateTemplate, type Template } from '../../src/templates/schema';
 
 /**
- * The two real attendance exports, with names already removed by the school. They never live
+ * The real attendance exports, with names already removed or replaced by the school. They never live
  * in the repo: point REPORT_BUILDER_REAL_DATA at a folder that holds them. Skipped otherwise.
  *
  * Expected figures are counted here from the workbook's own cells, apart from the engine.
@@ -16,6 +17,7 @@ const dir = process.env.REPORT_BUILDER_REAL_DATA;
 const files = dir && existsSync(dir) ? readdirSync(dir) : [];
 const summaryFile = files.find((f) => f.endsWith('.xlsx') && /orah/i.test(f));
 const absencesFile = files.find((f) => f.endsWith('.xlsx') && /mycds|blackbaud/i.test(f));
+const dailyFile = files.find((f) => f.endsWith('.xlsx') && /daily/i.test(f));
 
 function load(name: string): Template {
   const checked = validateTemplate(JSON.parse(readFileSync(new URL(`../../templates/${name}.json`, import.meta.url), 'utf8')));
@@ -134,5 +136,82 @@ describe.skipIf(!absencesFile)('real list of absences and tardies', async () => 
     ];
     const quarter = createEngine({ template, viewKey: 'quarterly', data, settings: { enrollment } });
     expect(quarter.value('attendanceRate', quarter.period()).value).toBeCloseTo(1 - days(absent) / (600 * 3), 12);
+  });
+});
+
+describe.skipIf(!dailyFile)('real daily attendance records', async () => {
+  const template = load('daily-attendance');
+  const sheet = await table(dailyFile);
+  const mapping = autoMatch(template.fields, sheet.columns);
+  const data = applyMapping(template.fields, mapping, sheet);
+  const monthly = createEngine({ template, viewKey: 'monthly', data });
+  const quarterly = createEngine({ template, viewKey: 'quarterly', data });
+
+  const at = (name: string) => sheet.columns.indexOf(name);
+  const records = sheet.rows.map((row) => ({
+    id: String(row[at('Student SIS ID')]),
+    day: row[at('Date')] as Date,
+    code: String(row[at('Daily Attendance Code')]),
+  }));
+  const absent = (r: (typeof records)[number]) => r.code === 'Absent' || r.code === 'Excused Absent';
+  function counted(items: typeof records) {
+    const own = new Map<string, { days: number; absent: number }>();
+    for (const r of items) {
+      const entry = own.get(r.id) ?? { days: 0, absent: 0 };
+      entry.days += 1;
+      if (absent(r)) entry.absent += 1;
+      own.set(r.id, entry);
+    }
+    return {
+      studentDays: items.length,
+      absentDays: items.filter(absent).length,
+      unexcusedDays: items.filter((r) => r.code === 'Absent').length,
+      excusedDays: items.filter((r) => r.code === 'Excused Absent').length,
+      lateDays: items.filter((r) => r.code === 'Late').length,
+      students: own.size,
+      noAbsence: [...own.values()].filter((s) => s.absent === 0).length,
+      schoolDays: new Set(items.map((r) => r.day.getTime())).size,
+      chronicStudents: [...own.values()].filter((s) => s.absent / s.days >= 0.1).length,
+    };
+  }
+  const KEYS = ['studentDays', 'absentDays', 'unexcusedDays', 'excusedDays', 'lateDays', 'students', 'noAbsence', 'schoolDays', 'chronicStudents'] as const;
+
+  it('matches its columns without being told, and takes neither names nor reason codes', () => {
+    expect(data.fieldKeys).toEqual(['date', 'code', 'studentId', 'reason']);
+    for (const [key, issue] of Object.entries(data.issues)) expect(issue.unreadable, key).toBe(0);
+    expect(sheet.rows).toHaveLength(9628);
+  });
+
+  it('adds up to the whole file over the quarter', () => {
+    const expected = counted(records);
+    expect([expected.studentDays, expected.absentDays, expected.lateDays, expected.students, expected.schoolDays]).toEqual([9628, 721, 363, 595, 17]);
+    const p = quarterly.period();
+    expect(p.label).toBe('Q4 2026');
+    for (const key of KEYS) expect(quarterly.value(key, p).value, key).toBe(expected[key]);
+    expect(quarterly.value('attendanceRate', p).value).toBeCloseTo(1 - 721 / 9628, 12);
+  });
+
+  it('splits November from December', () => {
+    for (const month of [10, 11]) {
+      const expected = counted(records.filter((r) => r.day.getUTCMonth() === month));
+      const p = periodOf('month', Date.UTC(2026, month, 2));
+      for (const key of KEYS) {
+        // Three school days in December are too few to call anyone chronically absent.
+        const want = key === 'chronicStudents' && expected.schoolDays < 10 ? null : expected[key];
+        expect(monthly.value(key, p).value, `${key} in month ${month + 1}`).toBe(want);
+      }
+    }
+  });
+
+  it('gives each day of the week and each reason', () => {
+    const p = quarterly.period();
+    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const rates = new Map(quarterly.breakdown('attendanceRate', p, 'weekday').map((g) => [g.name, g.result.value]));
+    for (let weekday = 1; weekday <= 5; weekday++) {
+      const own = records.filter((r) => r.day.getUTCDay() === weekday);
+      expect(rates.get(names[weekday]), names[weekday]).toBeCloseTo(1 - own.filter(absent).length / own.length, 12);
+    }
+    const reasons = quarterly.breakdown('withReason', p, 'reason');
+    expect(reasons.reduce((sum, g) => sum + (g.result.value ?? 0), 0)).toBe(1084);
   });
 });

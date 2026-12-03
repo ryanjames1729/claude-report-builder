@@ -17,15 +17,16 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 | Report type, then period | Step 1 picks a report type, then monthly, quarterly or annual. There is one IT Tickets report with three period views, not separate monthly and quarterly templates. |
 | Editing the report | All text on the report page is editable in place. Figures, charts and tables are not. |
 | Colour schemes | The report page has selectable colour schemes so departments' reports do not all look alike. |
-| Added templates | Department Budget and Division Attendance, added at the scope gate. Attendance was rebuilt in M10 around two real exports (names removed), which also added Attendance Summary. The budget template still rests on the assumed columns below. |
+| Added templates | Department Budget and Division Attendance, added at the scope gate. Attendance was rebuilt in M10 around two real exports (names removed), which also added Attendance Summary. M11 added Daily Attendance, from a third real export that has a row for every student on every school day; it is the main attendance report. The budget template still rests on the assumed columns below. |
 
 ## v1 must-haves
 
 1. **Load and keep data, in the browser only.** Upload CSV or XLSX, confirm which columns match what the template needs, and save the dataset in the browser. A later export merges into the saved dataset by ID (new rows added, changed rows updated), so history builds up month to month. The dataset can be backed up to a file and restored. The user controls how long it stays: keep on this computer, this session only, or delete after a set number of days without use, with a panel that shows what is stored and deletes it on request.
 2. **Template system.** A template is a config file that defines required columns, derived fields (such as topic from keyword rules), settings (such as the 4-hour and 24-hour targets), metrics, sections, charts, tables and fact sentences. Adding a template means adding a file, not changing app code. Template settings are editable in the app.
-3. **Five report types, four of them monthly, quarterly or annual.** The user picks the report type first, then the period. A year starts on 1 July by default (the school and fiscal year); the start month is a setting.
+3. **Six report types, five of them monthly, quarterly or annual.** The user picks the report type first, then the period. A year starts on 1 July by default (the school and fiscal year); the start month is a setting.
    - **IT Tickets.** Monthly and quarterly views carry the content of the two sample PDFs. The annual view shows the year against the last, by quarter.
    - **Department Budget.** Budget against actual for one department or several: spent and remaining, percent spent against percent of the period elapsed, variance by category with over-budget lines flagged, and spend by month when the file has dates.
+   - **Daily Attendance.** From a file with one row per student per school day and a code of Present, Late, Absent or Excused Absent: attendance rate, days absent (unexcused and excused) and late, trend by week, each day of the week, reasons recorded, students with no absence, and students above a chronic-absence threshold (a setting, default 10% of their recorded days, counted only in periods of 10 or more school days). Which codes count as absent or late are settings, and so are reasons that count as attended, such as a school trip. The file has present rows, so the rate needs nothing typed in. A table by grade or division appears only if the file has such a column. Students are counted by ID; no name is taken from the file unless the user matches that column.
    - **Division Attendance.** From a list of absences and tardies (the Blackbaud shape): days absent and tardy by division and grade, trend by week, pattern by day of week, absences by reason, and a count of students above a chronic-absence threshold (a setting, default 10% of school days, counted only in periods of 10 or more school days). The file does not list who was present, so an attendance rate appears once the number of students enrolled in each division is typed in. The report shows counts, not student names, unless a setting turns names on.
    - **Attendance Summary.** From a file with one row of totals per student and no dates (the Orah shape): daily attendance rate, days absent and tardy, students with no absence, and students by their own attendance rate. One report for the whole file, since it has no dates to split by.
    - **Any Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
@@ -34,11 +35,12 @@ Monthly and quarterly reports are currently built by pasting a full data export 
 
 ### Inputs for the added templates
 
-The budget shape is an assumption until a real export is checked against it. The two attendance shapes come from real exports. Column mapping covers different column names; it does not cover a different file shape.
+The budget shape is an assumption until a real export is checked against it. The three attendance shapes come from real exports. Column mapping covers different column names; it does not cover a different file shape.
 
 | Template | File shape | Required columns | Optional columns |
 |---|---|---|---|
 | Department Budget | One file, one row per budget line (or per budget line per month) | Category or account, budget amount, actual amount | Department, date or month, vendor, description |
+| Daily Attendance | One file, one row per student per school day, students who were present included | Date, attendance code, student ID | Reason, grade or division, student name (never matched unless the user chooses it) |
 | Division Attendance | One file, one row per absence or tardy (one per class missed, for students marked by class). No rows for students who were present | Date, grade, absence type, last name | First name, reason |
 | Attendance Summary | One file, one row of totals per student, a dash or blank for none, no dates | Present days, unexcused absence days, excused absence days | Tardy days (unexcused, excused), absence classes (unexcused, excused), student name (never matched unless the user chooses it) |
 
@@ -54,6 +56,7 @@ Test files for these templates in the repo are made-up data. Real exports are ne
 - Hand-entered monthly totals from before ticket-level data (July 2024 to October 2025). The quarterly and annual views cover ticket-level data only in v1, so their charts start in Q4 2025.
 - Tartan phishing template.
 - Reports that join two files, such as a transaction ledger in one file and budget amounts in another. Each v1 template reads one dataset.
+- A split by division or grade from the daily attendance export as it stands. The export has no grade or division column; the table appears if one is added to the export.
 - One attendance report built from two files at once (a summary and a list of absences). Each report reads one file; see `LATER.md`.
 - An attendance rate by grade from a list of absences. Enrolment is typed in per division, not per grade.
 - PowerPoint, Word or Google Docs export.
@@ -66,7 +69,7 @@ Test files for these templates in the repo are made-up data. Real exports are ne
 3. **Nothing leaves the browser.** Load the app, turn off Wi-Fi, then upload the CSV and build a report. It works. With Wi-Fi on, the browser's Network tab shows no request carrying file data.
 4. **Not IT-only.** Upload any non-ticket spreadsheet with a date and a category column, pick Any Spreadsheet, map two columns, and get a report with a trend chart, a category breakdown and a prior-period comparison.
 5. **Budget report.** Load the made-up budget sample (or a real budget file in the assumed shape), pick Department Budget, and get year-to-date spent and remaining, percent spent against percent of year elapsed, and a category table with over-budget lines flagged. The totals match a sum done by hand in a spreadsheet.
-6. **Attendance report.** Load the made-up absences sample (or a real list of absences), pick Division Attendance, and get days absent and tardy per division and grade and a weekly trend; type in the students enrolled in each division and get an attendance rate per division. Load the made-up summary sample, pick Attendance Summary, and get the daily attendance rate for the file. No student names appear unless the setting is turned on.
+6. **Attendance report.** Load the made-up daily records sample (or a real daily attendance export), pick Daily Attendance, and get the attendance rate, days absent and late, a weekly trend, each day of the week and the reasons recorded. The other two shapes still work: a list of absences gives days absent and tardy per division and grade, and a rate per division once enrolment is typed in; a per-student summary gives the daily attendance rate for the file. No student names appear unless the setting is turned on.
 7. **Period choice works.** With the same ticket data, switch IT Tickets from Monthly to Quarterly to Annual. Each gives a report without reloading the file, and the annual totals equal the sum of that year's months.
 8. **Templates are files.** Copy the Any Spreadsheet template file, change its title and one chart, reload, and the new template appears in the picker with no other code change.
 9. **Data can be removed.** Open "Your data", delete a dataset, and it is gone after a reload. Load a file as "this session only", close the tab, reopen the app, and nothing is there.

@@ -1,5 +1,5 @@
 /**
- * Writes two made-up attendance files from one made-up school term, in the two shapes
+ * Writes three made-up attendance files from one made-up school term, in the shapes
  * schools commonly export. Everything here is invented: the names, the grades, the days.
  * Same output every run.
  *
@@ -11,7 +11,10 @@
  * samples/attendance-summary-sample.csv    one row of totals per student for 2 to 20 November,
  *                                          with a dash where a count is zero and no dates.
  *
- * Both come from the same term, so the days absent in November agree between them.
+ * samples/attendance-daily-sample.csv      one row per student per school day for the whole term,
+ *                                          with a code of Present, Late, Absent or Excused Absent.
+ *
+ * All three come from the same term, so the days absent agree between them.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -151,4 +154,19 @@ students.forEach((s, student) => {
 });
 writeFileSync(new URL('../samples/attendance-summary-sample.csv', import.meta.url), summaryRows.join('\n') + '\n');
 
-console.log(`attendance: ${absenceRows.length - 1} absence and tardy rows, ${summaryRows.length - 1} students in the summary`);
+// --- The daily records: every student on every school day, newest day first.
+const REASON_CODES: Record<string, string> = { Illness: 'IL', "Doctor's Appt": 'DOAP', 'Approved Absence': 'AA', Absent: 'A', Tardy: 'UT', 'Ex-Tardy': 'ET' };
+const dailyRows = ['Student SIS ID,Student Name,Date,Daily Attendance Code,Reason - First Class of the Day,Reason Code - First Class of the Day'];
+for (const entry of [...term].sort((a, b) => (a.day === b.day ? a.student - b.student : a.day < b.day ? 1 : -1))) {
+  const s = students[entry.student];
+  // The day takes the most serious mark on it: an unexcused absence, then an excused one, then a late arrival.
+  const mark =
+    entry.marks.find((m) => m.category === 'Absent Unexcused') ?? entry.marks.find((m) => m.category === 'Absent Excused') ?? entry.marks[0];
+  const code = !mark ? 'Present' : mark.category === 'Absent Unexcused' ? 'Absent' : mark.category === 'Absent Excused' ? 'Excused Absent' : 'Late';
+  dailyRows.push([6_500_000 + entry.student * 1_931, `${s.first} ${s.last}`, entry.day, code, mark?.excuse ?? '', mark ? REASON_CODES[mark.excuse] : ''].join(','));
+}
+writeFileSync(new URL('../samples/attendance-daily-sample.csv', import.meta.url), dailyRows.join('\n') + '\n');
+
+console.log(
+  `attendance: ${absenceRows.length - 1} absence and tardy rows, ${summaryRows.length - 1} students in the summary, ${dailyRows.length - 1} daily records`,
+);

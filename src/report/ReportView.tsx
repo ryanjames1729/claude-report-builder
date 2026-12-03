@@ -90,7 +90,10 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
   );
   // A monthly report starts on the latest month that is finished: on 1 December, that is November.
   // A quarterly or annual one starts on the latest period, to date.
-  const fallback = (engine?.grain === 'month' ? periods.find((p) => !engine.isPartial(p)) : undefined) ?? periods[0];
+  // With no whole month, it is the latest month that has ended, even if the file began partway through it.
+  const ended = (p: (typeof periods)[number]) => engine!.coverage(p)?.end === p.end;
+  const fallback =
+    (engine?.grain === 'month' ? (periods.find((p) => !engine.isPartial(p)) ?? periods.find(ended)) : undefined) ?? periods[0];
   const period = periods.find((p) => p.start === periodStart) ?? fallback;
 
   // Remember where the user is, for "Pick up where you left off".
