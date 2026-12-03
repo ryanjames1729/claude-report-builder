@@ -63,8 +63,8 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
     case 'valueWhen':
       return matches(d.where, row, settings) ? (row[d.source] ?? null) : null;
     case 'combine': {
-      const left = row[d.left];
-      const right = row[d.right];
+      const left = d.blankAsZero && isBlank(row[d.left]) ? 0 : row[d.left];
+      const right = d.blankAsZero && isBlank(row[d.right]) ? 0 : row[d.right];
       if (typeof left !== 'number' || typeof right !== 'number') return null;
       if (d.op === 'add') return left + right;
       if (d.op === 'subtract') return left - right;

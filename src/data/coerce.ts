@@ -123,6 +123,8 @@ export function coerceCell(type: TemplateField['type'], cell: Cell): Coerced {
   if (cell === null || (typeof cell === 'string' && cell.trim() === '')) {
     return { value: type === 'list' ? [] : null, ok: true };
   }
+  // Many exports write a lone dash where a number would be zero or missing. It is read as empty, not as a mistake.
+  if (type === 'number' && typeof cell === 'string' && /^[-–—]$/.test(cell.trim())) return { value: null, ok: true };
   switch (type) {
     case 'text':
       return { value: toText(cell), ok: true };

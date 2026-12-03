@@ -10,7 +10,7 @@ import { largestSheet, parseCsvText, parseXlsx } from '../../src/data/parse';
 const dir = process.env.REPORT_BUILDER_REAL_DATA;
 const files = dir && existsSync(dir) ? readdirSync(dir) : [];
 const csv = files.find((f) => f.endsWith('.csv'));
-const xlsx = files.find((f) => f.endsWith('.xlsx'));
+const xlsx = files.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 
 describe.skipIf(!csv)('real help desk export (CSV)', () => {
   it('has one row per ticket', () => {

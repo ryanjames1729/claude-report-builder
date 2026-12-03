@@ -25,7 +25,11 @@ export const fieldSchema = z.object({
 export const settingSchema = z.object({
   key,
   label: z.string().min(1),
-  type: z.enum(['number', 'text', 'boolean', 'month', 'choice', 'list', 'keywordRules']),
+  /**
+   * `amounts` is a number a person types for each of a few named groups, such as the students
+   * enrolled in each division. A zero means "not typed in yet".
+   */
+  type: z.enum(['number', 'text', 'boolean', 'month', 'choice', 'list', 'keywordRules', 'amounts']),
   default: z.unknown(),
   unit: z.string().optional(),
   options: z.array(z.string()).optional(),
@@ -128,6 +132,8 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     left: key,
     op: z.enum(['add', 'subtract', 'multiply', 'divide']),
     right: key,
+    /** Read an empty side as zero, for exports that leave a count blank (or write a dash) when it is none. */
+    blankAsZero: z.boolean().default(false),
   }),
   /** Time from a date field to the moment the data runs through. `whole` counts calendar days. */
   z.object({
@@ -173,14 +179,32 @@ const metricBase = {
 
 export const metricSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('count'), ...metricBase }),
-  z.object({ kind: z.literal('sum'), field: key, ...metricBase }),
+  /**
+   * A field added up. With `blankAsZero`, rows with nothing in the field add up to zero, not to
+   * nothing: for an export that leaves a count empty, or writes a dash, when it is none.
+   */
+  z.object({ kind: z.literal('sum'), field: key, blankAsZero: z.boolean().default(false), ...metricBase }),
   z.object({ kind: z.literal('mean'), field: key, ...metricBase }),
   z.object({ kind: z.literal('median'), field: key, ...metricBase }),
   z.object({ kind: z.literal('percentile'), field: key, p: z.number().min(0).max(100), ...metricBase }),
+  /**
+   * How many different values a field has among the rows in scope: students absent, or days with
+   * any record. With `acrossGroups`, the count ignores any narrowing to one group, so it is the
+   * same for every group: the number of school days is the same whichever student is asked about.
+   */
+  z.object({ kind: z.literal('distinct'), field: key, acrossGroups: z.boolean().default(false), ...metricBase }),
   /** Rows meeting `of`, as a share of the rows in scope. */
   z.object({ kind: z.literal('share'), of: filterSchema, ...metricBase }),
   /** One metric divided by another. */
   z.object({ kind: z.literal('ratio'), numerator: key, denominator: key, ...metricBase }),
+  /**
+   * Numbers a person typed in for each group (an `amounts` setting), added up for the groups the
+   * rows in scope belong to: the students enrolled in the divisions a file covers. For what a
+   * file cannot say, such as how many students were present when it lists absences only. With
+   * `times`, multiplied by another metric: enrolled × school days. Empty until every group in
+   * scope has a number.
+   */
+  z.object({ kind: z.literal('entered'), setting: key, by: key, times: key.optional(), ...metricBase }),
   /** One metric minus another, such as budget minus spent. */
   z.object({ kind: z.literal('difference'), of: key, minus: key, ...metricBase }),
   /** How much of the period has passed at the point the data runs through, as a share. */
@@ -197,6 +221,11 @@ export const metricSchema = z.discriminatedUnion('kind', [
     metric: key,
     op: z.enum(['lt', 'lte', 'gt', 'gte']),
     value: z.union([z.number(), z.object({ setting: key })]),
+    /**
+     * Give no count at all unless this other metric is at least this large for the period. With
+     * three school days in a file, one absence is a third of them and says nothing about a pattern.
+     */
+    atLeast: z.object({ metric: key, value: z.number() }).optional(),
     ...metricBase,
   }),
   /**
@@ -221,8 +250,10 @@ const seriesSchema = z.object({
 
 /** Leave a block or figure out when the data lacks any of these fields, such as an optional column nobody matched. */
 const needs = z.array(key).optional();
-/** When a block is shown: `needs` as above, and `showWhen` names a yes-or-no setting that must be on. */
-const shown = { needs, showWhen: key.optional() };
+/** Leave a block, figure or column out when this metric has no value for the period: a rate that waits on numbers nobody has typed in yet. */
+const needsValue = key.optional();
+/** When a block is shown: `needs` and `needsValue` as above, and `showWhen` names a yes-or-no setting that must be on. */
+const shown = { needs, needsValue, showWhen: key.optional() };
 /** Use exactly these groups, in this order, instead of the largest first: the days of the week, say. */
 const fixedGroups = z.array(z.string().min(1)).min(1).optional();
 
@@ -284,6 +315,7 @@ export const blockSchema = z.discriminatedUnion('kind', [
           /** Show the change against the period before. Turn off where a part-period would be set against a whole one. */
           compare: z.boolean().default(true),
           needs,
+          needsValue,
         }),
       )
       .min(1)
@@ -335,6 +367,7 @@ export const blockSchema = z.discriminatedUnion('kind', [
           label: z.string().min(1),
           /** Marks a cell in words when its value passes a test, such as a share below a third. */
           flag: flagSchema.optional(),
+          needsValue,
         }),
       )
       .min(1)
@@ -401,16 +434,21 @@ export const blockSchema = z.discriminatedUnion('kind', [
 export const viewSchema = z.object({
   /** One line shown under the period choice on step 1. */
   summary: z.string().min(1),
-  /** The date field that places rows in this view's periods. */
-  dateField: key,
+  /** A name for this choice in place of Monthly, Quarterly or Annual: "Whole file", for a file that is one summary with no dates. */
+  label: z.string().min(1).optional(),
+  /**
+   * The date field that places rows in this view's periods. Left out for a file that is one
+   * summary with no dates: every row then counts toward the period that holds the day it was loaded.
+   */
+  dateField: key.optional(),
   /** Fields this view cannot do without. A file lacking one gets a message instead of the report. */
   needs: z.array(key).optional(),
   /** Small line above the headline, such as "Monthly ticket report". */
   kicker: z.string().optional(),
   /** The headline. Defaults to the report type and the period. */
   title: z.string().default('{template}: {period}'),
-  /** The opening paragraph, written from the numbers. */
-  standfirst: z.string().optional(),
+  /** The opening paragraph, written from the numbers. Given a list, the first one whose numbers are all there is used. */
+  standfirst: z.union([z.string(), z.array(z.string().min(1)).min(1)]).optional(),
   /** Small print at the foot of the page. */
   notes: z.array(z.string()).default([]),
   blocks: z.array(blockSchema),
@@ -444,6 +482,12 @@ export const templateSchema = z.object({
    * events from a rolling export, where a part-month would look like a quiet one.
    */
   completeMonths: z.boolean().default(false),
+  /**
+   * The figures begin on the first date in the file, not at the start of its month. Right for a
+   * list of events where every day matters, such as absences: the weeks before a file begins are
+   * then shown as not covered, not as weeks with none.
+   */
+  startsAtFirstDate: z.boolean().default(false),
   /** The colour scheme reports of this type start with: default, cds, primary, grayscale, evergreen or plum. */
   defaultScheme: z.string().optional(),
   fields: z.array(fieldSchema).min(1),
@@ -484,6 +528,14 @@ export interface KeywordRule {
 
 const keywordRulesSchema = z.array(z.object({ label: z.string().min(1), keywords: z.array(z.string()) }));
 
+/** The value of an amounts setting: a number for each named group. Zero means not typed in yet. */
+export interface Amount {
+  label: string;
+  value: number;
+}
+
+const amountsSchema = z.array(z.object({ label: z.string(), value: z.number().min(0) }));
+
 /** Checks that a setting's value has the shape its type promises. Returns a problem, or null. */
 export function checkSettingValue(setting: Setting, value: unknown): string | null {
   switch (setting.type) {
@@ -505,6 +557,8 @@ export function checkSettingValue(setting: Setting, value: unknown): string | nu
       return Array.isArray(value) && value.every((item) => typeof item === 'string') ? null : 'must be a list of text';
     case 'keywordRules':
       return keywordRulesSchema.safeParse(value).success ? null : 'must be a list of rules, each with a label and keywords';
+    case 'amounts':
+      return amountsSchema.safeParse(value).success ? null : 'must be a list of names, each with a number of zero or more';
   }
 }
 
@@ -656,6 +710,15 @@ export function validateTemplate(raw: unknown): ValidationResult {
         }
       }
     }
+    if (m.kind === 'entered') {
+      needSetting(where, m.setting, 'amounts');
+      needField(where, m.by);
+      if (m.times !== undefined) {
+        const other = metricByKey.get(m.times);
+        if (!other) problems.push(`${where}: "${m.times}" is not a metric in this template`);
+        else if (other.kind === 'entered') problems.push(`${where}: "${m.times}" cannot be another typed-in number`);
+      }
+    }
     if (m.kind === 'difference') {
       for (const part of [m.of, m.minus]) {
         const other = metricByKey.get(part);
@@ -676,6 +739,11 @@ export function validateTemplate(raw: unknown): ValidationResult {
       if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
       else if (other.kind === 'groupsMeeting') problems.push(`${where}: "${m.metric}" cannot be another group count`);
       if (typeof m.value === 'object') needSetting(where, m.value.setting, 'number');
+      if (m.atLeast) {
+        const floor = metricByKey.get(m.atLeast.metric);
+        if (!floor) problems.push(`${where}: "${m.atLeast.metric}" is not a metric in this template`);
+        else if (floor.kind === 'groupsMeeting') problems.push(`${where}: "${m.atLeast.metric}" cannot be another group count`);
+      }
     }
   }
   template.asOfFields.forEach((name) => needField('asOfFields', name));
@@ -696,7 +764,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
   const known = new Set([...fieldKeys, ...derivedKeys]);
   for (const v of views) {
     const view = template.views[v]!;
-    if (!known.has(view.dateField)) {
+    if (view.dateField !== undefined && !known.has(view.dateField)) {
       problems.push(`views.${v}.dateField: "${view.dateField}" is not a field in this template`);
     }
     (view.needs ?? []).forEach((name) => needField(`views.${v}.needs`, name));
@@ -709,11 +777,13 @@ export function validateTemplate(raw: unknown): ValidationResult {
     for (const block of view.blocks) {
       const where = `views.${v}.blocks.${block.id}`;
       (block.needs ?? []).forEach((name) => needField(where, name));
+      if (block.needsValue) needMetric(where, block.needsValue);
       if (block.showWhen) needSetting(where, block.showWhen, 'boolean');
       switch (block.kind) {
         case 'keyFigures':
           block.figures.forEach((figure) => {
             needMetric(where, figure.metric);
+            if (figure.needsValue) needMetric(where, figure.needsValue);
             (figure.needs ?? []).forEach((name) => needField(where, name));
           });
           break;
@@ -742,7 +812,10 @@ export function validateTemplate(raw: unknown): ValidationResult {
           needField(where, block.by);
           break;
         case 'table':
-          block.columns.forEach((column) => needMetric(where, column.metric));
+          block.columns.forEach((column) => {
+            needMetric(where, column.metric);
+            if (column.needsValue) needMetric(where, column.needsValue);
+          });
           needField(where, block.by);
           break;
         case 'crossTable':
@@ -766,6 +839,16 @@ export function validateTemplate(raw: unknown): ValidationResult {
   }
 
   return problems.length ? { ok: false, problems } : { ok: true, template };
+}
+
+/** The ways a view's opening paragraph can be written, best first. */
+export function standfirsts(view: TemplateView): string[] {
+  return view.standfirst === undefined ? [] : typeof view.standfirst === 'string' ? [view.standfirst] : view.standfirst;
+}
+
+/** What a period choice is called: Monthly, Quarterly, Annual, or the template's own name for it. */
+export function viewLabel(template: Template, view: ViewKey): string {
+  return template.views[view]?.label ?? VIEW_LABELS[view];
 }
 
 export function viewsOf(template: Template): ViewKey[] {

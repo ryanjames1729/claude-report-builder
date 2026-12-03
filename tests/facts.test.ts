@@ -131,7 +131,7 @@ describe('writeFacts', () => {
   });
 
   it('writes the standfirst', () => {
-    expect(fillText(template.views.monthly!.standfirst!, scope)).toBe(
+    expect(fillText(template.views.monthly!.standfirst as string, scope)).toBe(
       'March was busier than February: 77 tickets came in, 74 were closed, and the open backlog ended at 16, up from 13.',
     );
   });

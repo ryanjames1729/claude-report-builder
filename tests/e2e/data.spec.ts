@@ -233,7 +233,7 @@ test('reading, matching and saving all work with the network off', async ({ page
 const realDir = process.env.REPORT_BUILDER_REAL_DATA;
 const realFiles = realDir && existsSync(realDir) ? readdirSync(realDir) : [];
 const realCsv = realFiles.find((f) => f.endsWith('.csv'));
-const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
+const realXlsx = realFiles.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 
 test('real data: the export alone gives 2,947 tickets, and the workbook brings it to 3,262', async ({ page }) => {
   test.skip(!realCsv || !realXlsx, 'needs REPORT_BUILDER_REAL_DATA');

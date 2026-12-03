@@ -2,7 +2,7 @@ import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, writeFactItems, type WrittenFact } from '../engine/facts';
 import { formatChange, formatValue } from '../engine/format';
 import type { Period } from '../engine/periods';
-import type { BlockOf, Fact } from '../templates/schema';
+import { standfirsts, type BlockOf, type Fact } from '../templates/schema';
 
 /**
  * Where a report's starting text comes from. The page asks a drafter for its summary,
@@ -45,7 +45,7 @@ export function buildDraftInput(engine: Engine, period: Period): DraftInput {
   const figures: DraftInput['figures'] = [];
   const sentences: string[] = [];
 
-  const standfirst = view.standfirst ? fillText(view.standfirst, scope) : null;
+  const standfirst = standfirsts(view).map((way) => fillText(way, scope)).find((text) => text !== null) ?? null;
   if (standfirst) sentences.push(standfirst);
 
   for (const block of view.blocks) {

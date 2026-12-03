@@ -1,0 +1,138 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { applyMapping, autoMatch } from '../../src/data/mapping';
+import { largestSheet, parseXlsx, type ParsedTable } from '../../src/data/parse';
+import { createEngine } from '../../src/engine/evaluate';
+import { validateTemplate, type Template } from '../../src/templates/schema';
+
+/**
+ * The two real attendance exports, with names already removed by the school. They never live
+ * in the repo: point REPORT_BUILDER_REAL_DATA at a folder that holds them. Skipped otherwise.
+ *
+ * Expected figures are counted here from the workbook's own cells, apart from the engine.
+ */
+const dir = process.env.REPORT_BUILDER_REAL_DATA;
+const files = dir && existsSync(dir) ? readdirSync(dir) : [];
+const summaryFile = files.find((f) => f.endsWith('.xlsx') && /orah/i.test(f));
+const absencesFile = files.find((f) => f.endsWith('.xlsx') && /mycds|blackbaud/i.test(f));
+
+function load(name: string): Template {
+  const checked = validateTemplate(JSON.parse(readFileSync(new URL(`../../templates/${name}.json`, import.meta.url), 'utf8')));
+  if (!checked.ok) throw new Error(checked.problems.join('; '));
+  return checked.template;
+}
+
+/** The file's largest sheet. With no file (the suite is then skipped) an empty table, so the suite can still be set up. */
+async function table(file: string | undefined): Promise<ParsedTable> {
+  if (!file) return { columns: [], rows: [] };
+  const sheets = await parseXlsx(new Blob([readFileSync(join(dir!, file))]));
+  return sheets[largestSheet(sheets)];
+}
+
+describe.skipIf(!summaryFile)('real per-student attendance summary', async () => {
+  const template = load('attendance-summary');
+  const sheet = await table(summaryFile);
+  const mapping = autoMatch(template.fields, sheet.columns);
+  const data = applyMapping(template.fields, mapping, sheet);
+  const engine = createEngine({ template, viewKey: 'monthly', data, loadedAt: Date.UTC(2026, 11, 3, 9) });
+  const period = engine.period();
+  const value = (key: string) => engine.value(key, period).value;
+
+  const column = (name: string) => sheet.columns.indexOf(name);
+  const total = (name: string) => sheet.rows.reduce((sum, row) => sum + (typeof row[column(name)] === 'number' ? (row[column(name)] as number) : 0), 0);
+
+  it('matches every count column without being told', () => {
+    for (const field of template.fields.filter((f) => f.type === 'number')) expect(mapping[field.key], field.key).not.toBeNull();
+    expect(mapping.student ?? null).toBeNull();
+    for (const [key, issue] of Object.entries(data.issues)) expect(issue.unreadable, key).toBe(0);
+  });
+
+  it('adds up to the totals in the file', () => {
+    expect(sheet.rows).toHaveLength(595);
+    expect(value('students')).toBe(595);
+    const attended = total('Present Days') + total('Unexcused Tardy Days') + total('Excused Tardy Days');
+    const absent = total('Unexcused Absence Days') + total('Excused Absence Days');
+    expect([total('Present Days'), absent, attended]).toEqual([1552, 109, 1622]);
+    expect(value('attendedTotal')).toBe(attended);
+    expect(value('absentTotal')).toBe(absent);
+    expect(value('unexcusedTotal')).toBe(71);
+    expect(value('excusedTotal')).toBe(38);
+    expect(value('tardyTotal')).toBe(70);
+    expect(value('daysTotal')).toBe(1731);
+    expect(value('dailyRate')).toBeCloseTo(1622 / 1731, 12);
+    expect(value('classesMissed')).toBe(278);
+    expect(value('noAbsence')).toBe(519);
+  });
+
+  it("agrees with the export's own daily rate for every student", () => {
+    const at = column('Daily Attendance Rate (%)');
+    engine.rows.forEach((row, i) => {
+      expect(Math.floor((row.attendedPercent as number) + 1e-9), `row ${i + 2}`).toBe(sheet.rows[i][at]);
+    });
+  });
+});
+
+describe.skipIf(!absencesFile)('real list of absences and tardies', async () => {
+  const template = load('division-attendance');
+  const sheet = await table(absencesFile);
+  const mapping = autoMatch(template.fields, sheet.columns);
+  const data = applyMapping(template.fields, mapping, sheet);
+  const engine = createEngine({ template, viewKey: 'monthly', data });
+  const period = engine.period();
+  const value = (key: string) => engine.value(key, period).value;
+
+  const cell = (row: ParsedTable['rows'][number], name: string) => String(row[sheet.columns.indexOf(name)] ?? '');
+  const marks = sheet.rows.map((row) => ({
+    student: `${cell(row, 'Last Name')}|${cell(row, 'First Name')}|${cell(row, 'Grade Level')}`,
+    grade: cell(row, 'Grade Level'),
+    day: cell(row, 'Date'),
+    category: cell(row, 'Excuse Category'),
+  }));
+  const days = (items: typeof marks) => new Set(items.map((m) => `${m.student}|${m.day}`)).size;
+  const absent = marks.filter((m) => m.category.startsWith('Absent'));
+
+  it('matches every column it uses, reads every date, and leaves the comments behind', () => {
+    for (const field of template.fields) expect(mapping[field.key], field.key).not.toBeNull();
+    expect(data.fieldKeys).not.toContain('comment');
+    expect(data.rows[0]).toHaveLength(6);
+    expect(data.issues.date.unreadable).toBe(0);
+    expect(sheet.rows).toHaveLength(377);
+  });
+
+  it('covers three school days', () => {
+    expect(engine.asOf).toBe(Date.UTC(2026, 11, 3) - 1);
+    expect(period.label).toBe('December 2026');
+    // The file runs from 30 November to 2 December, so the quarter holds all of it.
+    const quarter = createEngine({ template, viewKey: 'quarterly', data });
+    expect(quarter.value('schoolDays', quarter.period()).value).toBe(3);
+    expect(quarter.value('classesMissed', quarter.period()).value).toBe(329);
+    expect(quarter.value('absentDays', quarter.period()).value).toBe(days(absent));
+    expect(quarter.value('tardyDays', quarter.period()).value).toBe(days(marks.filter((m) => m.category === 'Tardy')));
+    expect(quarter.value('studentsAbsent', quarter.period()).value).toBe(new Set(absent.map((m) => m.student)).size);
+    expect(quarter.value('unexcusedDays', quarter.period()).value).toBe(days(absent.filter((m) => m.category === 'Absent Unexcused')));
+  });
+
+  it('counts each month, division and grade as the file has them', () => {
+    const december = marks.filter((m) => m.day.startsWith('12/'));
+    expect(value('absentDays')).toBe(days(december.filter((m) => m.category.startsWith('Absent'))));
+    const quarter = createEngine({ template, viewKey: 'quarterly', data });
+    const p = quarter.period();
+    const grades = new Map(quarter.breakdown('absentDays', p, 'gradeLevel').map((g) => [g.name, g.result.value]));
+    for (const grade of new Set(absent.map((m) => m.grade))) expect(grades.get(grade), grade).toBe(days(absent.filter((m) => m.grade === grade)));
+    const divisions = quarter.breakdown('absentDays', p, 'division');
+    expect(divisions.reduce((sum, g) => sum + (g.result.value ?? 0), 0)).toBe(days(absent));
+    expect(divisions.map((g) => g.name).sort()).toEqual(['Lower School', 'Middle School', 'Upper School']);
+  });
+
+  it('gives a rate once enrolment is typed in', () => {
+    // Made-up enrolment: the point is the sum, not the school's real numbers.
+    const enrollment = [
+      { label: 'Lower School', value: 200 },
+      { label: 'Middle School', value: 150 },
+      { label: 'Upper School', value: 250 },
+    ];
+    const quarter = createEngine({ template, viewKey: 'quarterly', data, settings: { enrollment } });
+    expect(quarter.value('attendanceRate', quarter.period()).value).toBeCloseTo(1 - days(absent) / (600 * 3), 12);
+  });
+});

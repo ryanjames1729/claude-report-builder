@@ -1,5 +1,5 @@
 import type { TemplateRegistry } from '../templates/registry';
-import { VIEW_LABELS, viewsOf, type Template, type ViewKey } from '../templates/schema';
+import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import type { ReportState } from '../data/reportState';
 import { day } from './format';
 import { Icon } from './Icon';
@@ -123,7 +123,7 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
               <button key={v} type="button" className="option" aria-pressed={v === view} onClick={() => onView(v)}>
                 <span className="radio" aria-hidden="true" />
                 <span>
-                  <strong>{VIEW_LABELS[v]}</strong>
+                  <strong>{viewLabel(template, v)}</strong>
                   <br />
                   <span className="muted small">{template.views[v]!.summary}</span>
                 </span>
@@ -142,7 +142,7 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
                 <div className="grow">
                   <h3>
                     {recent.template.name}
-                    {recent.state.last ? ` · ${VIEW_LABELS[recent.state.last.view]}` : ''}
+                    {recent.state.last ? ` · ${viewLabel(recent.template, recent.state.last.view)}` : ''}
                   </h3>
                   <span className="muted small">
                     {recent.state.last ? `${recent.state.last.periodLabel} · ` : ''}
@@ -162,7 +162,7 @@ export function TemplatePicker({ registry, recents, onResume, template, view, on
       <div className="foot">
         <span className="muted small">Step 1 of 4</span>
         <button type="button" className="btn btn-primary" disabled={!ready} onClick={onContinue}>
-          {ready ? `Continue with ${template.name}, ${VIEW_LABELS[view].toLowerCase()}` : 'Pick a report to continue'}
+          {ready ? `Continue with ${template.name}, ${viewLabel(template, view).toLowerCase()}` : 'Pick a report to continue'}
           {ready && <Icon name="arrow" />}
         </button>
       </div>

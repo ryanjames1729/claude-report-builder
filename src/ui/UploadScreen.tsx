@@ -3,7 +3,7 @@ import type { SaveResult } from '../data/datasets';
 import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
 import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
 import type { Datasets } from '../data/useDatasets';
-import { VIEW_LABELS, type Template, type ViewKey } from '../templates/schema';
+import { viewLabel, type Template, type ViewKey } from '../templates/schema';
 import { KeepChoice, SavedData, SavedSummary, type Target } from './DatasetScreen';
 import { plural, showCell } from './format';
 import { Icon } from './Icon';
@@ -181,7 +181,7 @@ export function UploadScreen({ template, view, data, loaded, sheetIndex, onLoade
     <main className="wrap">
       <div className="head">
         <span className="tag tag-accent">
-          {template.name} · {VIEW_LABELS[view]}
+          {template.name} · {viewLabel(template, view)}
         </span>
         <h1>Add your data</h1>
         <p className="lead">

@@ -437,6 +437,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amount {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 120px auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.amount input {
+  width: 100%;
+}
+
 .unmatched {
   margin: 0;
   padding-left: 18px;

@@ -71,7 +71,7 @@ describe('IT Tickets by quarter: whole months only', () => {
     expect(fillText('{opened} in {period.months}, through {period.through}', { engine, period: q1 })).toBe(
       '144 in January and February, through 28 February 2027',
     );
-    expect(fillText(tickets.views.quarterly!.standfirst!, { engine, period: q1 })).toBe(
+    expect(fillText(tickets.views.quarterly!.standfirst as string, { engine, period: q1 })).toBe(
       'Q1 2027 averaged 72 tickets a month, up from 58 in Q4 2026. The open backlog stood at 13 on 28 February 2027.',
     );
   });

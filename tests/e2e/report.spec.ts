@@ -125,7 +125,7 @@ test('the report page fits a phone without sideways scrolling', async ({ page })
 const realDir = process.env.REPORT_BUILDER_REAL_DATA;
 const realFiles = realDir && existsSync(realDir) ? readdirSync(realDir) : [];
 const realCsv = realFiles.find((f) => f.endsWith('.csv'));
-const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
+const realXlsx = realFiles.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 
 test('real data: November 2026 shows the six figures of the original report', async ({ page }) => {
   test.skip(!realCsv || !realXlsx, 'needs REPORT_BUILDER_REAL_DATA');

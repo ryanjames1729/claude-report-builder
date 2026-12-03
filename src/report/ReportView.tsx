@@ -7,7 +7,7 @@ import { createEngine, type Engine } from '../engine/evaluate';
 import { formatDay } from '../engine/format';
 import { periodsBetween } from '../engine/periods';
 import { exportHtml } from '../export/html';
-import { VIEW_LABELS, viewsOf, type Template, type ViewKey } from '../templates/schema';
+import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { ExportBar } from '../ui/ExportBar';
 import { plural } from '../ui/format';
 import { Icon } from '../ui/Icon';
@@ -170,7 +170,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
         {exporting ? (
           <aside className="rail" aria-label="Export">
             <ExportBar
-              summary={[period?.label, `${scheme.name} colours`, editCount > 0 ? plural(editCount, 'edit', 'edits') : 'no edits'].filter(Boolean).join(' · ')}
+              summary={[engine?.undated ? undefined : period?.label, `${scheme.name} colours`, editCount > 0 ? plural(editCount, 'edit', 'edits') : 'no edits'].filter(Boolean).join(' · ')}
               onPrint={() => window.print()}
               onHtml={async () => {
                 if (page.current) await exportHtml(page.current, headline || template.name);
@@ -185,11 +185,11 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
             <div className="segmented" role="group" aria-label="Period size">
               {viewsOf(template).map((v) => (
                 <button key={v} type="button" aria-pressed={v === view} onClick={() => onView(v)}>
-                  {VIEW_LABELS[v]}
+                  {viewLabel(template, v)}
                 </button>
               ))}
             </div>
-            {period && (
+            {period && !engine?.undated && (
               <select
                 className="period-select"
                 aria-label="Report period"

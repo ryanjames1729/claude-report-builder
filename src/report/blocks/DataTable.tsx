@@ -15,19 +15,22 @@ function passes(value: number, op: 'lt' | 'lte' | 'gt' | 'gte', limit: number): 
   return op === 'lt' ? value < limit : op === 'lte' ? value <= limit : op === 'gt' ? value > limit : value >= limit;
 }
 
-/** Names in reading order: words first, then numbers by size, so grades run K, 1, 2 … 12. */
+/**
+ * Names in reading order: names with no number first, then the rest by their numbers. Grades
+ * then run K, 1, 2 … 12, or Kindergarten, Grade 1, Grade 2 … Grade 12.
+ */
 export function byName(a: string, b: string): number {
-  const [x, y] = [Number(a), Number(b)];
-  const [xIsNumber, yIsNumber] = [a.trim() !== '' && Number.isFinite(x), b.trim() !== '' && Number.isFinite(y)];
-  if (xIsNumber && yIsNumber) return x - y;
-  if (xIsNumber !== yIsNumber) return xIsNumber ? 1 : -1;
+  const [x, y] = [/\d/.test(a), /\d/.test(b)];
+  if (x !== y) return x ? 1 : -1;
   return a.localeCompare(b, 'en', { numeric: true });
 }
 
 /** One row per group, one column per metric. Rows follow the first column, largest first, unless the block asks for name order. */
 export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
   const scope = { engine, period };
-  const first = block.columns[0];
+  // A column that waits on a number nobody has typed in is left out until it is there.
+  const shown = block.columns.filter((column) => !column.needsValue || engine.value(column.needsValue, period).value !== null);
+  const first = shown[0] ?? block.columns[0];
   const groups =
     block.groups ??
     engine
@@ -35,7 +38,7 @@ export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
       .slice(0, block.limit)
       .map((g) => g.name);
   if (!block.groups && block.order === 'name') groups.sort(byName);
-  const columns = block.columns.map((column) => {
+  const columns = shown.map((column) => {
     const metric = engine.template.metrics.find((m) => m.key === column.metric)!;
     const when = periodAt(scope, column.at);
     // A period the data does not reach shows as blank, not as a column of zeros.

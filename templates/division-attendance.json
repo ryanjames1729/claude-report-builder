@@ -1,12 +1,13 @@
 {
   "id": "division-attendance",
   "name": "Division Attendance",
-  "description": "Attendance rate, absences and tardies by division and grade, with students counted, not named.",
-  "version": 1,
+  "description": "Attendance rate, absences and tardies by division, grade, day and reason, from a list of absences. Students are counted, not named.",
+  "version": 2,
   "thumb": "rows",
-  "source": "CSV or Excel",
-  "datasetName": "Attendance",
+  "source": "Blackbaud attendance export, or any list of absences",
+  "datasetName": "Absences and tardies",
   "defaultRetention": "session",
+  "startsAtFirstDate": true,
   "fields": [
     {
       "key": "date",
@@ -20,91 +21,156 @@
       ]
     },
     {
-      "key": "division",
-      "label": "Division",
-      "type": "text",
-      "required": true,
-      "aliases": [
-        "division",
-        "school",
-        "school level",
-        "level"
-      ]
-    },
-    {
-      "key": "status",
-      "label": "Status",
-      "type": "text",
-      "required": true,
-      "aliases": [
-        "status",
-        "attendance",
-        "attendance status",
-        "code",
-        "attendance code"
-      ]
-    },
-    {
-      "key": "student",
-      "label": "Student",
-      "type": "text",
-      "required": false,
-      "aliases": [
-        "student id",
-        "student",
-        "student number",
-        "id"
-      ],
-      "help": "Optional. Used to count students who miss many days. Students are counted, not named, unless names are turned on."
-    },
-    {
-      "key": "grade",
+      "key": "gradeLevel",
       "label": "Grade",
       "type": "text",
-      "required": false,
+      "required": true,
       "aliases": [
-        "grade",
         "grade level",
+        "grade",
         "year group"
       ]
     },
     {
-      "key": "reason",
+      "key": "category",
+      "label": "Absence type",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "excuse category",
+        "attendance type",
+        "attendance category",
+        "absence type",
+        "status",
+        "attendance status"
+      ],
+      "help": "The column that says whether a row is an excused absence, an unexcused absence or a tardy."
+    },
+    {
+      "key": "lastName",
+      "label": "Last name",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "last name",
+        "surname",
+        "student last name",
+        "student",
+        "student name",
+        "student id"
+      ],
+      "help": "Used to count each student once a day and to find students who miss many days. Not shown in the report unless names are turned on."
+    },
+    {
+      "key": "firstName",
+      "label": "First name",
+      "type": "text",
+      "aliases": [
+        "first name",
+        "student first name"
+      ],
+      "help": "Optional. Keeps two students with the same last name apart."
+    },
+    {
+      "key": "excuse",
       "label": "Reason",
       "type": "text",
-      "required": false,
       "aliases": [
+        "excuse",
         "reason",
         "absence reason",
-        "note"
-      ]
+        "excuse type"
+      ],
+      "help": "Optional. Adds a table of absences by reason."
     }
   ],
   "settings": [
     {
-      "key": "absentStatuses",
-      "label": "Statuses that count as absent",
+      "key": "enrollment",
+      "label": "Students enrolled in each division",
+      "type": "amounts",
+      "default": [
+        {
+          "label": "Upper School",
+          "value": 0
+        },
+        {
+          "label": "Middle School",
+          "value": 0
+        },
+        {
+          "label": "Lower School",
+          "value": 0
+        }
+      ],
+      "help": "The file lists absences only, so it cannot say how many students were present. Type the number enrolled in each division and the report works out an attendance rate. Left empty, the report counts absences and gives no rate."
+    },
+    {
+      "key": "divisionRules",
+      "label": "Division for each grade",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Upper School",
+          "keywords": [
+            "grade 9",
+            "grade 10",
+            "grade 11",
+            "grade 12"
+          ]
+        },
+        {
+          "label": "Middle School",
+          "keywords": [
+            "grade 6",
+            "grade 7",
+            "grade 8"
+          ]
+        }
+      ],
+      "help": "The first rule with a word found in the grade wins. Put a division that has its own grade names at the top."
+    },
+    {
+      "key": "otherDivision",
+      "label": "Division for every other grade",
+      "type": "text",
+      "default": "Lower School"
+    },
+    {
+      "key": "absentCategories",
+      "label": "Types that count as absent",
       "type": "list",
       "default": [
+        "Absent Excused",
+        "Absent Unexcused",
         "Absent",
-        "Unexcused",
-        "Unexcused absence",
         "Excused",
+        "Unexcused",
         "Excused absence",
-        "A",
-        "U",
-        "E"
+        "Unexcused absence"
       ]
     },
     {
-      "key": "tardyStatuses",
-      "label": "Statuses that count as tardy",
+      "key": "unexcusedCategories",
+      "label": "Types that count as unexcused",
+      "type": "list",
+      "default": [
+        "Absent Unexcused",
+        "Unexcused",
+        "Unexcused absence"
+      ]
+    },
+    {
+      "key": "tardyCategories",
+      "label": "Types that count as tardy",
       "type": "list",
       "default": [
         "Tardy",
         "Late",
-        "T",
-        "L"
+        "Excused Tardy",
+        "Unexcused Tardy",
+        "Tardy Excused",
+        "Tardy Unexcused"
       ]
     },
     {
@@ -113,14 +179,14 @@
       "type": "number",
       "default": 10,
       "unit": "%",
-      "help": "The share of a student's days missed."
+      "help": "The share of school days a student has missed."
     },
     {
       "key": "showStudents",
       "label": "Name students in the report",
       "type": "boolean",
       "default": false,
-      "help": "Off by default. When on, the report adds a table of the students with the most absences."
+      "help": "Off by default. When on, the report adds a table of the students with the most days absent."
     },
     {
       "key": "yearStartMonth",
@@ -131,6 +197,46 @@
   ],
   "derived": [
     {
+      "kind": "keywordClass",
+      "key": "division",
+      "label": "Division",
+      "sources": [
+        "gradeLevel"
+      ],
+      "rulesSetting": "divisionRules",
+      "fallback": "Lower School",
+      "fallbackSetting": "otherDivision"
+    },
+    {
+      "kind": "join",
+      "key": "student",
+      "label": "Student",
+      "sources": [
+        "lastName",
+        "firstName"
+      ],
+      "separator": ", "
+    },
+    {
+      "kind": "join",
+      "key": "studentKey",
+      "label": "Student and grade",
+      "sources": [
+        "lastName",
+        "firstName",
+        "gradeLevel"
+      ]
+    },
+    {
+      "kind": "join",
+      "key": "studentDay",
+      "label": "Student and day",
+      "sources": [
+        "studentKey",
+        "date"
+      ]
+    },
+    {
       "kind": "weekday",
       "key": "weekday",
       "label": "Day of week",
@@ -139,100 +245,153 @@
   ],
   "metrics": [
     {
-      "kind": "count",
-      "key": "records",
-      "label": "Attendance records"
-    },
-    {
-      "kind": "share",
-      "key": "attendanceRate",
-      "label": "Attendance rate",
-      "of": {
-        "not": {
-          "field": "status",
-          "op": "in",
-          "value": {
-            "setting": "absentStatuses"
-          }
+      "kind": "distinct",
+      "key": "absentDays",
+      "label": "Days absent",
+      "field": "studentDay",
+      "where": {
+        "field": "category",
+        "op": "in",
+        "value": {
+          "setting": "absentCategories"
         }
       },
+      "better": "down"
+    },
+    {
+      "kind": "distinct",
+      "key": "unexcusedDays",
+      "label": "Unexcused days absent",
+      "field": "studentDay",
+      "where": {
+        "field": "category",
+        "op": "in",
+        "value": {
+          "setting": "unexcusedCategories"
+        }
+      },
+      "better": "down"
+    },
+    {
+      "kind": "distinct",
+      "key": "tardyDays",
+      "label": "Days tardy",
+      "field": "studentDay",
+      "where": {
+        "field": "category",
+        "op": "in",
+        "value": {
+          "setting": "tardyCategories"
+        }
+      },
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "classesMissed",
+      "label": "Classes or roll calls missed",
+      "where": {
+        "field": "category",
+        "op": "in",
+        "value": {
+          "setting": "absentCategories"
+        }
+      },
+      "better": "down"
+    },
+    {
+      "kind": "distinct",
+      "key": "studentsAbsent",
+      "label": "Students absent",
+      "field": "studentKey",
+      "where": {
+        "field": "category",
+        "op": "in",
+        "value": {
+          "setting": "absentCategories"
+        }
+      },
+      "better": "down"
+    },
+    {
+      "kind": "distinct",
+      "key": "schoolDays",
+      "label": "School days",
+      "field": "date",
+      "acrossGroups": true
+    },
+    {
+      "kind": "entered",
+      "key": "enrolled",
+      "label": "Students enrolled",
+      "setting": "enrollment",
+      "by": "division"
+    },
+    {
+      "kind": "entered",
+      "key": "possibleDays",
+      "label": "Student days",
+      "setting": "enrollment",
+      "by": "division",
+      "times": "schoolDays"
+    },
+    {
+      "kind": "difference",
+      "key": "attendedDays",
+      "label": "Student days attended",
+      "of": "possibleDays",
+      "minus": "absentDays"
+    },
+    {
+      "kind": "ratio",
+      "key": "attendanceRate",
+      "label": "Attendance rate",
+      "numerator": "attendedDays",
+      "denominator": "possibleDays",
       "format": "percent",
       "decimals": 1,
       "better": "up"
     },
     {
-      "kind": "count",
-      "key": "absences",
-      "label": "Absences",
-      "where": {
-        "field": "status",
-        "op": "in",
-        "value": {
-          "setting": "absentStatuses"
-        }
-      },
-      "better": "down"
-    },
-    {
-      "kind": "count",
-      "key": "tardies",
-      "label": "Tardies",
-      "where": {
-        "field": "status",
-        "op": "in",
-        "value": {
-          "setting": "tardyStatuses"
-        }
-      },
-      "better": "down"
-    },
-    {
-      "kind": "share",
-      "key": "absenceRate",
-      "label": "Absence rate",
-      "of": {
-        "field": "status",
-        "op": "in",
-        "value": {
-          "setting": "absentStatuses"
-        }
-      },
+      "kind": "ratio",
+      "key": "absenceShare",
+      "label": "Share of school days missed",
+      "numerator": "absentDays",
+      "denominator": "schoolDays",
       "format": "percent",
       "decimals": 1,
       "better": "down"
     },
     {
       "kind": "groupsMeeting",
-      "key": "students",
-      "label": "Students",
-      "by": "student",
-      "metric": "records",
-      "op": "gte",
-      "value": 1
-    },
-    {
-      "kind": "groupsMeeting",
       "key": "chronicStudents",
       "label": "Students chronically absent",
-      "by": "student",
-      "metric": "absenceRate",
+      "by": "studentKey",
+      "metric": "absenceShare",
       "op": "gte",
       "value": {
         "setting": "chronicThreshold"
+      },
+      "atLeast": {
+        "metric": "schoolDays",
+        "value": 10
       },
       "better": "down"
     }
   ],
   "views": {
     "monthly": {
-      "summary": "One month of attendance, with each week shown.",
+      "summary": "One month of absences and tardies, with each week shown.",
       "dateField": "date",
       "kicker": "Attendance report",
       "title": "{period}",
-      "standfirst": "Attendance was {attendanceRate} in {period}, {trend:attendanceRate|up from {attendanceRate@previous} in {previous}|down from {attendanceRate@previous} in {previous}|level with {previous}}. There were {absences} absences and {tardies} tardies.",
+      "standfirst": [
+        "Attendance was {attendanceRate} in {period}. {studentsAbsent} students were absent for {absentDays} days between them, and there were {tardyDays} days with a tardy.",
+        "{studentsAbsent} students were absent for {absentDays} days between them in {period}, and there were {tardyDays} days with a tardy."
+      ],
       "notes": [
-        "Data through {asOf}, {rowCount} records. The attendance rate is the share of records not marked absent. A tardy counts as attending.",
-        "A student counts as chronically absent after missing {setting.chronicThreshold}% or more of their own days in the period shown. Students are counted, not named, unless names are turned on under Targets and rules."
+        "Data through {asOf}. The file lists absences and tardies only. An attendance rate is shown once the number of students enrolled in each division is typed in under Targets and rules: every enrolled student counts as present on each school day the file does not list them absent. A day absent is one student away for all or part of one day, however many classes were missed.",
+        "School days are the dates with at least one absence or tardy in the file. A student counts as chronically absent after missing {setting.chronicThreshold}% or more of the school days in the period shown, and nobody is counted in a period with fewer than 10 school days. Students are counted, not named, unless names are turned on under Targets and rules."
       ],
       "blocks": [
         {
@@ -240,20 +399,25 @@
           "id": "headline",
           "figures": [
             {
-              "metric": "attendanceRate"
+              "metric": "attendanceRate",
+              "needsValue": "attendanceRate",
+              "detail": "{enrolled} students enrolled, {schoolDays} school days"
             },
             {
-              "metric": "absences"
+              "metric": "absentDays",
+              "detail": "{unexcusedDays} of them unexcused"
             },
             {
-              "metric": "tardies"
+              "metric": "tardyDays"
+            },
+            {
+              "metric": "studentsAbsent",
+              "detail": "Absent on at least one day"
             },
             {
               "metric": "chronicStudents",
-              "needs": [
-                "student"
-              ],
-              "detail": "of {students} students"
+              "needsValue": "chronicStudents",
+              "detail": "Missed {setting.chronicThreshold}% or more of {schoolDays} school days"
             }
           ]
         },
@@ -263,8 +427,28 @@
           "title": "Over time"
         },
         {
-          "kind": "lines",
+          "kind": "columns",
           "id": "trend",
+          "caption": "Days absent and days tardy by week. Weeks start on Monday.",
+          "series": [
+            {
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            }
+          ],
+          "range": {
+            "each": "week"
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "rateTrend",
+          "needsValue": "attendanceRate",
+          "zoom": true,
           "caption": "Attendance rate by week. Weeks start on Monday.",
           "series": [
             {
@@ -274,8 +458,7 @@
           ],
           "range": {
             "each": "week"
-          },
-          "zoom": true
+          }
         },
         {
           "kind": "section",
@@ -286,77 +469,71 @@
         {
           "kind": "table",
           "id": "divisionTable",
-          "caption": "Attendance, absences and tardies in each division.",
+          "caption": "Absences and tardies in each division.",
           "by": "division",
           "rowLabel": "Division",
+          "order": "name",
           "columns": [
+            {
+              "metric": "enrolled",
+              "label": "Enrolled",
+              "needsValue": "attendanceRate"
+            },
             {
               "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "label": "Attendance rate",
+              "needsValue": "attendanceRate"
             },
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
-            }
-          ]
-        },
-        {
-          "kind": "table",
-          "id": "divisionChronic",
-          "caption": "Students in each division, and how many are chronically absent.",
-          "by": "division",
-          "rowLabel": "Division",
-          "needs": [
-            "student"
-          ],
-          "columns": [
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
             {
-              "metric": "students",
-              "label": "Students"
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            },
+            {
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             },
             {
               "metric": "chronicStudents",
-              "label": "Chronically absent"
+              "label": "Chronically absent",
+              "needsValue": "chronicStudents"
             }
           ]
         },
         {
           "kind": "section",
           "id": "byGrade",
-          "title": "By grade",
-          "needs": [
-            "grade"
-          ]
+          "title": "By grade"
         },
         {
           "kind": "table",
           "id": "gradeTable",
-          "caption": "Absences, tardies and attendance rate in each grade.",
-          "by": "grade",
+          "caption": "Absences and tardies in each grade.",
+          "by": "gradeLevel",
           "rowLabel": "Grade",
-          "needs": [
-            "grade"
-          ],
-          "limit": 20,
+          "order": "name",
+          "limit": 30,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
+              "metric": "tardyDays",
+              "label": "Days tardy"
             },
             {
-              "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             }
-          ],
-          "order": "name"
+          ]
         },
         {
           "kind": "section",
@@ -366,8 +543,8 @@
         {
           "kind": "bars",
           "id": "weekdayBars",
-          "caption": "Share of records marked absent, by day of the week.",
-          "metric": "absenceRate",
+          "caption": "Days absent, by day of the week.",
+          "metric": "absentDays",
           "by": "weekday",
           "groups": [
             "Monday",
@@ -378,41 +555,54 @@
           ]
         },
         {
+          "kind": "section",
+          "id": "byReason",
+          "title": "By reason",
+          "needs": [
+            "excuse"
+          ]
+        },
+        {
           "kind": "table",
           "id": "reasonTable",
-          "caption": "Absences by reason.",
-          "by": "reason",
+          "caption": "Days absent by the reason recorded.",
+          "by": "excuse",
           "rowLabel": "Reason",
           "needs": [
-            "reason"
+            "excuse"
           ],
-          "limit": 10,
+          "limit": 12,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "classesMissed",
+              "label": "Classes or roll calls missed"
             }
           ]
         },
         {
           "kind": "table",
           "id": "studentTable",
-          "caption": "The 15 students with the most absences.",
+          "caption": "The 15 students with the most days absent.",
           "by": "student",
           "rowLabel": "Student",
-          "needs": [
-            "student"
-          ],
           "showWhen": "showStudents",
           "limit": 15,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "absenceRate",
-              "label": "Absence rate"
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
             }
           ]
         },
@@ -421,6 +611,9 @@
           "id": "standsOut",
           "title": "What stands out",
           "items": [
+            {
+              "text": "Attendance was {attendanceRate}: {absentDays} days absent out of {possibleDays} student days ({enrolled} students over {schoolDays} school days)."
+            },
             {
               "group": {
                 "by": "division",
@@ -431,23 +624,35 @@
             },
             {
               "group": {
-                "by": "weekday",
-                "metric": "absenceRate",
+                "by": "division",
+                "metric": "absentDays",
                 "pick": "highest"
               },
-              "text": "{group} had the highest absence rate, {absenceRate} of records."
+              "text": "{group} had the most days absent, {absentDays}."
             },
             {
-              "needs": [
-                "student"
-              ],
               "when": {
-                "metric": "chronicStudents",
-                "part": "value",
+                "metric": "absentDays",
                 "op": "gt",
                 "value": 0
               },
-              "text": "{chronicStudents} of {chronicStudents.rows} students missed {setting.chronicThreshold}% or more of their days."
+              "text": "{unexcusedDays} of the {absentDays} days absent were unexcused."
+            },
+            {
+              "group": {
+                "by": "weekday",
+                "metric": "absentDays",
+                "pick": "highest"
+              },
+              "text": "{group} had the most days absent of any day of the week, {absentDays}."
+            },
+            {
+              "when": {
+                "metric": "chronicStudents",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of the {schoolDays} school days."
             }
           ]
         },
@@ -455,19 +660,22 @@
           "kind": "narrative",
           "id": "notes",
           "title": "Notes",
-          "prompt": "Anything a reader should know about this period, such as a stretch of illness, a closure or a change in how absences are marked."
+          "prompt": "Anything a reader should know about this month, such as a stretch of illness, a closure or a change in how absences are marked."
         }
       ]
     },
     "quarterly": {
-      "summary": "One quarter of attendance, with each week shown.",
+      "summary": "One quarter of absences and tardies, with each week shown.",
       "dateField": "date",
       "kicker": "Attendance report",
       "title": "{period}",
-      "standfirst": "Attendance was {attendanceRate} in {period}, {trend:attendanceRate|up from {attendanceRate@previous} in {previous}|down from {attendanceRate@previous} in {previous}|level with {previous}}. There were {absences} absences and {tardies} tardies.",
+      "standfirst": [
+        "Attendance was {attendanceRate} in {period}. {studentsAbsent} students were absent for {absentDays} days between them, and there were {tardyDays} days with a tardy.",
+        "{studentsAbsent} students were absent for {absentDays} days between them in {period}, and there were {tardyDays} days with a tardy."
+      ],
       "notes": [
-        "Data through {asOf}, {rowCount} records. The attendance rate is the share of records not marked absent. A tardy counts as attending.",
-        "A student counts as chronically absent after missing {setting.chronicThreshold}% or more of their own days in the period shown. Students are counted, not named, unless names are turned on under Targets and rules."
+        "Data through {asOf}. The file lists absences and tardies only. An attendance rate is shown once the number of students enrolled in each division is typed in under Targets and rules: every enrolled student counts as present on each school day the file does not list them absent. A day absent is one student away for all or part of one day, however many classes were missed.",
+        "School days are the dates with at least one absence or tardy in the file. A student counts as chronically absent after missing {setting.chronicThreshold}% or more of the school days in the period shown, and nobody is counted in a period with fewer than 10 school days. Students are counted, not named, unless names are turned on under Targets and rules."
       ],
       "blocks": [
         {
@@ -475,20 +683,25 @@
           "id": "headline",
           "figures": [
             {
-              "metric": "attendanceRate"
+              "metric": "attendanceRate",
+              "needsValue": "attendanceRate",
+              "detail": "{enrolled} students enrolled, {schoolDays} school days"
             },
             {
-              "metric": "absences"
+              "metric": "absentDays",
+              "detail": "{unexcusedDays} of them unexcused"
             },
             {
-              "metric": "tardies"
+              "metric": "tardyDays"
+            },
+            {
+              "metric": "studentsAbsent",
+              "detail": "Absent on at least one day"
             },
             {
               "metric": "chronicStudents",
-              "needs": [
-                "student"
-              ],
-              "detail": "of {students} students"
+              "needsValue": "chronicStudents",
+              "detail": "Missed {setting.chronicThreshold}% or more of {schoolDays} school days"
             }
           ]
         },
@@ -498,8 +711,28 @@
           "title": "Over time"
         },
         {
-          "kind": "lines",
+          "kind": "columns",
           "id": "trend",
+          "caption": "Days absent and days tardy by week. Weeks start on Monday.",
+          "series": [
+            {
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            }
+          ],
+          "range": {
+            "each": "week"
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "rateTrend",
+          "needsValue": "attendanceRate",
+          "zoom": true,
           "caption": "Attendance rate by week. Weeks start on Monday.",
           "series": [
             {
@@ -509,8 +742,7 @@
           ],
           "range": {
             "each": "week"
-          },
-          "zoom": true
+          }
         },
         {
           "kind": "section",
@@ -521,77 +753,71 @@
         {
           "kind": "table",
           "id": "divisionTable",
-          "caption": "Attendance, absences and tardies in each division.",
+          "caption": "Absences and tardies in each division.",
           "by": "division",
           "rowLabel": "Division",
+          "order": "name",
           "columns": [
+            {
+              "metric": "enrolled",
+              "label": "Enrolled",
+              "needsValue": "attendanceRate"
+            },
             {
               "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "label": "Attendance rate",
+              "needsValue": "attendanceRate"
             },
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
-            }
-          ]
-        },
-        {
-          "kind": "table",
-          "id": "divisionChronic",
-          "caption": "Students in each division, and how many are chronically absent.",
-          "by": "division",
-          "rowLabel": "Division",
-          "needs": [
-            "student"
-          ],
-          "columns": [
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
             {
-              "metric": "students",
-              "label": "Students"
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            },
+            {
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             },
             {
               "metric": "chronicStudents",
-              "label": "Chronically absent"
+              "label": "Chronically absent",
+              "needsValue": "chronicStudents"
             }
           ]
         },
         {
           "kind": "section",
           "id": "byGrade",
-          "title": "By grade",
-          "needs": [
-            "grade"
-          ]
+          "title": "By grade"
         },
         {
           "kind": "table",
           "id": "gradeTable",
-          "caption": "Absences, tardies and attendance rate in each grade.",
-          "by": "grade",
+          "caption": "Absences and tardies in each grade.",
+          "by": "gradeLevel",
           "rowLabel": "Grade",
-          "needs": [
-            "grade"
-          ],
-          "limit": 20,
+          "order": "name",
+          "limit": 30,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
+              "metric": "tardyDays",
+              "label": "Days tardy"
             },
             {
-              "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             }
-          ],
-          "order": "name"
+          ]
         },
         {
           "kind": "section",
@@ -601,8 +827,8 @@
         {
           "kind": "bars",
           "id": "weekdayBars",
-          "caption": "Share of records marked absent, by day of the week.",
-          "metric": "absenceRate",
+          "caption": "Days absent, by day of the week.",
+          "metric": "absentDays",
           "by": "weekday",
           "groups": [
             "Monday",
@@ -613,41 +839,54 @@
           ]
         },
         {
+          "kind": "section",
+          "id": "byReason",
+          "title": "By reason",
+          "needs": [
+            "excuse"
+          ]
+        },
+        {
           "kind": "table",
           "id": "reasonTable",
-          "caption": "Absences by reason.",
-          "by": "reason",
+          "caption": "Days absent by the reason recorded.",
+          "by": "excuse",
           "rowLabel": "Reason",
           "needs": [
-            "reason"
+            "excuse"
           ],
-          "limit": 10,
+          "limit": 12,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "classesMissed",
+              "label": "Classes or roll calls missed"
             }
           ]
         },
         {
           "kind": "table",
           "id": "studentTable",
-          "caption": "The 15 students with the most absences.",
+          "caption": "The 15 students with the most days absent.",
           "by": "student",
           "rowLabel": "Student",
-          "needs": [
-            "student"
-          ],
           "showWhen": "showStudents",
           "limit": 15,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "absenceRate",
-              "label": "Absence rate"
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
             }
           ]
         },
@@ -656,6 +895,9 @@
           "id": "standsOut",
           "title": "What stands out",
           "items": [
+            {
+              "text": "Attendance was {attendanceRate}: {absentDays} days absent out of {possibleDays} student days ({enrolled} students over {schoolDays} school days)."
+            },
             {
               "group": {
                 "by": "division",
@@ -666,23 +908,35 @@
             },
             {
               "group": {
-                "by": "weekday",
-                "metric": "absenceRate",
+                "by": "division",
+                "metric": "absentDays",
                 "pick": "highest"
               },
-              "text": "{group} had the highest absence rate, {absenceRate} of records."
+              "text": "{group} had the most days absent, {absentDays}."
             },
             {
-              "needs": [
-                "student"
-              ],
               "when": {
-                "metric": "chronicStudents",
-                "part": "value",
+                "metric": "absentDays",
                 "op": "gt",
                 "value": 0
               },
-              "text": "{chronicStudents} of {chronicStudents.rows} students missed {setting.chronicThreshold}% or more of their days."
+              "text": "{unexcusedDays} of the {absentDays} days absent were unexcused."
+            },
+            {
+              "group": {
+                "by": "weekday",
+                "metric": "absentDays",
+                "pick": "highest"
+              },
+              "text": "{group} had the most days absent of any day of the week, {absentDays}."
+            },
+            {
+              "when": {
+                "metric": "chronicStudents",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of the {schoolDays} school days."
             }
           ]
         },
@@ -690,19 +944,22 @@
           "kind": "narrative",
           "id": "notes",
           "title": "Notes",
-          "prompt": "Anything a reader should know about this period, such as a stretch of illness, a closure or a change in how absences are marked."
+          "prompt": "Anything a reader should know about this quarter, such as a stretch of illness, a closure or a change in how absences are marked."
         }
       ]
     },
     "annual": {
-      "summary": "One year of attendance, with each month shown. The year starts on 1 July.",
+      "summary": "One year of absences and tardies, with each month shown. The year starts on 1 July.",
       "dateField": "date",
       "kicker": "Attendance report",
       "title": "{period}",
-      "standfirst": "Attendance was {attendanceRate} in {period}, {trend:attendanceRate|up from {attendanceRate@previous} in {previous}|down from {attendanceRate@previous} in {previous}|level with {previous}}. There were {absences} absences and {tardies} tardies.",
+      "standfirst": [
+        "Attendance was {attendanceRate} in {period}. {studentsAbsent} students were absent for {absentDays} days between them, and there were {tardyDays} days with a tardy.",
+        "{studentsAbsent} students were absent for {absentDays} days between them in {period}, and there were {tardyDays} days with a tardy."
+      ],
       "notes": [
-        "Data through {asOf}, {rowCount} records. The attendance rate is the share of records not marked absent. A tardy counts as attending.",
-        "A student counts as chronically absent after missing {setting.chronicThreshold}% or more of their own days in the period shown. Students are counted, not named, unless names are turned on under Targets and rules."
+        "Data through {asOf}. The file lists absences and tardies only. An attendance rate is shown once the number of students enrolled in each division is typed in under Targets and rules: every enrolled student counts as present on each school day the file does not list them absent. A day absent is one student away for all or part of one day, however many classes were missed.",
+        "School days are the dates with at least one absence or tardy in the file. A student counts as chronically absent after missing {setting.chronicThreshold}% or more of the school days in the period shown, and nobody is counted in a period with fewer than 10 school days. Students are counted, not named, unless names are turned on under Targets and rules."
       ],
       "blocks": [
         {
@@ -710,20 +967,25 @@
           "id": "headline",
           "figures": [
             {
-              "metric": "attendanceRate"
+              "metric": "attendanceRate",
+              "needsValue": "attendanceRate",
+              "detail": "{enrolled} students enrolled, {schoolDays} school days"
             },
             {
-              "metric": "absences"
+              "metric": "absentDays",
+              "detail": "{unexcusedDays} of them unexcused"
             },
             {
-              "metric": "tardies"
+              "metric": "tardyDays"
+            },
+            {
+              "metric": "studentsAbsent",
+              "detail": "Absent on at least one day"
             },
             {
               "metric": "chronicStudents",
-              "needs": [
-                "student"
-              ],
-              "detail": "of {students} students"
+              "needsValue": "chronicStudents",
+              "detail": "Missed {setting.chronicThreshold}% or more of {schoolDays} school days"
             }
           ]
         },
@@ -733,8 +995,28 @@
           "title": "Over time"
         },
         {
-          "kind": "lines",
+          "kind": "columns",
           "id": "trend",
+          "caption": "Days absent and days tardy by month.",
+          "series": [
+            {
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            }
+          ],
+          "range": {
+            "each": "month"
+          }
+        },
+        {
+          "kind": "lines",
+          "id": "rateTrend",
+          "needsValue": "attendanceRate",
+          "zoom": true,
           "caption": "Attendance rate by month.",
           "series": [
             {
@@ -744,8 +1026,7 @@
           ],
           "range": {
             "each": "month"
-          },
-          "zoom": true
+          }
         },
         {
           "kind": "section",
@@ -756,77 +1037,71 @@
         {
           "kind": "table",
           "id": "divisionTable",
-          "caption": "Attendance, absences and tardies in each division.",
+          "caption": "Absences and tardies in each division.",
           "by": "division",
           "rowLabel": "Division",
+          "order": "name",
           "columns": [
+            {
+              "metric": "enrolled",
+              "label": "Enrolled",
+              "needsValue": "attendanceRate"
+            },
             {
               "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "label": "Attendance rate",
+              "needsValue": "attendanceRate"
             },
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
-            }
-          ]
-        },
-        {
-          "kind": "table",
-          "id": "divisionChronic",
-          "caption": "Students in each division, and how many are chronically absent.",
-          "by": "division",
-          "rowLabel": "Division",
-          "needs": [
-            "student"
-          ],
-          "columns": [
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
             {
-              "metric": "students",
-              "label": "Students"
+              "metric": "tardyDays",
+              "label": "Days tardy"
+            },
+            {
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             },
             {
               "metric": "chronicStudents",
-              "label": "Chronically absent"
+              "label": "Chronically absent",
+              "needsValue": "chronicStudents"
             }
           ]
         },
         {
           "kind": "section",
           "id": "byGrade",
-          "title": "By grade",
-          "needs": [
-            "grade"
-          ]
+          "title": "By grade"
         },
         {
           "kind": "table",
           "id": "gradeTable",
-          "caption": "Absences, tardies and attendance rate in each grade.",
-          "by": "grade",
+          "caption": "Absences and tardies in each grade.",
+          "by": "gradeLevel",
           "rowLabel": "Grade",
-          "needs": [
-            "grade"
-          ],
-          "limit": 20,
+          "order": "name",
+          "limit": 30,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "tardies",
-              "label": "Tardies"
+              "metric": "tardyDays",
+              "label": "Days tardy"
             },
             {
-              "metric": "attendanceRate",
-              "label": "Attendance rate"
+              "metric": "studentsAbsent",
+              "label": "Students absent"
             }
-          ],
-          "order": "name"
+          ]
         },
         {
           "kind": "section",
@@ -836,8 +1111,8 @@
         {
           "kind": "bars",
           "id": "weekdayBars",
-          "caption": "Share of records marked absent, by day of the week.",
-          "metric": "absenceRate",
+          "caption": "Days absent, by day of the week.",
+          "metric": "absentDays",
           "by": "weekday",
           "groups": [
             "Monday",
@@ -848,41 +1123,54 @@
           ]
         },
         {
+          "kind": "section",
+          "id": "byReason",
+          "title": "By reason",
+          "needs": [
+            "excuse"
+          ]
+        },
+        {
           "kind": "table",
           "id": "reasonTable",
-          "caption": "Absences by reason.",
-          "by": "reason",
+          "caption": "Days absent by the reason recorded.",
+          "by": "excuse",
           "rowLabel": "Reason",
           "needs": [
-            "reason"
+            "excuse"
           ],
-          "limit": 10,
+          "limit": 12,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
+            },
+            {
+              "metric": "classesMissed",
+              "label": "Classes or roll calls missed"
             }
           ]
         },
         {
           "kind": "table",
           "id": "studentTable",
-          "caption": "The 15 students with the most absences.",
+          "caption": "The 15 students with the most days absent.",
           "by": "student",
           "rowLabel": "Student",
-          "needs": [
-            "student"
-          ],
           "showWhen": "showStudents",
           "limit": 15,
           "columns": [
             {
-              "metric": "absences",
-              "label": "Absences"
+              "metric": "absentDays",
+              "label": "Days absent"
             },
             {
-              "metric": "absenceRate",
-              "label": "Absence rate"
+              "metric": "unexcusedDays",
+              "label": "Unexcused"
+            },
+            {
+              "metric": "tardyDays",
+              "label": "Days tardy"
             }
           ]
         },
@@ -891,6 +1179,9 @@
           "id": "standsOut",
           "title": "What stands out",
           "items": [
+            {
+              "text": "Attendance was {attendanceRate}: {absentDays} days absent out of {possibleDays} student days ({enrolled} students over {schoolDays} school days)."
+            },
             {
               "group": {
                 "by": "division",
@@ -901,23 +1192,35 @@
             },
             {
               "group": {
-                "by": "weekday",
-                "metric": "absenceRate",
+                "by": "division",
+                "metric": "absentDays",
                 "pick": "highest"
               },
-              "text": "{group} had the highest absence rate, {absenceRate} of records."
+              "text": "{group} had the most days absent, {absentDays}."
             },
             {
-              "needs": [
-                "student"
-              ],
               "when": {
-                "metric": "chronicStudents",
-                "part": "value",
+                "metric": "absentDays",
                 "op": "gt",
                 "value": 0
               },
-              "text": "{chronicStudents} of {chronicStudents.rows} students missed {setting.chronicThreshold}% or more of their days."
+              "text": "{unexcusedDays} of the {absentDays} days absent were unexcused."
+            },
+            {
+              "group": {
+                "by": "weekday",
+                "metric": "absentDays",
+                "pick": "highest"
+              },
+              "text": "{group} had the most days absent of any day of the week, {absentDays}."
+            },
+            {
+              "when": {
+                "metric": "chronicStudents",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of the {schoolDays} school days."
             }
           ]
         },
@@ -925,7 +1228,7 @@
           "kind": "narrative",
           "id": "notes",
           "title": "Notes",
-          "prompt": "Anything a reader should know about this period, such as a stretch of illness, a closure or a change in how absences are marked."
+          "prompt": "Anything a reader should know about this year, such as a stretch of illness, a closure or a change in how absences are marked."
         }
       ]
     }

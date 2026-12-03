@@ -37,15 +37,18 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 ## Template vocabulary (the contract M1 and M3 implement)
 
 - **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key.
-- **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds).
-- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
+- **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds, and `amounts`: a number for each named group, such as students enrolled in each division).
+- **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided; an empty side can be read as zero), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
-- **metrics**: count, sum, mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
+- **metrics**: count, sum (rows with nothing to add can total zero), distinct (how many different values, such as students or school days; it can ignore the narrowing to one group), entered (numbers a person typed for each group, such as enrolment, added up for the groups in scope and optionally multiplied by another metric), mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric; it can give no count when the period is too short to judge), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
 - **needs**: a block, figure or sentence can name fields it needs, and is left out when the data lacks them. A view can name fields too; a file lacking one gets a message in place of that view.
 - **showWhen**: a block can sit behind a yes-or-no setting, such as a table that names students.
+- **needsValue**: a block, key figure or table column can name a metric, and is left out while that metric has no value, such as a rate that waits on enrolment.
+- **first date**: a template can start its figures on the first date in the file instead of the start of that month, so the weeks before the file begins read as not covered.
+- **one view, own name**: a view can carry its own label ("Whole file") and have no date field, for a file that is one summary with no dates. The opening paragraph can be a list of wordings; the first whose numbers are all there is used.
 - **planned amounts**: a metric can count the whole period, past the end of the data, for amounts set in advance such as a budget. A template can say which rows count toward how far the data runs (for a budget, rows with an actual amount).
 - **monthly files and files with no dates**: a file whose dates are all the first of a month is read as one row per month and runs to the end of its last month. A file with no date column counts every row toward the period that holds the day it was loaded.
 - **weeks**: charts can run week by week inside a period. Weeks start on Monday.
@@ -183,6 +186,20 @@ Data controls: a choice at load time between "keep on this computer" and "this s
 
 **Decision needed before this milestone:** GitHub Pages is the default. The site would be public, like the repo. That is safe because the app holds no data, but anyone could use it. Say so if it should sit somewhere private.
 
+## M10: Attendance from the two real exports
+
+- [x] Done
+
+Added after M9, when two real attendance exports (names removed) arrived. They did not match the shape M8 assumed, so attendance was rebuilt.
+
+**Builds:** Division Attendance rewritten for a list of absences and tardies with no present rows (the Blackbaud shape): a day absent is counted once per student however many classes were missed, grades are sorted into divisions by rules the user can edit, and an attendance rate appears once enrolment per division is typed in. A new Attendance Summary template for one row of totals per student with no dates (the Orah shape). Two made-up samples generated from one made-up term, so they agree with each other.
+
+**Engine and app additions:** a lone dash in a number column reads as empty; `distinct` and `entered` metrics; `amounts` settings with an editor; `needsValue`; `atLeast` on group counts; `startsAtFirstDate`; a view with its own label and no date field; alternative opening paragraphs; breakdowns sort rows into groups once and measure each group from its own rows. The M8 attendance template, sample and tests were replaced.
+
+**Files:** `templates/division-attendance.json` (version 2), `templates/attendance-summary.json`, `samples/attendance-absences-sample.csv`, `samples/attendance-summary-sample.csv`, `scripts/make-attendance-sample.ts`, `src/templates/schema.ts`, `src/engine/evaluate.ts`, `src/engine/derive.ts`, `src/data/coerce.ts`, `src/ui/SettingsPanel.tsx`, `src/report/*`, `tests/attendance.test.ts`, `tests/e2e/attendance.spec.ts`, `tests/real/attendance.real.test.ts`.
+
+**Verified by:** acceptance check 6. Hand-counted small files for both templates; both samples against counts worked out from the files' text; both real exports against totals counted from the workbook cells, including the summary's own rate column for every student. No student name appears in either report or its HTML export with the names setting off.
+
 ---
 
 ## After M9: Phase 4 review
@@ -191,4 +208,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8.

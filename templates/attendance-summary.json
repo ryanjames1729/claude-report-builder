@@ -1,0 +1,494 @@
+{
+  "id": "attendance-summary",
+  "name": "Attendance Summary",
+  "description": "Attendance rate, days absent and days tardy from a file with one row of totals per student. Students are counted, not named.",
+  "version": 1,
+  "thumb": "bars",
+  "source": "Orah attendance summary, or any per-student totals",
+  "datasetName": "Attendance summary",
+  "defaultRetention": "session",
+  "fields": [
+    {
+      "key": "presentDays",
+      "label": "Present days",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "present days",
+        "days present"
+      ]
+    },
+    {
+      "key": "unexcusedAbsenceDays",
+      "label": "Unexcused absence days",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "unexcused absence days",
+        "unexcused absences",
+        "unexcused days"
+      ]
+    },
+    {
+      "key": "excusedAbsenceDays",
+      "label": "Excused absence days",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "excused absence days",
+        "excused absences",
+        "excused days"
+      ]
+    },
+    {
+      "key": "unexcusedTardyDays",
+      "label": "Unexcused tardy days",
+      "type": "number",
+      "aliases": [
+        "unexcused tardy days",
+        "unexcused tardies",
+        "tardy days",
+        "tardies"
+      ]
+    },
+    {
+      "key": "excusedTardyDays",
+      "label": "Excused tardy days",
+      "type": "number",
+      "aliases": [
+        "excused tardy days",
+        "excused tardies"
+      ]
+    },
+    {
+      "key": "unexcusedAbsenceClasses",
+      "label": "Unexcused absence classes",
+      "type": "number",
+      "aliases": [
+        "unexcused absence classes"
+      ],
+      "help": "Optional. With both class columns the report also counts classes missed."
+    },
+    {
+      "key": "excusedAbsenceClasses",
+      "label": "Excused absence classes",
+      "type": "number",
+      "aliases": [
+        "excused absence classes"
+      ]
+    },
+    {
+      "key": "student",
+      "label": "Student",
+      "type": "text",
+      "aliases": [],
+      "help": "Optional, and never matched for you. Match it only if you want to be able to name students in the report."
+    }
+  ],
+  "settings": [
+    {
+      "key": "chronicThreshold",
+      "label": "Chronic absence starts at",
+      "type": "number",
+      "default": 10,
+      "unit": "%",
+      "help": "The share of a student's days missed."
+    },
+    {
+      "key": "showStudents",
+      "label": "Name students in the report",
+      "type": "boolean",
+      "default": false,
+      "help": "Off by default. Needs the Student column matched. When on, the report adds a table of the students with the most days absent."
+    }
+  ],
+  "derived": [
+    {
+      "kind": "combine",
+      "key": "absentDays",
+      "label": "Days absent",
+      "left": "unexcusedAbsenceDays",
+      "op": "add",
+      "right": "excusedAbsenceDays",
+      "blankAsZero": true
+    },
+    {
+      "kind": "combine",
+      "key": "tardyDays",
+      "label": "Days tardy",
+      "left": "unexcusedTardyDays",
+      "op": "add",
+      "right": "excusedTardyDays",
+      "blankAsZero": true
+    },
+    {
+      "kind": "combine",
+      "key": "attendedDays",
+      "label": "Days attended",
+      "left": "presentDays",
+      "op": "add",
+      "right": "tardyDays",
+      "blankAsZero": true
+    },
+    {
+      "kind": "combine",
+      "key": "daysCounted",
+      "label": "Days counted",
+      "left": "attendedDays",
+      "op": "add",
+      "right": "absentDays",
+      "blankAsZero": true
+    },
+    {
+      "kind": "combine",
+      "key": "absentClasses",
+      "label": "Classes missed",
+      "left": "unexcusedAbsenceClasses",
+      "op": "add",
+      "right": "excusedAbsenceClasses",
+      "blankAsZero": true
+    },
+    {
+      "kind": "combine",
+      "key": "attendedShare",
+      "label": "Share of days attended",
+      "left": "attendedDays",
+      "op": "divide",
+      "right": "daysCounted"
+    },
+    {
+      "kind": "scale",
+      "key": "attendedPercent",
+      "label": "Percent of days attended",
+      "source": "attendedShare",
+      "multiplyBy": 100
+    },
+    {
+      "kind": "combine",
+      "key": "absentShare",
+      "label": "Share of days missed",
+      "left": "absentDays",
+      "op": "divide",
+      "right": "daysCounted"
+    },
+    {
+      "kind": "scale",
+      "key": "absentPercent",
+      "label": "Percent of days missed",
+      "source": "absentShare",
+      "multiplyBy": 100
+    },
+    {
+      "kind": "bucket",
+      "key": "rateBand",
+      "label": "Attendance rate",
+      "source": "attendedPercent",
+      "edges": [
+        79.999,
+        89.999,
+        99.999
+      ],
+      "labels": [
+        "Below 80%",
+        "80 to 89%",
+        "90 to 99%",
+        "100%"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "count",
+      "key": "students",
+      "label": "Students"
+    },
+    {
+      "kind": "sum",
+      "key": "attendedTotal",
+      "label": "Days attended",
+      "field": "attendedDays"
+    },
+    {
+      "kind": "sum",
+      "key": "daysTotal",
+      "label": "Student days",
+      "field": "daysCounted"
+    },
+    {
+      "kind": "ratio",
+      "key": "dailyRate",
+      "label": "Daily attendance rate",
+      "numerator": "attendedTotal",
+      "denominator": "daysTotal",
+      "format": "percent",
+      "decimals": 1,
+      "better": "up"
+    },
+    {
+      "kind": "sum",
+      "key": "absentTotal",
+      "label": "Days absent",
+      "field": "absentDays",
+      "better": "down"
+    },
+    {
+      "kind": "sum",
+      "key": "unexcusedTotal",
+      "label": "Unexcused days absent",
+      "field": "unexcusedAbsenceDays",
+      "blankAsZero": true,
+      "better": "down"
+    },
+    {
+      "kind": "sum",
+      "key": "excusedTotal",
+      "label": "Excused days absent",
+      "field": "excusedAbsenceDays",
+      "blankAsZero": true
+    },
+    {
+      "kind": "sum",
+      "key": "tardyTotal",
+      "label": "Days tardy",
+      "field": "tardyDays",
+      "better": "down"
+    },
+    {
+      "kind": "sum",
+      "key": "classesMissed",
+      "label": "Classes missed",
+      "field": "absentClasses",
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "noAbsence",
+      "label": "Students with no absence",
+      "where": {
+        "field": "absentDays",
+        "op": "eq",
+        "value": 0
+      },
+      "better": "up"
+    },
+    {
+      "kind": "count",
+      "key": "chronicStudents",
+      "label": "Students chronically absent",
+      "where": {
+        "all": [
+          {
+            "field": "absentPercent",
+            "op": "gte",
+            "value": {
+              "setting": "chronicThreshold"
+            }
+          },
+          {
+            "field": "daysCounted",
+            "op": "gte",
+            "value": 10
+          }
+        ]
+      },
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "studentsJudged",
+      "label": "Students with 10 or more days counted",
+      "where": {
+        "field": "daysCounted",
+        "op": "gte",
+        "value": 10
+      }
+    },
+    {
+      "kind": "ratio",
+      "key": "chronicShare",
+      "label": "Share of students chronically absent",
+      "numerator": "chronicStudents",
+      "denominator": "studentsJudged",
+      "format": "percent",
+      "decimals": 1,
+      "better": "down"
+    }
+  ],
+  "views": {
+    "monthly": {
+      "label": "Whole file",
+      "summary": "One summary of everything in the file, for whatever dates it was exported.",
+      "kicker": "Attendance report",
+      "title": "Attendance summary",
+      "standfirst": "Daily attendance was {dailyRate} across {students} students, with {absentTotal} days absent and {tardyTotal} days tardy.",
+      "notes": [
+        "The file has one row of totals per student and no dates, so this report covers whatever dates the file was exported for. Say which in the headline or the summary.",
+        "The daily attendance rate is days attended over days counted, and a tardy day counts as attended. A student counts as chronically absent after missing {setting.chronicThreshold}% or more of their days, and only students with 10 or more days counted are judged. Students are counted, not named, unless names are turned on under Targets and rules."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "dailyRate",
+              "detail": "{attendedTotal} of {daysTotal} student days",
+              "compare": false
+            },
+            {
+              "metric": "absentTotal",
+              "detail": "{unexcusedTotal} unexcused, {excusedTotal} excused",
+              "compare": false
+            },
+            {
+              "metric": "tardyTotal",
+              "compare": false
+            },
+            {
+              "metric": "noAbsence",
+              "detail": "Of {students} students",
+              "compare": false
+            },
+            {
+              "metric": "chronicStudents",
+              "needsValue": "chronicShare",
+              "detail": "Missed {setting.chronicThreshold}% or more of their days",
+              "compare": false
+            },
+            {
+              "metric": "classesMissed",
+              "compare": false,
+              "needs": [
+                "unexcusedAbsenceClasses",
+                "excusedAbsenceClasses"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "spread",
+          "title": "How attendance is spread"
+        },
+        {
+          "kind": "bars",
+          "id": "bandBars",
+          "caption": "Students by their own attendance rate.",
+          "metric": "students",
+          "by": "rateBand",
+          "groups": [
+            "100%",
+            "90 to 99%",
+            "80 to 89%",
+            "Below 80%"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "bandTable",
+          "caption": "Days absent and days tardy, by the student's attendance rate.",
+          "by": "rateBand",
+          "rowLabel": "Attendance rate",
+          "groups": [
+            "100%",
+            "90 to 99%",
+            "80 to 89%",
+            "Below 80%"
+          ],
+          "columns": [
+            {
+              "metric": "students",
+              "label": "Students"
+            },
+            {
+              "metric": "absentTotal",
+              "label": "Days absent"
+            },
+            {
+              "metric": "unexcusedTotal",
+              "label": "Unexcused"
+            },
+            {
+              "metric": "tardyTotal",
+              "label": "Days tardy"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "studentTable",
+          "caption": "The 15 students with the most days absent.",
+          "by": "student",
+          "rowLabel": "Student",
+          "needs": [
+            "student"
+          ],
+          "showWhen": "showStudents",
+          "limit": 15,
+          "columns": [
+            {
+              "metric": "absentTotal",
+              "label": "Days absent"
+            },
+            {
+              "metric": "unexcusedTotal",
+              "label": "Unexcused"
+            },
+            {
+              "metric": "tardyTotal",
+              "label": "Days tardy"
+            },
+            {
+              "metric": "dailyRate",
+              "label": "Attendance rate"
+            }
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "text": "{noAbsence} of {students} students had no absence."
+            },
+            {
+              "when": {
+                "metric": "absentTotal",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{unexcusedTotal} of the {absentTotal} days absent were unexcused."
+            },
+            {
+              "when": {
+                "metric": "chronicStudents",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of their days."
+            },
+            {
+              "needs": [
+                "unexcusedAbsenceClasses",
+                "excusedAbsenceClasses"
+              ],
+              "when": {
+                "metric": "classesMissed",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{classesMissed} classes were missed in all."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "notes",
+          "title": "Notes",
+          "prompt": "Say which dates this covers, and anything a reader should know about them."
+        }
+      ]
+    }
+  }
+}

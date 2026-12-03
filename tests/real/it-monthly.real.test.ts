@@ -19,7 +19,7 @@ import { validateTemplate, type KeywordRule } from '../../src/templates/schema';
  */
 const dir = process.env.REPORT_BUILDER_REAL_DATA;
 const files = dir && existsSync(dir) ? readdirSync(dir) : [];
-const xlsx = files.find((f) => f.endsWith('.xlsx'));
+const xlsx = files.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 const csv = files.find((f) => f.endsWith('.csv'));
 
 const loaded = validateTemplate(JSON.parse(readFileSync(new URL('../../templates/it-tickets.json', import.meta.url), 'utf8')));

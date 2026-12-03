@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Engine } from '../engine/evaluate';
-import { checkSettingValue, type KeywordRule, type Setting, type Template } from '../templates/schema';
+import { checkSettingValue, type Amount, type KeywordRule, type Setting, type Template } from '../templates/schema';
 import { count, plural } from './format';
 import { Icon } from './Icon';
 
@@ -120,6 +120,62 @@ function RulesEditor({ setting, rules, template, engine, onChange }: RulesEditor
   );
 }
 
+interface AmountsEditorProps {
+  setting: Setting;
+  amounts: Amount[];
+  template: Template;
+  engine: Engine;
+  onChange: (amounts: Amount[]) => void;
+}
+
+/** A number for each group, such as the students enrolled in each division. Groups found in the data are listed even before they have a number. */
+function AmountsEditor({ setting, amounts, template, engine, onChange }: AmountsEditorProps) {
+  const metric = template.metrics.find((m) => m.kind === 'entered' && m.setting === setting.key);
+  const field = metric?.kind === 'entered' ? metric.by : undefined;
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+  const inData: string[] = [];
+  if (field) {
+    for (const row of engine.rows) {
+      const name = row[field];
+      if (typeof name === 'string' && name.trim() !== '' && !inData.some((known) => same(known, name))) inData.push(name.trim());
+    }
+  }
+  const listed = [...amounts, ...inData.filter((name) => !amounts.some((entry) => same(entry.label, name))).map((label) => ({ label, value: 0 }))];
+  const waiting = inData.filter((name) => !(listed.find((entry) => same(entry.label, name))!.value > 0));
+
+  return (
+    <div className="rules">
+      <div className="amounts">
+        {listed.map((entry, index) => (
+          <label className="amount" key={entry.label} data-testid="amount">
+            <span>{entry.label}</span>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              placeholder="Not set"
+              aria-label={`${setting.label}: ${entry.label}`}
+              value={entry.value > 0 ? entry.value : ''}
+              onChange={(event) => {
+                const typed = Number(event.target.value);
+                const value = event.target.value === '' || !Number.isFinite(typed) || typed < 0 ? 0 : typed;
+                onChange(listed.map((other, i) => (i === index ? { ...other, value } : other)));
+              }}
+            />
+            {field && !inData.some((name) => same(name, entry.label)) && <span className="muted small">Not in this data</span>}
+          </label>
+        ))}
+      </div>
+      {waiting.length > 0 && (
+        <p className="small" data-testid="amounts-waiting">
+          <strong>No number yet for:</strong> {waiting.join(', ')}. The report leaves out what depends on these numbers until each has one.
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface SettingsPanelProps {
   template: Template;
   engine: Engine;
@@ -218,6 +274,9 @@ export function SettingsPanel({ template, engine, overrides, onChange, onClose }
                   <ListInput label={setting.label} hideLabel value={(value as string[]) ?? []} onCommit={set} />
                   <span className="muted small">Separate entries with commas.</span>
                 </>
+              )}
+              {setting.type === 'amounts' && (
+                <AmountsEditor setting={setting} amounts={(value as Amount[]) ?? []} template={template} engine={engine} onChange={set} />
               )}
               {setting.type === 'keywordRules' && (
                 <RulesEditor setting={setting} rules={(value as KeywordRule[]) ?? []} template={template} engine={engine} onChange={set} />

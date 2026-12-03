@@ -19,6 +19,7 @@ export function KpiTiles({ block, engine, period }: KpiTilesProps) {
     <div className="figures" data-testid="key-figures">
       {block.figures
         .filter((figure) => (figure.needs ?? []).every((field) => engine.hasField(field)))
+        .filter((figure) => !figure.needsValue || engine.value(figure.needsValue, period).value !== null)
         .map((figure) => {
         const metric = engine.template.metrics.find((m) => m.key === figure.metric)!;
         const now = engine.value(figure.metric, period).value;

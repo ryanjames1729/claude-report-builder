@@ -118,7 +118,7 @@ test('the app makes no outside requests and the browser blocks any attempt', asy
 const realDir = process.env.REPORT_BUILDER_REAL_DATA;
 const realFiles = realDir && existsSync(realDir) ? readdirSync(realDir) : [];
 const realCsv = realFiles.find((f) => f.endsWith('.csv'));
-const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
+const realXlsx = realFiles.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 
 test('real help desk export shows 2,947 rows', async ({ page }) => {
   test.skip(!realCsv, 'needs REPORT_BUILDER_REAL_DATA');

@@ -11,12 +11,17 @@ import { validateTemplate, type KeywordRule } from '../../src/templates/schema';
  * The quarterly review from the real workbook, checked against the Q4 2026 review that was
  * made by hand. Needs REPORT_BUILDER_REAL_DATA; skipped otherwise.
  *
- * The topic rules are read from the workbook's Settings tab. The team rules below name the
- * roles as that review used them; they are test settings, not part of the template.
+ * The topic rules are read from the workbook's Settings tab. The team rules are built from the
+ * data and from a local file at test time; they are test settings, not part of the template.
  */
 const dir = process.env.REPORT_BUILDER_REAL_DATA;
 const files = dir && existsSync(dir) ? readdirSync(dir) : [];
-const xlsx = files.find((f) => f.endsWith('.xlsx'));
+const workbook = files.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
+// Names of real people never go in the repo. The one this test needs is read from a file that is not committed:
+// .local/real-settings.json, as { "formerAgent": "..." }. Without it the test is skipped.
+const localSettings = new URL('../../.local/real-settings.json', import.meta.url);
+const formerAgent: string | undefined = existsSync(localSettings) ? JSON.parse(readFileSync(localSettings, 'utf8')).formerAgent : undefined;
+const xlsx = formerAgent ? workbook : undefined;
 
 const loaded = validateTemplate(JSON.parse(readFileSync(new URL('../../templates/it-tickets.json', import.meta.url), 'utf8')));
 if (!loaded.ok) throw new Error(loaded.problems.join('; '));
@@ -29,6 +34,7 @@ function rulesFrom(settings: ParsedSheet): KeywordRule[] {
 }
 
 describe.skipIf(!xlsx)('IT Tickets, quarterly and annual, from the real workbook', async () => {
+  const staff = 'In-house staff';
   let quarterly: Engine;
   let annual: Engine;
   const round = (value: number | null, digits = 1, scale = 1) => (value === null ? null : Number((value * scale).toFixed(digits)));
@@ -37,13 +43,13 @@ describe.skipIf(!xlsx)('IT Tickets, quarterly and annual, from the real workbook
     const sheets = await parseXlsx(new Blob([readFileSync(join(dir!, xlsx))]));
     const tickets = sheets.find((s) => s.name === 'Tickets')!;
     const data = applyMapping(template.fields, autoMatch(template.fields, tickets.columns), tickets);
-    const [partner, staff, formerAgent, nobody] = [tickets.rows[0][tickets.columns.indexOf('Assigned Agent')], 'CDS staff', 'a former agent', 'unassigned'];
+    const [partner, nobody] = [tickets.rows[0][tickets.columns.indexOf('Assigned Agent')], 'unassigned'];
     const settings = {
       topicRules: rulesFrom(sheets.find((s) => s.name === 'Settings')!),
       // The service desk by name, with the agent who worked its queue until early 2026; unassigned
       // tickets in neither team; everyone else is staff.
       teamRules: [
-        { label: String(partner), keywords: [String(partner), formerAgent] },
+        { label: String(partner), keywords: [String(partner), formerAgent!] },
         { label: 'Others', keywords: [nobody] },
       ],
       partnerTeam: String(partner),
@@ -113,17 +119,17 @@ describe.skipIf(!xlsx)('IT Tickets, quarterly and annual, from the real workbook
       ];
     };
     expect(row(partner, 4)).toEqual([422, 25, 65.1, 55.0, 19.7]);
-    expect(row('CDS staff', 4)).toEqual([122, 19, 82.8, 35.1, 146.0]);
+    expect(row(staff, 4)).toEqual([122, 19, 82.8, 35.1, 146.0]);
     expect(row(partner, 3)).toEqual([695, 85, 62.1, 49.9, 24.3]);
-    expect(row('CDS staff', 3)).toEqual([239, 48, 68.7, 35.1, 81.6]);
+    expect(row(staff, 3)).toEqual([239, 48, 68.7, 35.1, 81.6]);
     expect(row(partner, 2)).toEqual([461, 76, 77.6, 61.8, 6.2]);
-    expect(row('CDS staff', 2)).toEqual([146, 31, 65.6, 36.6, 67.8]);
+    expect(row(staff, 2)).toEqual([146, 31, 65.6, 36.6, 67.8]);
     // The review printed this median as 26.2. It is a tie at 26.25, which rounds up here.
     expect(row(partner, 1)).toEqual([471, 49, 61.0, 46.8, 26.3]);
     expect(quarterly.value('medianHoursToResolve', quarters[1], { field: 'assignedTeam', op: 'eq', value: partner }).value).toBeCloseTo(26.25, 6);
-    expect(row('CDS staff', 1)).toEqual([197, 30, 61.3, 31.3, 96.2]);
+    expect(row(staff, 1)).toEqual([197, 30, 61.3, 31.3, 96.2]);
     expect(row(partner, 0)).toEqual([209, 69, 57.6, 26.1, 144.8]);
-    expect(row('CDS staff', 0)).toEqual([76, 28, 54.5, 31.5, 28.8]);
+    expect(row(staff, 0)).toEqual([76, 28, 54.5, 31.5, 28.8]);
   });
 
   it('fills the topic heat table', () => {

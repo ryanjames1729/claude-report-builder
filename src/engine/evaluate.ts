@@ -1,5 +1,5 @@
 import type { RowSet } from '../data/merge';
-import type { Filter, Metric, Template, ViewKey } from '../templates/schema';
+import type { Amount, Filter, Metric, Template, ViewKey } from '../templates/schema';
 import { mean, median, percentile, sum } from './aggregate';
 import { dataEnd, deriveRows } from './derive';
 import { allOf, isBlank, matches, type Row, type Settings } from './filter';
@@ -37,6 +37,8 @@ export interface Coverage {
 export interface BreakdownOptions {
   /** A further condition on top of the metric's own. */
   where?: Filter;
+  /** Look only at these rows. Used when a breakdown sits inside another breakdown. */
+  within?: Row[];
   /** Use exactly these groups, in this order, instead of the ones found in the period. */
   groups?: string[];
 }
@@ -106,25 +108,27 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   Object.assign(settings, overrides);
 
   const yearStart = typeof settings.yearStartMonth === 'number' ? settings.yearStartMonth : DEFAULT_YEAR_START;
-  const asOfFields = template.asOfFields.length ? template.asOfFields : [view.dateField];
+  // A view with no date field of its own is dated by the day the file was loaded.
+  const viewDate = view.dateField ?? '(loaded)';
+  const asOfFields = template.asOfFields.length ? template.asOfFields : view.dateField ? [view.dateField] : [];
   // A date with no time of day stands for the whole day, so data dated 31 March runs to the end of 31 March.
   const wholeDays = asOfFields.every((key) => template.fields.find((field) => field.key === key)?.type === 'date');
   const asOfWhere = template.asOfWhere;
   const ends = dataEnd(data, asOfFields, asOfWhere ? (row) => matches(asOfWhere, row, settings) : undefined);
-  const undated = !data.fieldKeys.includes(view.dateField) && !template.derived.some((d) => d.key === view.dateField);
+  const undated = !data.fieldKeys.includes(viewDate) && !template.derived.some((d) => d.key === viewDate);
   // A file with one row per month, each dated the first, runs to the end of its last month.
   const latest = ends.latest;
   const dataAsOf =
     latest === null ? null : wholeDays && ends.monthly ? nextMonthStart(latest) - 1 : wholeDays ? latest + 86_400_000 - 1 : latest;
   const asOf = givenAsOf ?? dataAsOf ?? (undated ? (loadedAt ?? 0) : 0);
   const rows = deriveRows(template, data, settings, asOf);
-  if (undated) for (const row of rows) row[view.dateField] = asOf;
+  if (undated) for (const row of rows) row[viewDate] = asOf;
   const metrics = new Map(template.metrics.map((m) => [m.key, m]));
   const grain = VIEW_GRAIN[viewKey];
 
   let span: Engine['span'] = null;
   for (const row of rows) {
-    const at = row[view.dateField];
+    const at = row[viewDate];
     if (typeof at !== 'number') continue;
     span = span ? { earliest: Math.min(span.earliest, at), latest: Math.max(span.latest, at) } : { earliest: at, latest: at };
   }
@@ -133,7 +137,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   // (unless it is all there is), and quarterly and annual views stop at the last finished month.
   let reach: Engine['reach'] = null;
   if (span) {
-    let start = monthStart(span.earliest);
+    let start = template.startsAtFirstDate ? Math.floor(span.earliest / 86_400_000) * 86_400_000 : monthStart(span.earliest);
     let end = asOf + 1;
     if (template.completeMonths) {
       const startsOnFirst = new Date(span.earliest).getUTCDate() === 1;
@@ -176,12 +180,12 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   }
 
   /** The rows a metric measures in a period. */
-  function scope(m: Metric, period: Period, where: Filter | undefined): Row[] {
+  function scope(m: Metric, period: Period, where: Filter | undefined, source: Row[] = rows): Row[] {
     const filter = allOf(m.where, where);
     if (m.kind === 'pointInTime') {
       // "Open at month end" for a month still in progress means open as far as the figures go.
       const moment = m.at === 'asOf' ? asOf + 1 : Math.min(period.end, reach?.end ?? asOf + 1);
-      return rows.filter((row) => {
+      return source.filter((row) => {
         const started = row[m.startField];
         const ended = row[m.endField];
         if (typeof started !== 'number' || started >= moment) return false;
@@ -189,10 +193,10 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
         return !filter || matches(filter, row, settings);
       });
     }
-    const dateField = m.dateField ?? view!.dateField;
+    const dateField = m.dateField ?? viewDate;
     const from = m.wholePeriod ? period.start : Math.max(period.start, reach?.start ?? period.start);
     const to = m.wholePeriod ? period.end : Math.min(period.end, reach?.end ?? period.end);
-    return rows.filter((row) => {
+    return source.filter((row) => {
       const at = row[dateField];
       if (typeof at !== 'number' || at < from || at >= to) return false;
       return !filter || matches(filter, row, settings);
@@ -208,18 +212,18 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     return values;
   }
 
-  function value(key: string, period: Period, where?: Filter): MetricResult {
+  function value(key: string, period: Period, where?: Filter, within?: Row[]): MetricResult {
     const m = metric(key);
     if (m.kind === 'ratio') {
-      const top = value(m.numerator, period, allOf(m.where, where));
-      const bottom = value(m.denominator, period, allOf(m.where, where));
+      const top = value(m.numerator, period, allOf(m.where, where), within);
+      const bottom = value(m.denominator, period, allOf(m.where, where), within);
       const ok = top.value !== null && bottom.value !== null && bottom.value !== 0;
       return { value: ok ? top.value! / bottom.value! : null, rows: bottom.rows };
     }
 
     if (m.kind === 'difference') {
-      const left = value(m.of, period, allOf(m.where, where));
-      const right = value(m.minus, period, allOf(m.where, where));
+      const left = value(m.of, period, allOf(m.where, where), within);
+      const right = value(m.minus, period, allOf(m.where, where), within);
       const ok = left.value !== null && right.value !== null;
       return { value: ok ? left.value! - right.value! : null, rows: left.rows };
     }
@@ -229,18 +233,46 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       return { value: reach ? Math.max(0, passed) / (period.end - period.start) : null, rows: 0 };
     }
 
+    if (m.kind === 'entered') {
+      // The groups the rows in scope belong to, whenever those rows are from: a division with no
+      // absence this week still has its students.
+      const filter = allOf(m.where, where);
+      const names = new Set<string>();
+      for (const row of within ?? rows) {
+        if (filter && !matches(filter, row, settings)) continue;
+        const found = row[m.by];
+        if (!isBlank(found)) for (const name of groupNames(found)) names.add(name.trim().toLowerCase());
+      }
+      const amounts = (settings[m.setting] as Amount[] | undefined) ?? [];
+      let total = 0;
+      for (const name of names) {
+        const amount = amounts.find((entry) => entry.label.trim().toLowerCase() === name)?.value ?? 0;
+        // One group without a number makes the total wrong, so there is no total.
+        if (!(amount > 0)) return { value: null, rows: 0 };
+        total += amount;
+      }
+      if (names.size === 0) return { value: null, rows: 0 };
+      if (m.times === undefined) return { value: total, rows: names.size };
+      const other = value(m.times, period, where, within);
+      return { value: other.value === null ? null : total * other.value, rows: other.rows };
+    }
+
     if (m.kind === 'perMonth') {
-      const total = value(m.metric, period, allOf(m.where, where));
+      const total = value(m.metric, period, allOf(m.where, where), within);
       const months = coverage(period)?.months ?? 0;
       return { value: total.value !== null && months > 0 ? total.value / months : null, rows: total.rows };
     }
 
     if (m.kind === 'groupsMeeting') {
+      if (m.atLeast) {
+        const size = value(m.atLeast.metric, period, undefined).value;
+        if (size === null || size < m.atLeast.value) return { value: null, rows: 0 };
+      }
       // A threshold from a setting is typed as a percentage ("10") when what it tests is a percent.
       const fromSetting = typeof m.value === 'number' ? null : (settings[m.value.setting] as number);
       const threshold =
         fromSetting === null ? (m.value as number) : metric(m.metric).format === 'percent' ? fromSetting / 100 : fromSetting;
-      const groups = breakdown(m.metric, period, m.by, { where: allOf(m.where, where) }).filter(
+      const groups = breakdown(m.metric, period, m.by, { where: allOf(m.where, where), within }).filter(
         (group) => group.name !== BLANK_GROUP,
       );
       const passes = (v: number) =>
@@ -249,8 +281,18 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       return { value: hits, rows: groups.length, hits };
     }
 
-    const inScope = scope(m, period, where);
+    // A count that is the same for every group looks at all the rows, however the caller has narrowed them.
+    const everyGroup = m.kind === 'distinct' && m.acrossGroups;
+    const inScope = everyGroup ? scope(m, period, undefined) : scope(m, period, where, within);
     switch (m.kind) {
+      case 'distinct': {
+        const seen = new Set<string>();
+        for (const row of inScope) {
+          const found = row[m.field];
+          if (!isBlank(found)) for (const name of groupNames(found)) seen.add(name);
+        }
+        return { value: seen.size, rows: inScope.length };
+      }
       case 'count':
       case 'pointInTime':
         return { value: inScope.length, rows: inScope.length };
@@ -258,8 +300,10 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
         const hits = inScope.filter((row) => matches(m.of, row, settings)).length;
         return { value: inScope.length ? hits / inScope.length : null, rows: inScope.length, hits };
       }
-      case 'sum':
-        return { value: sum(numbers(inScope, m.field)), rows: inScope.length };
+      case 'sum': {
+        const total = sum(numbers(inScope, m.field));
+        return { value: total === null && m.blankAsZero && inScope.length > 0 ? 0 : total, rows: inScope.length };
+      }
       case 'mean':
         return { value: mean(numbers(inScope, m.field)), rows: inScope.length };
       case 'median':
@@ -269,8 +313,29 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     }
   }
 
+  /**
+   * Rows sorted into the values of a field, read once per field. A breakdown then measures each
+   * group from its own rows, not by searching every row again for every group.
+   */
+  const partitions = new Map<string, Map<string, Row[]>>();
+  function partition(byField: string, source?: Row[]): Map<string, Row[]> {
+    const cached = source ? undefined : partitions.get(byField);
+    if (cached) return cached;
+    const groups = new Map<string, Row[]>();
+    for (const row of source ?? rows) {
+      for (const name of groupNames(row[byField])) {
+        const list = groups.get(name);
+        if (list) list.push(row);
+        else groups.set(name, [row]);
+      }
+    }
+    if (!source) partitions.set(byField, groups);
+    return groups;
+  }
+
   function breakdown(key: string, period: Period, byField: string, options: BreakdownOptions = {}): Group[] {
     const m = metric(key);
+    const byGroup = partition(byField, options.within);
     let names = options.groups;
     if (!names) {
       // Groups come from the rows this metric would count. A ratio takes them from its denominator.
@@ -283,19 +348,12 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
               ? metric(m.metric)
               : m;
       const found = new Set<string>();
-      for (const row of scope(base, period, allOf(m.kind === 'ratio' ? m.where : undefined, options.where))) {
+      for (const row of scope(base, period, allOf(m.kind === 'ratio' ? m.where : undefined, options.where), options.within)) {
         for (const name of groupNames(row[byField])) found.add(name);
       }
       names = [...found];
     }
-    const groups = names.map((name) => ({
-      name,
-      result: value(
-        key,
-        period,
-        allOf(options.where, name === BLANK_GROUP ? { field: byField, op: 'isEmpty' } : { field: byField, op: 'eq', value: name }),
-      ),
-    }));
+    const groups = names.map((name) => ({ name, result: value(key, period, options.where, byGroup.get(name) ?? []) }));
     if (!options.groups) {
       groups.sort((a, b) => (b.result.value ?? -Infinity) - (a.result.value ?? -Infinity) || a.name.localeCompare(b.name));
     }
@@ -322,7 +380,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       return planned && span !== null && period.end > monthStart(span.earliest) && period.start <= span.latest;
     },
     isPartial: (period) => coverage(period)?.complete !== true,
-    value,
+    value: (key, period, where) => value(key, period, where),
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),
     breakdown,
   };

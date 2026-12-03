@@ -3,7 +3,7 @@ import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, type TextScope } from '../engine/facts';
 import { formatDay, formatValue } from '../engine/format';
 import { subPeriods, trailing, type Period } from '../engine/periods';
-import { VIEW_KEYS, VIEW_LABELS, type Block, type BlockOf, type Filter } from '../templates/schema';
+import { standfirsts, VIEW_KEYS, viewLabel, type Block, type BlockOf, type Filter } from '../templates/schema';
 import { BarsChart, ColumnsAndLineChart, ColumnsChart, LinesChart, type PeriodLabel, type Series } from './blocks/Chart';
 import { BreakdownTable, CrossTable, PeriodTable } from './blocks/DataTable';
 import { HeatTable } from './blocks/HeatTable';
@@ -152,7 +152,7 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
             rows={groups.map((g, i) => ({ name: g.name, value: g.result.value, compare: compared?.[i].result.value }))}
             format={(v) => formatValue(metric, v)}
             color={SERIES_COLORS[0]}
-            currentLabel={period.name}
+            currentLabel={engine.undated ? engine.template.metrics.find((m) => m.key === block.metric)!.label : period.name}
             compareLabel={other?.name}
             half={half}
           />
@@ -232,10 +232,18 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
       ? []
       : view.blocks.filter(
           (block) =>
-            (block.needs ?? []).every((field) => engine.hasField(field)) && (!block.showWhen || engine.settings[block.showWhen] === true),
+            (block.needs ?? []).every((field) => engine.hasField(field)) &&
+            (!block.showWhen || engine.settings[block.showWhen] === true) &&
+            (!block.needsValue || engine.value(block.needsValue, period).value !== null),
         );
   const fieldLabel = (key: string) => engine.template.fields.find((f) => f.key === key)?.label ?? key;
-  const standfirst = view.standfirst && missing.length === 0 ? (drafter.text(view.standfirst, engine, period) ?? '') : '';
+  let standfirst = '';
+  if (missing.length === 0) {
+    for (const way of standfirsts(view)) {
+      standfirst = drafter.text(way, engine, period) ?? '';
+      if (standfirst !== '') break;
+    }
+  }
   const otherViews = VIEW_KEYS.filter((v) => {
     const other = engine.template.views[v];
     return other && v !== engine.viewKey && (other.needs ?? []).every((field) => engine.hasField(field));
@@ -258,7 +266,9 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
         {partial && covered && !engine.undated && missing.length === 0 && (
           <p className="page-muted" data-testid="partial-note">
             {engine.grain === 'month'
-              ? `${period.label} is not over yet. These figures run through ${formatDay(engine.asOf)} and will change.`
+              ? covered.end < period.end
+                ? `${period.label} is not over yet. These figures run through ${formatDay(engine.asOf)} and will change.`
+                : `${period.label} is covered from ${formatDay(covered.start)} only.`
               : `${period.label} covers ${covered.label} only${covered.end < period.end ? ', and is not over yet' : ''}.`}
           </p>
         )}
@@ -266,16 +276,16 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
 
       {missing.length > 0 && (
         <p className="page-muted" data-testid="view-needs">
-          A {VIEW_LABELS[engine.viewKey].toLowerCase()} {engine.template.name} report needs a {missing.map(fieldLabel).join(' and a ')} column, and
+          A {viewLabel(engine.template, engine.viewKey).toLowerCase()} {engine.template.name} report needs a {missing.map(fieldLabel).join(' and a ')} column, and
           this file has none matched.{' '}
-          {otherViews.length > 0 ? `Choose ${otherViews.map((v) => VIEW_LABELS[v]).join(' or ')} above, or go` : 'Go'} back to Data and match the
+          {otherViews.length > 0 ? `Choose ${otherViews.map((v) => viewLabel(engine.template, v)).join(' or ')} above, or go` : 'Go'} back to Data and match the
           column.
         </p>
       )}
 
       {missing.length === 0 && blocks.length === 0 && (
         <p className="page-muted" data-testid="empty-view">
-          The {VIEW_LABELS[engine.viewKey].toLowerCase()} layout for {engine.template.name} has not been built yet.
+          The {viewLabel(engine.template, engine.viewKey).toLowerCase()} layout for {engine.template.name} has not been built yet.
         </p>
       )}
 

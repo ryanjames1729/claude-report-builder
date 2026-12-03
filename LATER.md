@@ -7,7 +7,10 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Single-file build of the whole app that opens by double-click with no hosting.
 - Hand-entered monthly totals as a second input, so the quarterly report can reach back before ticket-level data.
 - Two-file templates (transaction ledger joined to a budget table).
-- Attendance from absence-only exports, with enrollment and school-day counts entered as settings.
+- Attendance: one report from two files at once (a per-student summary and a list of absences), matched by student name. It needs names in both files, a rule for which system wins where they disagree, and it still cannot place students with no absence in a division unless one file has a grade for every student.
+- Attendance: enrolment typed in per grade, or read from a roster file, for an attendance rate by grade.
+- Attendance: a school calendar setting, so school days do not depend on a date having at least one absence.
+- Budget: read the general ledger PDF or its spreadsheet export directly.
 - Tartan phishing template.
 - Business-hours clock for reply and resolution times (the reports use clock hours).
 - PowerPoint, Word and Google Docs export.

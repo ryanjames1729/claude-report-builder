@@ -150,7 +150,7 @@ test('the web page export is one self-contained file holding only what is on the
 // Real exports never live in the repo. Point REPORT_BUILDER_REAL_DATA at a folder that holds them.
 const realDir = process.env.REPORT_BUILDER_REAL_DATA;
 const realFiles = realDir && existsSync(realDir) ? readdirSync(realDir) : [];
-const realXlsx = realFiles.find((f) => f.endsWith('.xlsx'));
+const realXlsx = realFiles.find((f) => f.endsWith('.xlsx') && /ticket/i.test(f));
 
 test('real data: the exported page carries the figures and none of the tickets', async ({ page }, testInfo) => {
   test.skip(!realXlsx, 'needs REPORT_BUILDER_REAL_DATA');
