@@ -4,7 +4,7 @@ import type { ReportState } from './data/reportState';
 import { useDatasets } from './data/useDatasets';
 import { reportStore } from './data/useReportState';
 import { ReportView } from './report/ReportView';
-import { choicesOf, familyOf, recognise, viewsAcross } from './templates/family';
+import { choicesOf, familyOf, reads, recognise, viewsAcross } from './templates/family';
 import { loadBundledTemplates } from './templates/registry';
 import { viewsOf, type Template, type ViewKey } from './templates/schema';
 import { TemplatePicker, type Recent } from './ui/TemplatePicker';
@@ -78,6 +78,16 @@ export function App() {
     if (next.id === template?.id) return;
     setTemplate(next);
     setDatasetId(undefined);
+  }
+
+  /**
+   * Which sheet of a workbook to open: the first one this report can read by its column names,
+   * so a workbook with the list on one tab and summaries on others opens on the list. Otherwise
+   * the largest.
+   */
+  function sheetFor(file: LoadedFile): number {
+    const fits = file.sheets.findIndex((sheet) => sheet.rows.length > 0 && family.some((member) => reads(member, sheet.columns)));
+    return fits === -1 ? file.suggestedSheet : fits;
   }
 
   /** A new file or sheet: the report becomes whichever member of the family has its columns. */
@@ -173,9 +183,10 @@ export function App() {
           loaded={loaded}
           sheetIndex={sheetIndex}
           onLoaded={(file) => {
+            const index = file ? sheetFor(file) : 0;
             setLoaded(file);
-            setSheetIndex(file?.suggestedSheet ?? 0);
-            recogniseSheet(file, file?.suggestedSheet ?? 0);
+            setSheetIndex(index);
+            recogniseSheet(file, index);
           }}
           onSheet={(index) => {
             setSheetIndex(index);

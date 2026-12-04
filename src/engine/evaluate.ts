@@ -55,6 +55,8 @@ export interface Engine {
   asOf: number;
   /** True when the file has no date column for this view. Every row then counts toward the period that holds the day the file was loaded. */
   undated: boolean;
+  /** Whether `asOf` comes from dates in the file. False when it is only the day the file was loaded. */
+  datedByFile: boolean;
   yearStart: number;
   /** The earliest and latest dates in the view's date field, or null with no data. */
   span: { earliest: number; latest: number } | null;
@@ -123,6 +125,25 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   const asOf = givenAsOf ?? dataAsOf ?? (undated ? (loadedAt ?? 0) : 0);
   const rows = deriveRows(template, data, settings, asOf);
   if (undated) for (const row of rows) row[viewDate] = asOf;
+  /**
+   * In a view that counts the whole file, a metric can still place rows by a date field of its
+   * own, to chart when they were added. Such a metric is not held to the one day every row is
+   * counted on.
+   */
+  const ownDates = (m: Metric): string | undefined => (undated && m.dateField && m.dateField !== viewDate ? m.dateField : undefined);
+  const ownSpans = new Map<string, { earliest: number; latest: number } | null>();
+  function ownSpan(field: string) {
+    if (!ownSpans.has(field)) {
+      let found: { earliest: number; latest: number } | null = null;
+      for (const row of rows) {
+        const at = row[field];
+        if (typeof at !== 'number') continue;
+        found = found ? { earliest: Math.min(found.earliest, at), latest: Math.max(found.latest, at) } : { earliest: at, latest: at };
+      }
+      ownSpans.set(field, found);
+    }
+    return ownSpans.get(field) ?? null;
+  }
   const metrics = new Map(template.metrics.map((m) => [m.key, m]));
   const grain = VIEW_GRAIN[viewKey];
 
@@ -194,8 +215,9 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       });
     }
     const dateField = m.dateField ?? viewDate;
-    const from = m.wholePeriod ? period.start : Math.max(period.start, reach?.start ?? period.start);
-    const to = m.wholePeriod ? period.end : Math.min(period.end, reach?.end ?? period.end);
+    const free = m.wholePeriod || ownDates(m) !== undefined;
+    const from = free ? period.start : Math.max(period.start, reach?.start ?? period.start);
+    const to = free ? period.end : Math.min(period.end, reach?.end ?? period.end);
     return source.filter((row) => {
       const at = row[dateField];
       if (typeof at !== 'number' || at < from || at >= to) return false;
@@ -226,6 +248,12 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       const right = value(m.minus, period, allOf(m.where, where), within);
       const ok = left.value !== null && right.value !== null;
       return { value: ok ? left.value! - right.value! : null, rows: left.rows };
+    }
+
+    if (m.kind === 'setting') {
+      const typed = settings[m.setting];
+      const usable = typeof typed === 'number' && Number.isFinite(typed) && !(m.zeroIsBlank && typed === 0);
+      return { value: usable ? typed : null, rows: 0 };
     }
 
     if (m.kind === 'elapsed') {
@@ -368,6 +396,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     settings,
     asOf,
     undated,
+    datedByFile: dataAsOf !== null,
     yearStart,
     span,
     reach,
@@ -375,6 +404,11 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     coverage,
     period: (at = reach ? reach.end - 1 : asOf) => periodOf(grain, at, yearStart),
     covers: (period, metricKey) => {
+      const own = metricKey !== undefined ? ownDates(metric(metricKey)) : undefined;
+      if (own !== undefined) {
+        const dates = ownSpan(own);
+        return dates !== null && period.end > dates.earliest && period.start <= dates.latest;
+      }
       if (coverage(period) !== null) return true;
       const planned = metricKey !== undefined && wholePeriod(metric(metricKey));
       return planned && span !== null && period.end > monthStart(span.earliest) && period.start <= span.latest;

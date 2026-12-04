@@ -3,15 +3,15 @@ import type { Metric } from '../templates/schema';
 const MINUS = '−';
 export const NO_VALUE = '–';
 
-function fixed(value: number, decimals: number): string {
-  const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+function fixed(value: number, decimals: number, trim = false): string {
+  const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: trim ? 0 : decimals, maximumFractionDigits: decimals });
   // Avoid "−0.0" for values that round to zero.
   const isZero = Number(Math.abs(value).toFixed(decimals)) === 0;
   return value < 0 && !isZero ? `${MINUS}${text}` : text;
 }
 
 /** How a metric's value is written: "282", "74.5%", "22.7", "$1,200". */
-export function formatValue(metric: Pick<Metric, 'format' | 'decimals'>, value: number | null): string {
+export function formatValue(metric: Pick<Metric, 'format' | 'decimals'> & { trimZeros?: boolean }, value: number | null): string {
   if (value === null || !Number.isFinite(value)) return NO_VALUE;
   switch (metric.format) {
     case 'percent':
@@ -19,7 +19,7 @@ export function formatValue(metric: Pick<Metric, 'format' | 'decimals'>, value: 
     case 'currency':
       return value < 0 ? `${MINUS}$${fixed(-value, metric.decimals)}` : `$${fixed(value, metric.decimals)}`;
     default:
-      return fixed(value, metric.decimals);
+      return fixed(value, metric.decimals, metric.trimZeros);
   }
 }
 

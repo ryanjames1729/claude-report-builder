@@ -362,6 +362,29 @@
   border-top: 1px solid var(--page-ink);
 }
 
+/* What-if grid */
+.what-if td.meets {
+  font-weight: 700;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  background: color-mix(in srgb, var(--page-ink) 9%, transparent);
+}
+
+.what-if tr.is-from-data th,
+.what-if tr.is-from-data td {
+  border-bottom: 1px solid var(--page-ink);
+}
+
+.what-if-key {
+  margin: 8px 0 0;
+}
+
+.what-if-swatch {
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--page-ink) 9%, transparent);
+  color: var(--page-ink);
+}
+
 .flag {
   color: var(--page-bad);
   font-weight: 700;

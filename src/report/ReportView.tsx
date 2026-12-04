@@ -41,7 +41,7 @@ interface ReportViewProps {
 /** A real moment as the clock time it was here, held the way dates from files are. */
 const clockTime = (at: number) => at - new Date(at).getTimezoneOffset() * 60_000;
 /** How far the figures run, for the rail and the printed footer. */
-const through = (engine: Engine) => `${engine.undated ? 'no dates, loaded' : 'data through'} ${formatDay(engine.asOf)}`;
+const through = (engine: Engine) => `${!engine.undated ? 'data through' : engine.datedByFile ? 'latest dated' : 'no dates, loaded'} ${formatDay(engine.asOf)}`;
 const cssString = (text: string) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`;
 
 /**

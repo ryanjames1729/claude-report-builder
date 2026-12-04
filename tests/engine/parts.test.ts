@@ -182,6 +182,7 @@ describe('template cross-checks', () => {
     expect(problems({ metrics: [{ kind: 'ratio', key: 'r', label: 'R', numerator: 'a', denominator: 'r' }] })).toEqual([
       'metrics.r: "a" is not a metric in this template',
       'metrics.r: "r" cannot be used inside a ratio; use plain metrics',
+      'metrics.r: is worked out from itself',
     ]);
   });
 

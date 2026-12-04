@@ -1,0 +1,803 @@
+{
+  "id": "retention",
+  "name": "Retention",
+  "description": "Students who may not return next year: how many are likely to leave, where the risk sits, and what that means for next year's enrolment. Students are counted, not named.",
+  "version": 1,
+  "thumb": "rows",
+  "source": "Retention watch list",
+  "datasetName": "Retention watch list",
+  "defaultRetention": "session",
+  "asOfFields": [
+    "dateAdded"
+  ],
+  "fields": [
+    {
+      "key": "attrition",
+      "label": "Chance of leaving",
+      "type": "number",
+      "required": true,
+      "aliases": [
+        "projected attrition",
+        "attrition",
+        "chance of leaving",
+        "likelihood of leaving",
+        "attrition risk",
+        "probability of leaving"
+      ],
+      "help": "A number from 0 to 1 for each student: 1 for a student who is leaving, 0.5 for an even chance."
+    },
+    {
+      "key": "grade",
+      "label": "Grade",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "grade",
+        "grade level",
+        "current grade",
+        "year group"
+      ]
+    },
+    {
+      "key": "division",
+      "label": "Division",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "division",
+        "school division",
+        "school level"
+      ]
+    },
+    {
+      "key": "dateAdded",
+      "label": "Date added to the list",
+      "type": "date",
+      "required": false,
+      "aliases": [
+        "date added",
+        "added",
+        "date flagged",
+        "date"
+      ]
+    },
+    {
+      "key": "status",
+      "label": "Status",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "status",
+        "enrollment status",
+        "enrolment status"
+      ]
+    },
+    {
+      "key": "competitor",
+      "label": "School being considered",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "competitor school",
+        "competitor",
+        "other school",
+        "school considering",
+        "attrition school"
+      ]
+    },
+    {
+      "key": "transcript",
+      "label": "Transcript or recommendation requested",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "transcript/recs requested",
+        "transcript requested",
+        "transcripts requested",
+        "records requested",
+        "transcript"
+      ]
+    },
+    {
+      "key": "notes",
+      "label": "Notes or reasons",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "notes",
+        "reasons",
+        "reason",
+        "concerns"
+      ],
+      "help": "Several reasons in one cell are counted separately when they are split with a semicolon."
+    },
+    {
+      "key": "action",
+      "label": "Retention action",
+      "type": "text",
+      "required": false,
+      "aliases": [
+        "retention committee action items",
+        "retention committee action item",
+        "action items",
+        "action item",
+        "retention action",
+        "action",
+        "follow-up",
+        "follow up"
+      ],
+      "help": "Only counted as filled in or not. The text never appears in the report."
+    }
+  ],
+  "settings": [
+    {
+      "key": "enrolled",
+      "label": "Students enrolled this year",
+      "type": "number",
+      "default": 0,
+      "unit": "students",
+      "help": "The file lists only students at risk, so it cannot say how many students there are. Type this year's enrolment and the report works out an attrition rate and a forecast. Left at 0, the report counts the list and gives no rate."
+    },
+    {
+      "key": "graduating",
+      "label": "Students in the graduating class",
+      "type": "number",
+      "default": 0,
+      "unit": "students",
+      "help": "They are not expected back, so they are taken out before the rate is worked out. Leave at 0 if no class graduates."
+    },
+    {
+      "key": "target",
+      "label": "Enrolment target for next year",
+      "type": "number",
+      "default": 0,
+      "unit": "students",
+      "help": "With a target, the report says how many new students are needed to reach it."
+    },
+    {
+      "key": "attritionRates",
+      "label": "Attrition rates to plan against",
+      "type": "list",
+      "default": [
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13"
+      ],
+      "help": "Percentages for the rows of the planning table."
+    },
+    {
+      "key": "newStudents",
+      "label": "New-student numbers to plan against",
+      "type": "list",
+      "default": [
+        "70",
+        "80",
+        "90",
+        "100"
+      ],
+      "help": "Numbers of new students for the columns of the planning table."
+    },
+    {
+      "key": "enrollmentByDivision",
+      "label": "Students enrolled in each division",
+      "type": "amounts",
+      "default": [],
+      "help": "Optional. With a number for every division on the list, the table by division gains an attrition rate."
+    },
+    {
+      "key": "withdrawnStatuses",
+      "label": "Statuses that mean a student has already left",
+      "type": "list",
+      "default": [
+        "Mid-Year Withdrawal",
+        "Withdrawn",
+        "Withdrew"
+      ]
+    },
+    {
+      "key": "noActionWords",
+      "label": "Action entries that mean no action",
+      "type": "list",
+      "default": [
+        "N/A",
+        "NA",
+        "None",
+        "-"
+      ]
+    },
+    {
+      "key": "yearStartMonth",
+      "label": "School year starts in",
+      "type": "month",
+      "default": 7
+    }
+  ],
+  "derived": [
+    {
+      "kind": "bucket",
+      "key": "band",
+      "label": "Chance of leaving",
+      "source": "attrition",
+      "edges": [
+        0.3,
+        0.6,
+        0.99
+      ],
+      "labels": [
+        "Likely to stay",
+        "Even chance",
+        "Likely to leave",
+        "Leaving"
+      ]
+    },
+    {
+      "kind": "split",
+      "key": "reason",
+      "label": "Note",
+      "source": "notes",
+      "separators": [
+        ";"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "count",
+      "key": "onList",
+      "label": "Students on the watch list"
+    },
+    {
+      "kind": "sum",
+      "key": "projectedLeave",
+      "label": "Projected to leave",
+      "field": "attrition",
+      "decimals": 2,
+      "trimZeros": true,
+      "better": "down"
+    },
+    {
+      "kind": "difference",
+      "key": "projectedStay",
+      "label": "Projected to return",
+      "of": "onList",
+      "minus": "projectedLeave",
+      "decimals": 2,
+      "trimZeros": true
+    },
+    {
+      "kind": "count",
+      "key": "leaving",
+      "label": "Marked as leaving",
+      "where": {
+        "field": "attrition",
+        "op": "gte",
+        "value": 1
+      }
+    },
+    {
+      "kind": "count",
+      "key": "likely",
+      "label": "Even chance or higher of leaving",
+      "where": {
+        "field": "attrition",
+        "op": "gte",
+        "value": 0.5
+      }
+    },
+    {
+      "kind": "count",
+      "key": "withdrawn",
+      "label": "Already withdrawn",
+      "where": {
+        "field": "status",
+        "op": "in",
+        "value": {
+          "setting": "withdrawnStatuses"
+        }
+      }
+    },
+    {
+      "kind": "count",
+      "key": "transcripts",
+      "label": "Transcripts or recommendations requested",
+      "where": {
+        "field": "transcript",
+        "op": "in",
+        "value": [
+          "Yes",
+          "Y",
+          "Requested"
+        ]
+      }
+    },
+    {
+      "kind": "count",
+      "key": "withAction",
+      "label": "With a retention action recorded",
+      "where": {
+        "not": {
+          "any": [
+            {
+              "field": "action",
+              "op": "isEmpty"
+            },
+            {
+              "field": "action",
+              "op": "in",
+              "value": {
+                "setting": "noActionWords"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "count",
+      "key": "openNoAction",
+      "label": "Likely to leave with no action recorded",
+      "where": {
+        "all": [
+          {
+            "field": "attrition",
+            "op": "gte",
+            "value": 0.5
+          },
+          {
+            "not": {
+              "field": "status",
+              "op": "in",
+              "value": {
+                "setting": "withdrawnStatuses"
+              }
+            }
+          },
+          {
+            "any": [
+              {
+                "field": "action",
+                "op": "isEmpty"
+              },
+              {
+                "field": "action",
+                "op": "in",
+                "value": {
+                  "setting": "noActionWords"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "count",
+      "key": "naming",
+      "label": "Students",
+      "where": {
+        "field": "competitor",
+        "op": "notEmpty"
+      }
+    },
+    {
+      "kind": "count",
+      "key": "noted",
+      "label": "Students",
+      "where": {
+        "field": "notes",
+        "op": "notEmpty"
+      }
+    },
+    {
+      "kind": "setting",
+      "key": "enrolled",
+      "label": "Students enrolled this year",
+      "setting": "enrolled"
+    },
+    {
+      "kind": "setting",
+      "key": "graduating",
+      "label": "Graduating class",
+      "setting": "graduating",
+      "zeroIsBlank": false
+    },
+    {
+      "kind": "setting",
+      "key": "target",
+      "label": "Enrolment target",
+      "setting": "target"
+    },
+    {
+      "kind": "difference",
+      "key": "pool",
+      "label": "Students who could return",
+      "of": "enrolled",
+      "minus": "graduating"
+    },
+    {
+      "kind": "ratio",
+      "key": "rate",
+      "label": "Projected attrition rate",
+      "numerator": "projectedLeave",
+      "denominator": "pool",
+      "format": "percent",
+      "decimals": 1,
+      "better": "down"
+    },
+    {
+      "kind": "difference",
+      "key": "returning",
+      "label": "Projected returning students",
+      "of": "pool",
+      "minus": "projectedLeave",
+      "better": "up"
+    },
+    {
+      "kind": "difference",
+      "key": "needed",
+      "label": "New students needed",
+      "of": "target",
+      "minus": "returning",
+      "better": "down"
+    },
+    {
+      "kind": "difference",
+      "key": "returningBest",
+      "label": "Returning if only those marked as leaving go",
+      "of": "pool",
+      "minus": "leaving"
+    },
+    {
+      "kind": "difference",
+      "key": "neededBest",
+      "label": "New students needed at best",
+      "of": "target",
+      "minus": "returningBest"
+    },
+    {
+      "kind": "difference",
+      "key": "returningWorst",
+      "label": "Returning if everyone on the list leaves",
+      "of": "pool",
+      "minus": "onList"
+    },
+    {
+      "kind": "difference",
+      "key": "neededWorst",
+      "label": "New students needed at worst",
+      "of": "target",
+      "minus": "returningWorst"
+    },
+    {
+      "kind": "count",
+      "key": "added",
+      "label": "Added to the list",
+      "dateField": "dateAdded"
+    },
+    {
+      "kind": "sum",
+      "key": "addedLeave",
+      "label": "Projected to leave",
+      "field": "attrition",
+      "dateField": "dateAdded",
+      "decimals": 2,
+      "trimZeros": true
+    },
+    {
+      "kind": "entered",
+      "key": "divisionEnrolled",
+      "label": "Students enrolled",
+      "setting": "enrollmentByDivision",
+      "by": "division"
+    },
+    {
+      "kind": "ratio",
+      "key": "divisionRate",
+      "label": "Attrition rate",
+      "numerator": "projectedLeave",
+      "denominator": "divisionEnrolled",
+      "format": "percent",
+      "decimals": 1,
+      "better": "down"
+    }
+  ],
+  "views": {
+    "annual": {
+      "label": "Whole list",
+      "summary": "Everyone on the watch list, weighted by how likely each student is to leave, and what that means for next year.",
+      "kicker": "Retention report",
+      "title": "Retention outlook",
+      "standfirst": [
+        "{onList} students are on the retention watch list and {projectedLeave} of them are projected to leave, which is {rate} of the {pool} students who could return. That leaves {returning} returning students, so {needed} new students are needed to reach {target}.",
+        "{onList} students are on the retention watch list and {projectedLeave} of them are projected to leave, which is {rate} of the {pool} students who could return. That leaves {returning} returning students.",
+        "{onList} students are on the retention watch list. Weighted by how likely each is to leave, {projectedLeave} are projected to leave and {projectedStay} to return."
+      ],
+      "notes": [
+        "Every row in the file is one student on the watch list. Projected to leave adds up each student's chance of leaving (1 for a student who is leaving, 0.5 for an even chance), so it is an expected number, not a head count. Students are counted, not named, and the notes and action columns are only counted.",
+        "The attrition rate, the returning students and the new students needed appear once this year's enrolment and next year's target are typed in under Targets and rules. Students who could return are this year's enrolment less the graduating class."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "onList",
+              "detail": "{withdrawn} have already withdrawn",
+              "compare": false
+            },
+            {
+              "metric": "projectedLeave",
+              "detail": "{leaving} marked as leaving",
+              "compare": false
+            },
+            {
+              "metric": "rate",
+              "needsValue": "rate",
+              "detail": "Of {pool} who could return",
+              "compare": false
+            },
+            {
+              "metric": "returning",
+              "needsValue": "returning",
+              "detail": "{pool} less projected attrition",
+              "compare": false
+            },
+            {
+              "metric": "needed",
+              "needsValue": "needed",
+              "detail": "To reach {target}",
+              "compare": false
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "nextYear",
+          "title": "Next year's enrolment",
+          "needsValue": "returning"
+        },
+        {
+          "kind": "facts",
+          "id": "range",
+          "title": "What the list means for next year",
+          "needsValue": "returning",
+          "items": [
+            {
+              "text": "At the chances recorded, {returning} of the {pool} students who could return are projected to come back."
+            },
+            {
+              "text": "At best, only the {leaving} students marked as leaving go, and {returningBest} return. At worst, all {onList} students on the list leave, and {returningWorst} return."
+            },
+            {
+              "text": "Reaching the target of {target} takes between {neededBest} and {neededWorst} new students, with {needed} the projected number."
+            }
+          ]
+        },
+        {
+          "kind": "whatIf",
+          "id": "scenarios",
+          "caption": "Opening enrolment next year, by attrition rate and new students enrolled.",
+          "needsValue": "pool",
+          "base": "pool",
+          "rates": "attritionRates",
+          "adds": "newStudents",
+          "rate": "rate",
+          "rateLabel": "From the watch list",
+          "target": "target",
+          "rowLabel": "Attrition",
+          "lossLabel": "Students leaving",
+          "addLabel": "{n} new students"
+        },
+        {
+          "kind": "section",
+          "id": "where",
+          "title": "Where the risk is"
+        },
+        {
+          "kind": "table",
+          "id": "byDivision",
+          "caption": "The watch list by division.",
+          "by": "division",
+          "rowLabel": "Division",
+          "needs": [
+            "division"
+          ],
+          "width": "half",
+          "columns": [
+            {
+              "metric": "onList",
+              "label": "On the list"
+            },
+            {
+              "metric": "projectedLeave",
+              "label": "Projected to leave"
+            },
+            {
+              "metric": "leaving",
+              "label": "Marked as leaving"
+            },
+            {
+              "metric": "divisionRate",
+              "label": "Attrition rate",
+              "needsValue": "divisionRate"
+            }
+          ]
+        },
+        {
+          "kind": "bars",
+          "id": "byBand",
+          "caption": "Students by how likely they are to leave.",
+          "metric": "onList",
+          "by": "band",
+          "groups": [
+            "Leaving",
+            "Likely to leave",
+            "Even chance",
+            "Likely to stay"
+          ],
+          "width": "half"
+        },
+        {
+          "kind": "table",
+          "id": "byGrade",
+          "caption": "The watch list by grade.",
+          "by": "grade",
+          "rowLabel": "Grade",
+          "order": "name",
+          "limit": 40,
+          "columns": [
+            {
+              "metric": "onList",
+              "label": "On the list"
+            },
+            {
+              "metric": "projectedLeave",
+              "label": "Projected to leave"
+            },
+            {
+              "metric": "leaving",
+              "label": "Marked as leaving"
+            },
+            {
+              "metric": "likely",
+              "label": "Even chance or higher"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "why",
+          "title": "Why, and where to"
+        },
+        {
+          "kind": "bars",
+          "id": "bySchool",
+          "caption": "Schools families are considering, by students on the list.",
+          "metric": "naming",
+          "by": "competitor",
+          "limit": 8,
+          "needs": [
+            "competitor"
+          ],
+          "width": "half"
+        },
+        {
+          "kind": "bars",
+          "id": "byReason",
+          "caption": "What the notes say most often, by students.",
+          "metric": "noted",
+          "by": "reason",
+          "limit": 8,
+          "needs": [
+            "notes"
+          ],
+          "width": "half"
+        },
+        {
+          "kind": "section",
+          "id": "signals",
+          "title": "Signals and follow-up"
+        },
+        {
+          "kind": "columns",
+          "id": "addedByMonth",
+          "caption": "Students added to the list each month, and how many of them are projected to leave.",
+          "needs": [
+            "dateAdded"
+          ],
+          "series": [
+            {
+              "metric": "added",
+              "label": "Added to the list"
+            },
+            {
+              "metric": "addedLeave",
+              "label": "Projected to leave"
+            }
+          ],
+          "range": {
+            "each": "month"
+          }
+        },
+        {
+          "kind": "facts",
+          "id": "signalFacts",
+          "title": "Worth knowing",
+          "items": [
+            {
+              "text": "{transcripts} families have asked for transcripts or recommendations.",
+              "needs": [
+                "transcript"
+              ],
+              "when": {
+                "metric": "transcripts",
+                "op": "gt",
+                "value": 0
+              }
+            },
+            {
+              "text": "{withdrawn} students on the list have already withdrawn this year. They are counted in the projection.",
+              "needs": [
+                "status"
+              ],
+              "when": {
+                "metric": "withdrawn",
+                "op": "gt",
+                "value": 0
+              }
+            },
+            {
+              "text": "{withAction} of the {onList} students have a retention action recorded.",
+              "needs": [
+                "action"
+              ]
+            },
+            {
+              "text": "{openNoAction} students with an even or higher chance of leaving have no action recorded yet.",
+              "needs": [
+                "action"
+              ],
+              "when": {
+                "metric": "openNoAction",
+                "op": "gt",
+                "value": 0
+              }
+            },
+            {
+              "text": "{group} is the school named most often, for {naming} students.",
+              "needs": [
+                "competitor"
+              ],
+              "group": {
+                "by": "competitor",
+                "metric": "naming",
+                "pick": "highest"
+              }
+            },
+            {
+              "text": "{group} has the most projected attrition, at {projectedLeave} students.",
+              "needs": [
+                "division"
+              ],
+              "group": {
+                "by": "division",
+                "metric": "projectedLeave",
+                "pick": "highest"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "plans",
+          "title": "Plans and next steps",
+          "prompt": "What the retention committee is doing, and what would change these numbers."
+        }
+      ]
+    }
+  }
+}

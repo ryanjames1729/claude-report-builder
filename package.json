@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "samples": "node scripts/make-samples.ts && node scripts/make-budget-sample.ts && node scripts/make-attendance-sample.ts"
+    "samples": "node scripts/make-samples.ts && node scripts/make-budget-sample.ts && node scripts/make-attendance-sample.ts && node scripts/make-retention-sample.ts"
   },
   "dependencies": {
     "@fontsource/newsreader": "^5.3.0",

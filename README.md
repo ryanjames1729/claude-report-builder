@@ -24,6 +24,7 @@ When you load a later export of the same kind, you can add it to what is saved. 
 | Daily Attendance | Daily attendance records, one row per student per school day: date, attendance code, student ID. Reason is optional | Attendance rate, days absent and late, a weekly trend, each day of the week, reasons, and students chronically absent |
 | Division Attendance | A list of absences and tardies, such as the Blackbaud (My CDS) export: date, grade, absence type, last name. First name and reason are optional | Days absent and tardy by division, grade, day of the week and reason, and students chronically absent. Type in the students enrolled in each division to get an attendance rate |
 | Attendance Summary | One row of totals per student, such as the Orah export: present days, unexcused and excused absence days. Tardy days and classes missed are optional | Daily attendance rate, days absent and tardy, students with no absence, and students by their own attendance rate |
+| Retention | A watch list, one row per student who may not return: chance of leaving (0 to 1) and grade. Division, date added, status, school being considered, transcript requested, notes and retention action are optional | Students on the list, the number projected to leave, where the risk sits, where families are looking and why. With enrolment and a target typed in: attrition rate, returning students, new students needed and a planning table |
 | Any spreadsheet | A date and a category. An amount and an ID are optional | A trend, a breakdown by category, and this period against the last |
 
 Each type comes in monthly, quarterly and annual versions, except Attendance Summary: its file has no dates, so it gives one report for whatever dates the file was exported for. A budget file with no dates gives the annual report only.
@@ -38,6 +39,15 @@ Pick **Attendance** on the Report step and add your file on the Data step. The a
 - Divisions come from the grade. The rules are under **Change targets and rules**; add a rule at the top for a programme with its own grade names.
 - Nobody is counted as chronically absent in a period with fewer than 10 school days.
 
+### Retention: from the watch list to next year's enrolment
+
+- Pick **Retention** and add the watch list. If it is a workbook with the list on one sheet and summaries on others, the app opens the sheet that holds the list.
+- **Projected to leave** adds up each student's chance of leaving: 1 for a student who is leaving, 0.5 for an even chance. It is an expected number, not a head count, so it can be 45.2.
+- For a rate and a forecast, open **Change targets and rules** and type this year's enrolment, the size of the graduating class and next year's target. The report then gives the attrition rate, returning students, the new students needed, a best case (only students marked as leaving go) and a worst case (everyone on the list goes).
+- The planning table shows opening enrolment for each attrition rate and each number of new students. Change the rates and the numbers under **Change targets and rules**. Bold cells reach the target.
+- The report has no column for a student's name, so names never leave the file. Notes are counted by reason (split on semicolons). The retention action column is only counted as filled in or not; its text is never shown.
+- Divisions are taken from the file's Division column as typed.
+
 Made-up sample files for every type are in `samples/`. They contain no real data.
 
 ## Where your data lives
@@ -45,7 +55,7 @@ Made-up sample files for every type are in `samples/`. They contain no real data
 - **In your browser, on your computer.** Files are read by the page itself. The page is built so that it cannot send data anywhere: the browser blocks every outbound request it tries to make.
 - **Only the columns the report uses are kept.** Every other column in the file is dropped before saving.
 - **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. "Delete after 90 days without use" removes it on its own.
-- **Attendance data defaults to "This session only"** because it is student data.
+- **Attendance and retention data default to "This session only"** because they are student data.
 - **Report edits are saved the same way**: your wording, targets and colour choice stay in this browser.
 - **Nothing syncs.** A different browser or computer starts empty. Clearing the browser's site data removes everything.
 

@@ -15,6 +15,11 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Attendance: enrolment typed in per grade, or read from a roster file, for an attendance rate by grade.
 - Attendance: a school calendar setting, so school days do not depend on a date having at least one absence.
 - Budget: read the general ledger PDF or its spreadsheet export directly.
+- Retention: a table of named students for the committee, behind a setting that is off by default.
+- Retention: last year's actual attrition by grade beside this year's projection (the workbook keeps this on another sheet).
+- Retention: keep a dated snapshot each time a list is loaded, to chart how the projection has moved.
+- Retention: a reasons chart from a "Reason for withdrawal" column, and grouping free-text notes by keyword rules.
+- Retention: chances of leaving written as percentages (75) as well as shares (0.75).
 - Tartan phishing template.
 - Business-hours clock for reply and resolution times (the reports use clock hours).
 - PowerPoint, Word and Google Docs export.

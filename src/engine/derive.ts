@@ -79,6 +79,16 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
       const parts = d.sources.map((source) => text(row[source]).trim()).filter((part) => part !== '');
       return parts.length ? parts.join(d.separator) : null;
     }
+    case 'split': {
+      const value = row[d.source];
+      if (isBlank(value)) return null;
+      let parts = Array.isArray(value) ? value : [String(value)];
+      for (const separator of d.separators) parts = parts.flatMap((part) => part.split(separator));
+      const seen = new Set<string>();
+      // The same value twice in one cell still counts the row once.
+      const kept = parts.map((part) => part.trim()).filter((part) => part !== '' && !seen.has(part.toLowerCase()) && seen.add(part.toLowerCase()));
+      return kept.length ? kept : null;
+    }
     case 'weekday': {
       const value = row[d.source];
       return typeof value === 'number' ? WEEKDAYS[new Date(value).getUTCDay()] : null;

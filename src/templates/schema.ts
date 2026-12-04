@@ -144,6 +144,11 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     unit: z.enum(['hours', 'days']),
     whole: z.boolean().default(true),
   }),
+  /**
+   * One cell that holds several values, split into each of them: "Financial; Relocation" counts
+   * once under each. Empty parts are dropped, and a row with none is empty.
+   */
+  z.object({ kind: z.literal('split'), key, label: z.string().min(1), source: key, separators: z.array(z.string().min(1)).min(1).default([';']) }),
   /** Text fields joined into one label, skipping empty ones: "Technology · Supplies". */
   z.object({ kind: z.literal('join'), key, label: z.string().min(1), sources: z.array(key).min(2), separator: z.string().default(' · ') }),
   /** The day of the week a date falls on: "Monday". */
@@ -173,6 +178,8 @@ const metricBase = {
   wholePeriod: z.boolean().default(false),
   format: z.enum(['number', 'percent', 'hours', 'days', 'currency']).default('number'),
   decimals: z.number().int().min(0).max(4).default(0),
+  /** Write a plain number with no more decimals than it needs, up to `decimals`: 3, 45.2, 10.25. For sums of part-students. */
+  trimZeros: z.boolean().default(false),
   /** Which direction is good news, for colouring changes. */
   better: z.enum(['up', 'down', 'neither']).default('neither'),
 };
@@ -205,6 +212,12 @@ export const metricSchema = z.discriminatedUnion('kind', [
    * scope has a number.
    */
   z.object({ kind: z.literal('entered'), setting: key, by: key, times: key.optional(), ...metricBase }),
+  /**
+   * One number a person typed in (a `number` setting), such as the students enrolled or next
+   * year's target, so other metrics can be worked out from it. With `zeroIsBlank`, a zero means
+   * nobody has typed it yet and anything built on it stays empty.
+   */
+  z.object({ kind: z.literal('setting'), setting: key, zeroIsBlank: z.boolean().default(true), ...metricBase }),
   /** One metric minus another, such as budget minus spent. */
   z.object({ kind: z.literal('difference'), of: key, minus: key, ...metricBase }),
   /** How much of the period has passed at the point the data runs through, as a share. */
@@ -423,6 +436,33 @@ export const blockSchema = z.discriminatedUnion('kind', [
     columns: key,
     maxColumns: z.number().int().min(1).max(6).default(3),
     width,
+    ...shown,
+  }),
+  /**
+   * A what-if grid for planning: what next year opens at for each rate of loss (rows) and each
+   * number of newcomers (columns). A cell is `base` less the rate's share of it, plus the
+   * newcomers. The rates and the newcomer counts are lists the user can edit. `rate` adds a first
+   * row at the rate the data itself points to, and cells that reach `target` are marked.
+   */
+  z.object({
+    kind: z.literal('whatIf'),
+    id: key,
+    caption: z.string().min(1),
+    /** The metric the losses come out of, such as students who could return. */
+    base: key,
+    /** A list setting of rates of loss, in percent. */
+    rates: key,
+    /** A list setting of numbers added back, such as new students. */
+    adds: key,
+    /** A rate metric worked out from the data, shown as the first row. */
+    rate: key.optional(),
+    rateLabel: z.string().min(1).default('From this data'),
+    /** A metric holding the number to reach. */
+    target: key.optional(),
+    rowLabel: z.string().min(1).default('Rate'),
+    lossLabel: z.string().min(1).default('Lost'),
+    /** Column heading for each number added: "{n}" is the number. */
+    addLabel: z.string().min(1).default('With {n} new'),
     ...shown,
   }),
   /** Sentences written from the numbers. */
@@ -693,6 +733,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
         needField(where, d.right);
         break;
       case 'weekday':
+      case 'split':
         needField(where, d.source);
         break;
       case 'join':
@@ -726,6 +767,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
         }
       }
     }
+    if (m.kind === 'setting') needSetting(where, m.setting, 'number');
     if (m.kind === 'entered') {
       needSetting(where, m.setting, 'amounts');
       needField(where, m.by);
@@ -739,7 +781,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
       for (const part of [m.of, m.minus]) {
         const other = metricByKey.get(part);
         if (!other) problems.push(`${where}: "${part}" is not a metric in this template`);
-        else if (other.kind === 'difference' || other.kind === 'groupsMeeting') {
+        else if (other.kind === 'groupsMeeting') {
           problems.push(`${where}: "${part}" cannot be used inside a difference; use plain metrics`);
         }
       }
@@ -761,6 +803,31 @@ export function validateTemplate(raw: unknown): ValidationResult {
         else if (floor.kind === 'groupsMeeting') problems.push(`${where}: "${m.atLeast.metric}" cannot be another group count`);
       }
     }
+  }
+  // A metric worked out from other metrics must not lead back to itself.
+  const partsOf = (m: Metric): string[] =>
+    m.kind === 'ratio'
+      ? [m.numerator, m.denominator]
+      : m.kind === 'difference'
+        ? [m.of, m.minus]
+        : m.kind === 'perMonth'
+          ? [m.metric]
+          : m.kind === 'groupsMeeting'
+            ? [m.metric, ...(m.atLeast ? [m.atLeast.metric] : [])]
+            : m.kind === 'entered' && m.times !== undefined
+              ? [m.times]
+              : [];
+  const settled = new Set<string>();
+  const loops = (name: string, trail: string[]): boolean => {
+    if (trail.includes(name)) return true;
+    const m = metricByKey.get(name);
+    if (!m || settled.has(name)) return false;
+    const found = partsOf(m).some((part) => loops(part, [...trail, name]));
+    if (!found) settled.add(name);
+    return found;
+  };
+  for (const m of template.metrics) {
+    if (loops(m.key, [])) problems.push(`metrics.${m.key}: is worked out from itself`);
   }
   template.asOfFields.forEach((name) => needField('asOfFields', name));
   if (template.asOfWhere) {
@@ -833,6 +900,13 @@ export function validateTemplate(raw: unknown): ValidationResult {
             if (column.needsValue) needMetric(where, column.needsValue);
           });
           needField(where, block.by);
+          break;
+        case 'whatIf':
+          needMetric(where, block.base);
+          if (block.rate) needMetric(where, block.rate);
+          if (block.target) needMetric(where, block.target);
+          needSetting(where, block.rates, 'list');
+          needSetting(where, block.adds, 'list');
           break;
         case 'crossTable':
           needMetric(where, block.metric);

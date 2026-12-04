@@ -41,6 +41,11 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided; an empty side can be read as zero), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
 - **metrics**: count, sum (rows with nothing to add can total zero), distinct (how many different values, such as students or school days; it can ignore the narrowing to one group), entered (numbers a person typed for each group, such as enrolment, added up for the groups in scope and optionally multiplied by another metric), mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric; it can give no count when the period is too short to judge), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
+- **typed-in numbers**: a metric can be one number the user typed (this year's enrolment, next year's target), and metrics can be built from other worked-out metrics, with a check that none leads back to itself.
+- **split values**: a derived field can split one cell into several values ("Financial; Relocation"), so a row counts once under each.
+- **what-if table**: a planning block of rows of loss rates by columns of numbers added back, from a base metric, with cells that reach a target marked.
+- **own dates in a whole-file view**: a view that counts every row can still chart a metric by a date field of its own, such as when each row was added.
+- **plain decimals**: a number can be written with no more decimals than it needs (3, 45.2, 10.25).
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
@@ -227,6 +232,20 @@ Asked for after M11: keep all three attendance report types, and have the app te
 
 **Verified by:** each of the three samples, and each of the three real exports, is read by exactly one member and recognised whichever member was current. Browser tests take each sample through the one Attendance choice, replace one kind of file with another, add a file that is not attendance, overrule the choice, and reopen saved data of another kind.
 
+## M13: Retention report
+
+- [x] Done
+
+Asked for after M12, with a real retention workbook as the sample: a high-level report for the director of admissions, to plan next year's enrolment.
+
+**Builds:** `templates/retention.json`, one view for the whole list. Key figures (on the list, projected to leave, attrition rate, returning students, new students needed), a best and worst case, a planning table of opening enrolment by attrition rate and new students, the list by division, grade and likelihood, schools being considered, what the notes say most often, students added by month, and counts of transcript requests, withdrawals and retention actions. Enrolment, the graduating class and the target are typed in; without them the list is counted and nothing is forecast. The template has no field for a student name, and action text is only counted.
+
+**Engine and app changes:** the five vocabulary items above (typed-in numbers, split values, what-if table, own dates in a whole-file view, plain decimals). A workbook now opens on the first sheet the report can read by its column names, not on its largest sheet.
+
+**Files:** `templates/retention.json`, `samples/retention-sample.csv`, `scripts/make-retention-sample.ts`, `src/report/blocks/WhatIf.tsx`, `src/templates/schema.ts`, `src/engine/evaluate.ts`, `src/engine/derive.ts`, `src/engine/format.ts`, `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/App.tsx`, `tests/retention.test.ts`, `tests/e2e/retention.spec.ts`, `tests/real/retention.real.test.ts`, `tests/fixtures/made-up-retention.xlsx`.
+
+**Verified by:** acceptance check 7. A hand-counted list of six students; the sample against counts worked out from its text; the real workbook against its own summary sheet (the whole list, the rate, returning students, new students needed, and grade by grade). No name and no action text reaches the page or the HTML export.
+
 ---
 
 ## After M9: Phase 4 review
@@ -235,4 +254,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own.

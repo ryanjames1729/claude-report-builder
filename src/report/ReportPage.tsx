@@ -10,6 +10,7 @@ import { HeatTable } from './blocks/HeatTable';
 import { Facts } from './blocks/Facts';
 import { KpiTiles } from './blocks/KpiTiles';
 import { Narrative } from './blocks/Narrative';
+import { WhatIfTable } from './blocks/WhatIf';
 import { buildDraftInput, ruleDrafter, type Drafter } from './drafter';
 import { EditableText, EditsContext, type Edits } from './EditableText';
 import { DEFAULT_SCHEME, schemeStyle, type Scheme } from './schemes';
@@ -177,6 +178,12 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
           <HeatTable block={block} engine={engine} period={period} />
         </Figure>
       );
+    case 'whatIf':
+      return (
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
+          <WhatIfTable block={block} engine={engine} period={period} />
+        </Figure>
+      );
     case 'crossTable':
       return (
         <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
@@ -260,7 +267,9 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
         )}
         {engine.undated && missing.length === 0 && (
           <p className="page-muted" data-testid="undated-note">
-            This file has no dates, so its figures are taken as they stood on {formatDay(engine.asOf)}, the day it was loaded.
+            {engine.datedByFile
+              ? `This report counts every row in the file. The latest is dated ${formatDay(engine.asOf)}.`
+              : `This file has no dates, so its figures are taken as they stood on ${formatDay(engine.asOf)}, the day it was loaded.`}
           </p>
         )}
         {partial && covered && !engine.undated && missing.length === 0 && (
