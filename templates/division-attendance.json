@@ -253,6 +253,13 @@
       "kind": "distinct",
       "key": "absentDays",
       "label": "Days absent",
+      "asks": [
+        "absences",
+        "absent",
+        "absenteeism",
+        "days missed",
+        "missed school"
+      ],
       "field": "studentDay",
       "where": {
         "field": "category",
@@ -267,6 +274,10 @@
       "kind": "distinct",
       "key": "unexcusedDays",
       "label": "Unexcused days absent",
+      "asks": [
+        "unexcused absences",
+        "unexcused"
+      ],
       "field": "studentDay",
       "where": {
         "field": "category",
@@ -281,6 +292,13 @@
       "kind": "distinct",
       "key": "tardyDays",
       "label": "Days tardy",
+      "asks": [
+        "tardy",
+        "tardies",
+        "late",
+        "late arrivals",
+        "lateness"
+      ],
       "field": "studentDay",
       "where": {
         "field": "category",
@@ -295,6 +313,11 @@
       "kind": "count",
       "key": "classesMissed",
       "label": "Classes or roll calls missed",
+      "asks": [
+        "classes missed",
+        "missed classes",
+        "roll calls missed"
+      ],
       "where": {
         "field": "category",
         "op": "in",
@@ -308,6 +331,10 @@
       "kind": "distinct",
       "key": "studentsAbsent",
       "label": "Students absent",
+      "asks": [
+        "students were absent",
+        "students missed school"
+      ],
       "field": "studentKey",
       "where": {
         "field": "category",
@@ -322,6 +349,10 @@
       "kind": "distinct",
       "key": "schoolDays",
       "label": "School days",
+      "asks": [
+        "days of school",
+        "instructional days"
+      ],
       "field": "date",
       "acrossGroups": true
     },
@@ -329,6 +360,11 @@
       "kind": "entered",
       "key": "enrolled",
       "label": "Students enrolled",
+      "asks": [
+        "students enrolled",
+        "enrolment",
+        "enrollment"
+      ],
       "setting": "enrollment",
       "by": "division"
     },
@@ -344,6 +380,9 @@
       "kind": "difference",
       "key": "attendedDays",
       "label": "Student days attended",
+      "asks": [
+        "days attended"
+      ],
       "of": "possibleDays",
       "minus": "absentDays"
     },
@@ -351,6 +390,10 @@
       "kind": "ratio",
       "key": "attendanceRate",
       "label": "Attendance rate",
+      "asks": [
+        "attendance",
+        "present"
+      ],
       "numerator": "attendedDays",
       "denominator": "possibleDays",
       "format": "percent",
@@ -361,6 +404,10 @@
       "kind": "ratio",
       "key": "absenceShare",
       "label": "Share of school days missed",
+      "asks": [
+        "percent of days missed",
+        "absence rate"
+      ],
       "numerator": "absentDays",
       "denominator": "schoolDays",
       "format": "percent",
@@ -371,6 +418,11 @@
       "kind": "groupsMeeting",
       "key": "chronicStudents",
       "label": "Students chronically absent",
+      "asks": [
+        "chronic absence",
+        "chronic absenteeism",
+        "chronic"
+      ],
       "by": "studentKey",
       "metric": "absenceShare",
       "op": "gte",
