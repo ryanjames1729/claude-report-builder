@@ -88,11 +88,18 @@ const cell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""
 const names = FIRST.flatMap((first) => LAST.map((last) => ({ first, last }))).sort(() => random() - 0.5);
 
 const STUDENTS = 52;
+/**
+ * Two students are recorded in the division they are moving up to, not the one their grade
+ * belongs to. Real lists have a few of these, and the report then shows the list both ways.
+ */
+const RECORDED_AHEAD = new Set([11, 19]);
+const NEXT_DIVISION: Record<string, string> = { 'Lower School': 'Middle School', 'Middle School': 'Upper School' };
 const rows = [
   ['Date Added', 'First', 'Last', 'Grade', 'Division', 'Projected Attrition', 'Projected Return', 'Status', 'Competitor School', 'Transcript/Recs Requested', 'Notes', 'Retention Committee Action Items', 'Reason for Withdrawal'].join(','),
 ];
 for (let i = 0; i < STUDENTS; i += 1) {
-  const [grade, division] = weighted(GRADES.map(([g, d, weight]) => [[g, d] as const, weight] as const));
+  const [grade, usualDivision] = weighted(GRADES.map(([g, d, weight]) => [[g, d] as const, weight] as const));
+  const division = RECORDED_AHEAD.has(i) ? (NEXT_DIVISION[usualDivision] ?? usualDivision) : usualDivision;
   const chance = weighted([[1, 20], [0.75, 8], [0.5, 14], [0.25, 8], [0.1, 2]] as const);
   // A few of the students who are leaving have already gone.
   const withdrawn = chance === 1 && random() < 0.3;

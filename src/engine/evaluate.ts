@@ -322,6 +322,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
         return { value: seen.size, rows: inScope.length };
       }
       case 'count':
+        return { value: m.zeroIsBlank && inScope.length === 0 ? null : inScope.length, rows: inScope.length };
       case 'pointInTime':
         return { value: inScope.length, rows: inScope.length };
       case 'share': {

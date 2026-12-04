@@ -90,4 +90,26 @@ describe.skipIf(!file)('real retention workbook', async () => {
     // Nothing on the list sits in a grade the summary has no column for.
     expect([...byGrade.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(cell(/^Projected Attrition$/, 'All School'), 9);
   });
+
+  it('agrees with the workbook division by division, going by grade', () => {
+    // The summary adds its grade columns into a total per division. The list's own Division
+    // column disagrees with the grade on a few rows, which is why the report has both tables.
+    const byGradeDivision = new Map(engine.breakdown('projectedLeave', period, 'gradeDivision').map((g) => [g.name, g.result.value ?? 0]));
+    const typed = new Map(engine.breakdown('projectedLeave', period, 'division').map((g) => [g.name, g.result.value ?? 0]));
+    let compared = 0;
+    let differing = 0;
+    summary.columns.forEach((heading, at) => {
+      const division = String(heading).trim().match(/^(\S+) Total$/)?.[1];
+      if (!division) return;
+      compared += 1;
+      const expected = Number(row(/^Projected Attrition$/)[at]);
+      expect(byGradeDivision.get(division) ?? 0, division).toBeCloseTo(expected, 9);
+      if (Math.abs((typed.get(division) ?? 0) - expected) > 1e-9) differing += 1;
+    });
+    expect(compared).toBeGreaterThan(2);
+    expect([...byGradeDivision.keys()].sort()).toEqual([...typed.keys()].sort());
+    // The table as typed does differ, and the report says for how many students.
+    expect(differing).toBeGreaterThan(0);
+    expect(value('offGrade')).toBeGreaterThan(0);
+  });
 });

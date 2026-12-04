@@ -43,6 +43,8 @@ const valueOrSetting = z.union([
   z.boolean(),
   z.null(),
   z.object({ setting: key }),
+  /** Another field of the same row: "division is not the grade's usual division". */
+  z.object({ field: key }),
 ]);
 
 const comparison = z.object({
@@ -149,6 +151,12 @@ export const derivedSchema = z.discriminatedUnion('kind', [
    * once under each. Empty parts are dropped, and a row with none is empty.
    */
   z.object({ kind: z.literal('split'), key, label: z.string().min(1), source: key, separators: z.array(z.string().min(1)).min(1).default([';']) }),
+  /**
+   * What most rows with the same `by` value have in `source`: a grade's usual division, worked
+   * out from the file. A row keeps its own value where its group has no single most common
+   * one, or where `by` is empty. Rows with nothing in `source` do not count towards it.
+   */
+  z.object({ kind: z.literal('usualFor'), key, label: z.string().min(1), source: key, by: key }),
   /** Text fields joined into one label, skipping empty ones: "Technology · Supplies". */
   z.object({ kind: z.literal('join'), key, label: z.string().min(1), sources: z.array(key).min(2), separator: z.string().default(' · ') }),
   /** The day of the week a date falls on: "Monday". */
@@ -185,7 +193,8 @@ const metricBase = {
 };
 
 export const metricSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('count'), ...metricBase }),
+  /** Rows counted. With `zeroIsBlank`, a count of none is no value, so a block that needs it is left off. */
+  z.object({ kind: z.literal('count'), zeroIsBlank: z.boolean().default(false), ...metricBase }),
   /**
    * A field added up. With `blankAsZero`, rows with nothing in the field add up to zero, not to
    * nothing: for an export that leaves a count empty, or writes a dash, when it is none.
@@ -627,6 +636,7 @@ function filterRefs(filter: Filter, fields: Set<string>, settings: Set<string>):
   const values = Array.isArray(filter.value) ? filter.value : [filter.value];
   for (const value of values) {
     if (typeof value === 'object' && value !== null && 'setting' in value) settings.add(value.setting);
+    if (typeof value === 'object' && value !== null && 'field' in value) fields.add(value.field);
   }
 }
 
@@ -738,6 +748,10 @@ export function validateTemplate(raw: unknown): ValidationResult {
         break;
       case 'join':
         d.sources.forEach((name) => needField(where, name));
+        break;
+      case 'usualFor':
+        needField(where, d.source);
+        needField(where, d.by);
         break;
       case 'emailDomainClass':
         needField(where, d.source);

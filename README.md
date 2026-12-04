@@ -48,7 +48,7 @@ Pick **Attendance** on the Report step and add your file on the Data step. The a
 - For a rate and a forecast, open **Change targets and rules** and type this year's enrolment, the size of the graduating class and next year's target. The report then gives the attrition rate, returning students, the new students needed, a best case (only students marked as leaving go) and a worst case (everyone on the list goes).
 - The planning table shows opening enrolment for each attrition rate and each number of new students. Change the rates and the numbers under **Change targets and rules**. Bold cells reach the target.
 - The report has no column for a student's name, so names never leave the file. Notes are counted by reason (split on semicolons). The retention action column is only counted as filled in or not; its text is never shown.
-- Divisions are taken from the file's Division column as typed.
+- The table by division uses the file's Division column as typed. If some students are recorded in a division other than the one most of their grade is in (a Grade 5 marked Middle School, say), the report adds a second table that goes by grade, and a sentence saying how many students that is. With no such students, the second table is left off because it would be the same.
 
 Made-up sample files for every type are in `samples/`. They contain no real data.
 

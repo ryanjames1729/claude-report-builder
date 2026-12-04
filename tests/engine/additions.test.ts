@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { deriveRows } from '../../src/engine/derive';
 import { createEngine } from '../../src/engine/evaluate';
+import { matches } from '../../src/engine/filter';
 import { periodOf, shiftPeriod, subPeriods, yearEarlier } from '../../src/engine/periods';
 import { validateTemplate, type Template } from '../../src/templates/schema';
 
@@ -208,5 +210,75 @@ describe('template checks for the newer parts', () => {
       data: { fieldKeys: ['date'], rows: [[day(2026, 11, 2)], [day(2026, 11, 6)]] },
     });
     expect(engine.rows.map((row) => row.weekday)).toEqual(['Monday', 'Friday']);
+  });
+});
+
+describe('a field set against another field', () => {
+  it('compares two fields of the same row, without regard to case', () => {
+    const differs = { field: 'a', op: 'ne' as const, value: { field: 'b' } };
+    expect(matches(differs, { a: 'Lower', b: 'Middle' }, {})).toBe(true);
+    expect(matches(differs, { a: 'Lower', b: 'lower ' }, {})).toBe(false);
+    expect(matches({ field: 'a', op: 'gt', value: { field: 'b' } }, { a: 5, b: 3 }, {})).toBe(true);
+    // A field the file did not bring compares as empty.
+    expect(matches({ field: 'a', op: 'eq', value: { field: 'missing' } }, { a: null }, {})).toBe(true);
+    expect(matches(differs, { a: 'Lower' }, {})).toBe(true);
+  });
+
+  it('must name a field the template has', () => {
+    const checked = validateTemplate({ ...usualTemplate, metrics: [{ kind: 'count', key: 'odd', label: 'Odd', where: { field: 'division', op: 'ne', value: { field: 'nowhere' } } }] });
+    expect(checked.ok).toBe(false);
+    if (!checked.ok) expect(checked.problems.join('\n')).toContain('"nowhere"');
+  });
+});
+
+const usualTemplate = {
+  version: 1,
+  id: 'usual',
+  name: 'Usual',
+  description: 'A list with a grade and a division.',
+  fields: [
+    { key: 'grade', label: 'Grade', type: 'text', required: true },
+    { key: 'division', label: 'Division', type: 'text', required: false },
+  ],
+  settings: [],
+  derived: [{ kind: 'usualFor', key: 'usual', label: 'Usual division', source: 'division', by: 'grade' }],
+  metrics: [
+    { kind: 'count', key: 'rows', label: 'Rows' },
+    { kind: 'count', key: 'off', label: 'Off', zeroIsBlank: true, where: { all: [{ field: 'division', op: 'notEmpty' }, { field: 'division', op: 'ne', value: { field: 'usual' } }] } },
+  ],
+  views: { annual: { label: 'Whole list', summary: 'Everything.', title: 'Usual', blocks: [{ kind: 'keyFigures', id: 'figures', figures: [{ metric: 'rows' }] }] } },
+};
+
+describe('the usual value for a group', () => {
+  const usual = (pairs: [string | null, string | null][]) =>
+    deriveRows(template(usualTemplate), { fieldKeys: ['grade', 'division'], rows: pairs } as never, {}, 0).map((row) => row.usual);
+
+  it('is what most rows of the group have, as first written', () => {
+    expect(usual([['5', 'Lower'], ['5', 'lower'], ['5', 'Middle'], ['8', 'Middle']])).toEqual(['Lower', 'Lower', 'Lower', 'Middle']);
+  });
+
+  it('leaves a row its own value when the group is tied or has no group', () => {
+    expect(usual([['3', 'Lower'], ['3', 'Middle'], [null, 'Upper'], ['', 'Lower']])).toEqual(['Lower', 'Middle', 'Upper', 'Lower']);
+  });
+
+  it('fills a blank from the rest of the group, and stays blank when nobody in the group has one', () => {
+    expect(usual([['10', 'Upper'], ['10', null], ['11', null], ['11', '']])).toEqual(['Upper', 'Upper', null, null]);
+  });
+
+  it('must name fields the template has', () => {
+    const checked = validateTemplate({ ...usualTemplate, derived: [{ kind: 'usualFor', key: 'usual', label: 'Usual', source: 'division', by: 'nowhere' }] });
+    expect(checked.ok).toBe(false);
+  });
+});
+
+describe('a count that is blank when it is zero', () => {
+  const engineFor = (rows: [string, string][]) => createEngine({ template: template(usualTemplate), viewKey: 'annual', data: { fieldKeys: ['grade', 'division'], rows } as never });
+
+  it('has no value when nothing is counted, and a number when something is', () => {
+    const none = engineFor([['5', 'Lower'], ['5', 'Lower']]);
+    expect(none.value('off', none.period()).value).toBeNull();
+    expect(none.value('rows', none.period()).value).toBe(2);
+    const one = engineFor([['5', 'Lower'], ['5', 'Lower'], ['5', 'Middle']]);
+    expect(one.value('off', one.period()).value).toBe(1);
   });
 });

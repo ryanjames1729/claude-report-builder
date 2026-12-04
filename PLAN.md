@@ -46,6 +46,9 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **what-if table**: a planning block of rows of loss rates by columns of numbers added back, from a base metric, with cells that reach a target marked.
 - **own dates in a whole-file view**: a view that counts every row can still chart a metric by a date field of its own, such as when each row was added.
 - **plain decimals**: a number can be written with no more decimals than it needs (3, 45.2, 10.25).
+- **usual value for a group**: a derived field can give each row what most rows with the same value elsewhere have (a grade's usual division), worked out from the file with no rules to keep. A tied group leaves each row its own value.
+- **a field against a field**: a filter can compare two fields of the same row ("division is not the grade's usual division").
+- **blank when zero**: a count can have no value when it counts nothing, so a block that needs it is left off.
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
@@ -244,7 +247,9 @@ Asked for after M12, with a real retention workbook as the sample: a high-level 
 
 **Files:** `templates/retention.json`, `samples/retention-sample.csv`, `scripts/make-retention-sample.ts`, `src/report/blocks/WhatIf.tsx`, `src/templates/schema.ts`, `src/engine/evaluate.ts`, `src/engine/derive.ts`, `src/engine/format.ts`, `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/App.tsx`, `tests/retention-report.test.ts`, `tests/e2e/retention.spec.ts`, `tests/real/retention.real.test.ts`, `tests/fixtures/made-up-retention.xlsx`.
 
-**Verified by:** acceptance check 7. A hand-counted list of six students; the sample against counts worked out from its text; the real workbook against its own summary sheet (the whole list, the rate, returning students, new students needed, and grade by grade). No name and no action text reaches the page or the HTML export.
+**Added after the gate:** the workbook's own summary groups divisions by grade, and three of its rows have a Division that does not match the Grade. Ryan asked for both. The table by division stays as typed; a second table by each grade's usual division appears only when some student is off, with a sentence saying how many. It uses the three vocabulary items added last above. The made-up sample now has two such students.
+
+**Verified by:** acceptance check 7. A hand-counted list of six students, and one of ten with mismatched, tied and blank divisions; the real workbook's division totals, which the by-grade table matches; the sample against counts worked out from its text; the real workbook against its own summary sheet (the whole list, the rate, returning students, new students needed, and grade by grade). No name and no action text reaches the page or the HTML export.
 
 ## M14: Footer, light and dark switch, and a visual refresh
 

@@ -89,6 +89,9 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
       const kept = parts.map((part) => part.trim()).filter((part) => part !== '' && !seen.has(part.toLowerCase()) && seen.add(part.toLowerCase()));
       return kept.length ? kept : null;
     }
+    case 'usualFor':
+      // Needs every row, so deriveRows works it out for all of them at once and never asks here.
+      return row[d.source] ?? null;
     case 'weekday': {
       const value = row[d.source];
       return typeof value === 'number' ? WEEKDAYS[new Date(value).getUTCDay()] : null;
@@ -105,12 +108,51 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
 
 /** Turns stored rows into records and adds the template's derived fields, in the order they are written. */
 export function deriveRows(template: Template, data: RowSet, settings: Settings, asOf: number): Row[] {
-  return data.rows.map((values) => {
+  const rows = data.rows.map((values) => {
     const row: Row = {};
     data.fieldKeys.forEach((key, i) => (row[key] = values[i]));
-    for (const d of template.derived) row[d.key] = derive(d, row, settings, asOf);
     return row;
   });
+  // In the order written, so a field may use the ones above it. One that looks across the
+  // whole file is worked out for every row before the next field is started.
+  for (const d of template.derived) {
+    if (d.kind === 'usualFor') {
+      const usual = usualValues(rows, d.source, d.by);
+      for (const row of rows) {
+        const own = row[d.source];
+        row[d.key] = usual.get(groupKey(row[d.by])) ?? (isBlank(own) ? null : (own as Value));
+      }
+    } else {
+      for (const row of rows) row[d.key] = derive(d, row, settings, asOf);
+    }
+  }
+  return rows;
+}
+
+const groupKey = (value: Value | undefined): string => (isBlank(value) ? '' : text(value).trim().toLowerCase());
+
+/**
+ * For each value of `by`, the value of `source` that most of its rows have, as first written.
+ * A group with a tie for first place, and rows with no `by`, are left out: those rows keep their own.
+ */
+function usualValues(rows: Row[], source: string, by: string): Map<string, Value> {
+  const tallies = new Map<string, Map<string, { count: number; value: Value }>>();
+  for (const row of rows) {
+    const group = groupKey(row[by]);
+    const value = row[source];
+    if (group === '' || isBlank(value)) continue;
+    const tally = tallies.get(group) ?? new Map<string, { count: number; value: Value }>();
+    tallies.set(group, tally);
+    const seen = tally.get(groupKey(value));
+    if (seen) seen.count += 1;
+    else tally.set(groupKey(value), { count: 1, value: value as Value });
+  }
+  const usual = new Map<string, Value>();
+  for (const [group, tally] of tallies) {
+    const ranked = [...tally.values()].sort((a, b) => b.count - a.count);
+    if (ranked.length === 1 || ranked[0].count > ranked[1].count) usual.set(group, ranked[0].value);
+  }
+  return usual;
 }
 
 /** The latest moment in the given date fields. */

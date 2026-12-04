@@ -16,9 +16,11 @@ export function isBlank(value: unknown): boolean {
   );
 }
 
-function resolve(value: unknown, settings: Settings): unknown {
-  if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'setting' in value) {
-    return settings[(value as { setting: string }).setting];
+function resolve(value: unknown, row: Row, settings: Settings): unknown {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    if ('setting' in value) return settings[(value as { setting: string }).setting];
+    // Another field of the same row. A field the file did not bring compares as empty.
+    if ('field' in value) return row[(value as { field: string }).field] ?? null;
   }
   return value;
 }
@@ -50,8 +52,8 @@ export function matches(filter: Filter, row: Row, settings: Settings): boolean {
 
   const field = row[filter.field];
   const wanted = Array.isArray(filter.value)
-    ? filter.value.map((v) => resolve(v, settings))
-    : resolve(filter.value, settings);
+    ? filter.value.map((v) => resolve(v, row, settings))
+    : resolve(filter.value, row, settings);
 
   switch (filter.op) {
     case 'isEmpty':

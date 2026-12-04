@@ -174,6 +174,67 @@ describe('Retention on a list counted by hand', () => {
   });
 });
 
+describe('Retention when a division does not match the grade', () => {
+  // Ten students. Grade 5 is mostly Lower and Grade 8 mostly Middle, with one of each recorded
+  // elsewhere. Grade 3 is split evenly, so it has no usual division. One Grade 10 has none typed.
+  const csv = [
+    HEADER,
+    '09/01/2026,A,A,Grade 5,Lower,1,0,,,,,,',
+    '09/01/2026,B,B,Grade 5,Lower,0.5,0.5,,,,,,',
+    '09/01/2026,C,C,Grade 5,Middle,0.5,0.5,,,,,,',
+    '09/01/2026,D,D,Grade 8,Middle,1,0,,,,,,',
+    '09/01/2026,E,E,Grade 8,Middle,0.75,0.25,,,,,,',
+    '09/01/2026,F,F,Grade 8,Upper,0.25,0.75,,,,,,',
+    '09/01/2026,G,G,Grade 3,Lower,0.5,0.5,,,,,,',
+    '09/01/2026,H,H,Grade 3,Middle,0.25,0.75,,,,,,',
+    '09/01/2026,I,I,Grade 10,Upper,0.5,0.5,,,,,,',
+    '09/01/2026,J,J,Grade 10,,0.25,0.75,,,,,,',
+  ].join('\n');
+  const { data } = read(csv);
+  const engine = createEngine({ template, viewKey: 'annual', data });
+  const period = engine.period();
+  const groups = (by: string) => new Map(engine.breakdown('projectedLeave', period, by).map((g) => [g.name, g.result.value]));
+  const sentence = template.views.annual!.blocks.flatMap((b) => (b.kind === 'facts' ? b.items : [])).find((item) => item.text.includes('{offGrade}'))!;
+
+  it('counts the students whose division is not the usual one for their grade', () => {
+    // The Grade 5 in Middle and the Grade 8 in Upper. Grade 3 has no usual division, and a blank is not a mismatch.
+    expect(engine.value('offGrade', period).value).toBe(2);
+    expect(fillText(sentence.text, { engine, period })).toBe(
+      'For 2 of the 10 students, the division recorded is not the usual one for their grade, so the list is shown both ways: by the division recorded, and by the division their grade usually belongs to.',
+    );
+  });
+
+  it('keeps the table by division as typed', () => {
+    const typed = groups('division');
+    expect(typed.get('Lower')).toBe(2);
+    expect(typed.get('Middle')).toBe(2.5);
+    expect(typed.get('Upper')).toBe(0.75);
+  });
+
+  it('adds a table that goes by grade', () => {
+    // Grade 5 to Lower, Grade 8 to Middle, Grade 3 left as typed, and the blank Grade 10 to Upper.
+    expect(groups('gradeDivision')).toEqual(new Map([['Lower', 2.5], ['Middle', 2.25], ['Upper', 0.75]]));
+    const block = template.views.annual!.blocks.find((b) => 'id' in b && b.id === 'byGradeDivision')!;
+    expect(block).toMatchObject({ kind: 'table', by: 'gradeDivision', needsValue: 'offGrade', needs: ['division'] });
+  });
+
+  it('leaves the second table off when every division matches its grade', () => {
+    const tidy = read([HEADER, '09/01/2026,A,A,Grade 5,Lower,1,0,,,,,,', '09/01/2026,D,D,Grade 8,Middle,1,0,,,,,,'].join('\n'));
+    const same = createEngine({ template, viewKey: 'annual', data: tidy.data });
+    // No value, so the block that needs it is not drawn and the sentence is not written.
+    expect(same.value('offGrade', same.period()).value).toBeNull();
+  });
+
+  it('does without the division column', () => {
+    const table = parseCsvText(csv);
+    const mapping = { ...autoMatch(template.fields, table.columns), division: null };
+    const bare = createEngine({ template, viewKey: 'annual', data: applyMapping(template.fields, mapping, table) });
+    expect(bare.hasField('division')).toBe(false);
+    expect(bare.value('offGrade', bare.period()).value).toBeNull();
+    expect(bare.value('projectedLeave', bare.period()).value).toBe(5.5);
+  });
+});
+
 describe('Retention on the made-up sample', () => {
   // Counted here from the file's text, apart from the engine.
   const text = readFileSync(new URL('../samples/retention-sample.csv', import.meta.url), 'utf8');
@@ -206,8 +267,43 @@ describe('Retention on the made-up sample', () => {
     expect(value('needed')).toBeCloseTo(470 - (444 - total), 9);
   });
 
+  it('shows two students in a division ahead of their grade, and the list both ways', () => {
+    // Counted from the text: the division typed, and the division of the other students in the same grade.
+    const typed = new Map<string, number>();
+    const usual = new Map<string, number>();
+    const usualOf = new Map<string, string>();
+    for (const row of table.rows) {
+      const grade = String(row[col('Grade')]);
+      const others = table.rows.filter((r) => r[col('Grade')] === grade).map((r) => String(r[col('Division')]));
+      const tally = [...new Set(others)].map((name) => [name, others.filter((o) => o === name).length] as const).sort((a, b) => b[1] - a[1]);
+      usualOf.set(grade, tally[0][0]);
+    }
+    let off = 0;
+    table.rows.forEach((row, i) => {
+      const division = String(row[col('Division')]);
+      const byGrade = usualOf.get(String(row[col('Grade')]))!;
+      typed.set(division, (typed.get(division) ?? 0) + chances[i]);
+      usual.set(byGrade, (usual.get(byGrade) ?? 0) + chances[i]);
+      if (division !== byGrade) off += 1;
+    });
+    expect(off).toBe(2);
+    expect(value('offGrade')).toBe(2);
+    for (const [by, expected] of [['division', typed], ['gradeDivision', usual]] as const) {
+      const got = new Map(engine.breakdown('projectedLeave', period, by).map((g) => [g.name, g.result.value ?? 0]));
+      expect([...got.keys()].sort(), by).toEqual([...expected.keys()].sort());
+      for (const [name, sum] of expected) expect(got.get(name), `${by} ${name}`).toBeCloseTo(sum, 9);
+    }
+    // The figures the browser tests look for.
+    expect(typed.get('Middle School')).toBeCloseTo(15.6, 9);
+    expect(typed.get('Lower School')).toBeCloseTo(10.85, 9);
+    expect(typed.get('Upper School')).toBeCloseTo(7.6, 9);
+    expect(usual.get('Middle School')).toBeCloseTo(15.35, 9);
+    expect(usual.get('Lower School')).toBeCloseTo(11.35, 9);
+    expect(usual.get('Upper School')).toBeCloseTo(7.35, 9);
+  });
+
   it('adds up to the same total by division, by grade and by month added', () => {
-    for (const by of ['division', 'grade', 'band']) {
+    for (const by of ['division', 'gradeDivision', 'grade', 'band']) {
       const parts = engine.breakdown('projectedLeave', period, by).reduce((sum, g) => sum + (g.result.value ?? 0), 0);
       expect(parts, by).toBeCloseTo(total, 9);
     }

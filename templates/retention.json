@@ -241,6 +241,13 @@
       "separators": [
         ";"
       ]
+    },
+    {
+      "kind": "usualFor",
+      "key": "gradeDivision",
+      "label": "Division by grade",
+      "source": "division",
+      "by": "grade"
     }
   ],
   "metrics": [
@@ -369,6 +376,27 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "count",
+      "key": "offGrade",
+      "label": "Recorded in a division other than the usual one for their grade",
+      "zeroIsBlank": true,
+      "where": {
+        "all": [
+          {
+            "field": "division",
+            "op": "notEmpty"
+          },
+          {
+            "field": "division",
+            "op": "ne",
+            "value": {
+              "field": "gradeDivision"
+            }
           }
         ]
       }
@@ -669,6 +697,32 @@
           ]
         },
         {
+          "kind": "table",
+          "id": "byGradeDivision",
+          "caption": "The watch list by the division each grade usually belongs to.",
+          "by": "gradeDivision",
+          "rowLabel": "Division, by grade",
+          "needs": [
+            "division"
+          ],
+          "needsValue": "offGrade",
+          "width": "half",
+          "columns": [
+            {
+              "metric": "onList",
+              "label": "On the list"
+            },
+            {
+              "metric": "projectedLeave",
+              "label": "Projected to leave"
+            },
+            {
+              "metric": "leaving",
+              "label": "Marked as leaving"
+            }
+          ]
+        },
+        {
           "kind": "section",
           "id": "why",
           "title": "Why, and where to"
@@ -787,6 +841,17 @@
                 "by": "division",
                 "metric": "projectedLeave",
                 "pick": "highest"
+              }
+            },
+            {
+              "text": "For {offGrade} of the {onList} students, the division recorded is not the usual one for their grade, so the list is shown both ways: by the division recorded, and by the division their grade usually belongs to.",
+              "needs": [
+                "division"
+              ],
+              "when": {
+                "metric": "offGrade",
+                "op": "gt",
+                "value": 0
               }
             }
           ]

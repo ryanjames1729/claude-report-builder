@@ -87,9 +87,16 @@ test('a watch list becomes a retention outlook, with a forecast once enrolment i
 
   // Where the risk is, why, and what has been done about it.
   const divisions = page.locator('[data-block="byDivision"]');
-  await expect(divisions.getByRole('row', { name: /^Middle School/ })).toContainText('15.35');
-  await expect(divisions.getByRole('row', { name: /^Lower School/ })).toContainText('11.35');
-  await expect(divisions.getByRole('row', { name: /^Upper School/ })).toContainText('7.35');
+  // Two students are recorded a division ahead of their grade, so the list is shown both ways.
+  await expect(divisions.getByRole('row', { name: /^Middle School/ })).toContainText('15.6');
+  await expect(divisions.getByRole('row', { name: /^Lower School/ })).toContainText('10.85');
+  await expect(divisions.getByRole('row', { name: /^Upper School/ })).toContainText('7.6');
+  const byGrade = page.locator('[data-block="byGradeDivision"]');
+  await expect(byGrade).toContainText('The watch list by the division each grade usually belongs to.');
+  await expect(byGrade.getByRole('row', { name: /^Middle School/ })).toContainText('15.35');
+  await expect(byGrade.getByRole('row', { name: /^Lower School/ })).toContainText('11.35');
+  await expect(byGrade.getByRole('row', { name: /^Upper School/ })).toContainText('7.35');
+  await expect(page.getByTestId('facts-signalFacts')).toContainText('For 2 of the 52 students, the division recorded is not the usual one for their grade');
   const grades = page.locator('[data-block="byGrade"] tbody th');
   // Grades read in order, not Grade 10 before Grade 2.
   await expect(grades.first()).toHaveText('Grade 2');
