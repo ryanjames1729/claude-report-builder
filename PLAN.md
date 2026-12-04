@@ -337,7 +337,7 @@ Asked for after M15: the person building a report types questions, and the repor
 
 ## M17: Questions, part 2: the Review panel, the page section and saving
 
-- [ ] Done
+- [x] Done
 
 **Builds:**
 
@@ -349,7 +349,16 @@ Asked for after M15: the person building a report types questions, and the repor
 
 **Files:** `src/data/reportState.ts`, `src/report/blocks/Questions.tsx` (new), `src/ui/QuestionsPanel.tsx` (new), `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/report/review.css`, `src/export/print.css`, `src/ui/YourDataPanel.tsx`, `tests/reportState.test.ts`, `tests/e2e/questions.spec.ts` (new).
 
-**Verified by:** acceptance checks 15, 16 and 17 as browser tests on the Daily Attendance sample: a question is answered and its figures equal the tile's for this month and the one before; the question is there after a change of period and after a reload, answered from the new period; a reworded answer stays with its month and resets; a session-only file leaves no question in browser storage after a reload; a why question shows the figures and a box, appears in the HTML export once written and not when cleared; a question that matches nothing adds nothing to the page until a figure is picked. Unit tests for the state functions, including that removing a question clears its answers in every period. The panel worked by keyboard alone. The existing edits, export and data suites still pass.
+**Settled while building:**
+
+- **The "Answered from" menu has one more choice than planned.** Its first line is the match ("Days absent (matched)", or "No figure found"). Once the user has chosen a figure, that line reads "Match from the question's words" and takes the question back to matching. Without it, a choice could not be undone.
+- **The rail scrolls on its own** when it is taller than the window. It stays in view beside the page, and eight questions made it longer than a laptop screen, so its last controls could not be reached.
+- **A question's wording is changed on the rail only.** On the page it is a plain heading, the one text there that cannot be clicked and retyped. A question belongs to every period, and text edited on the page belongs to one.
+- **A why question shows its figures and the written answer together** on the finished page, once there is a written answer. Without one, neither is shown.
+- **"Pick up where you left off" needed no change.** It lists every report that has been opened on saved data, so a report with questions was already listed.
+- **Printing straight from Review** leaves out an unanswered why question, the same as the Export step does.
+
+**Verified by:** acceptance checks 15, 16 and 17 as browser tests on the Daily Attendance sample: a question is answered and its figures equal the tile's for this month and the one before; the question is there after a change of period and after a reload, answered from the new period; a reworded answer stays with its month and resets; a session-only file leaves no question in browser storage after a reload; a why question shows the figures and a box, appears in the HTML export once written and not when cleared; a question that matches nothing adds nothing to the page until a figure is picked. Unit tests for the state functions, including that removing a question clears its answers in every period. The panel worked by keyboard alone: eight questions typed and added with Enter, the limit reached, the last one removed. A print-view test for what is left off. The whole unit suite (505 tests, with the real exports) and the whole browser suite (83 tests) pass.
 
 **Routing:** sonnet, medium effort, main thread. The spec is this section and M16's functions.
 

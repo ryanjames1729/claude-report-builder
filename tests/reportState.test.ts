@@ -1,8 +1,11 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { makeBackup, parseBackup, restoreBackup } from '../src/data/backup';
 import {
-  browserReportStore, clearAllTexts, clearText, emptyReport, isPristine, reportId, setScheme, setSetting, setText, textsFor,
+  addQuestion, answerTextId, browserReportStore, clearAllTexts, clearText, emptyReport, isPristine, MAX_QUESTIONS, ownAnswerTextId, questionsOf,
+  removeQuestion, reportId, setQuestionMetric, setQuestionText, setScheme, setSetting, setText, textsFor,
 } from '../src/data/reportState';
+import { memoryStore } from '../src/data/store';
 
 const NOW = Date.UTC(2027, 3, 1);
 const NOV = Date.UTC(2026, 10, 1);
@@ -68,6 +71,112 @@ describe('report state', () => {
     setText(before, 'monthly', NOV, 'title', 'A', 'a', NOW);
     setSetting(before, 'x', 1, 0, NOW);
     expect(before).toEqual(fresh());
+  });
+});
+
+describe('questions for the report to answer', () => {
+  const fresh = () => emptyReport('daily-attendance', 'Attendance', NOW);
+  const LATER = NOW + 5000;
+
+  it('are added in order, tidied, each with an id of its own', () => {
+    let state = addQuestion(fresh(), '  Did absences   go up?  ', LATER);
+    state = addQuestion(state, 'Why did attendance fall?', LATER);
+    expect(questionsOf(state)).toEqual([
+      { id: 'q1', text: 'Did absences go up?' },
+      { id: 'q2', text: 'Why did attendance fall?' },
+    ]);
+    expect(state.updatedAt).toBe(LATER);
+    // A report with questions is worth keeping.
+    expect(isPristine(state)).toBe(false);
+    expect(questionsOf(fresh())).toEqual([]);
+    expect(questionsOf(undefined)).toEqual([]);
+  });
+
+  it('ignore an empty question, and stop at the most a report holds', () => {
+    const before = fresh();
+    expect(addQuestion(before, '   ', LATER)).toBe(before);
+    let state = before;
+    for (let i = 1; i <= MAX_QUESTIONS + 3; i++) state = addQuestion(state, `Question ${i}?`, LATER);
+    expect(questionsOf(state)).toHaveLength(MAX_QUESTIONS);
+    expect(questionsOf(state).at(-1)?.text).toBe(`Question ${MAX_QUESTIONS}?`);
+    expect(addQuestion(state, 'x'.repeat(500), LATER)).toBe(state);
+    expect(questionsOf(addQuestion(fresh(), 'x'.repeat(500), LATER))[0].text).toHaveLength(200);
+  });
+
+  it('can be reworded without losing their place, their figure or their answers', () => {
+    let state = addQuestion(addQuestion(fresh(), 'Did absences go up?', LATER), 'Second?', LATER);
+    state = setQuestionMetric(state, 'q1', 'lateDays', LATER);
+    state = setText(state, 'monthly', NOV, answerTextId('q1'), 'Mine', 'Auto', LATER);
+    state = setQuestionText(state, 'q1', 'Were more students late?', LATER);
+    expect(questionsOf(state)).toEqual([
+      { id: 'q1', text: 'Were more students late?', metric: 'lateDays' },
+      { id: 'q2', text: 'Second?' },
+    ]);
+    expect(textsFor(state, 'monthly', NOV)[answerTextId('q1')].text).toBe('Mine');
+    // An empty rewording, the same wording, and a question that is not there change nothing.
+    expect(setQuestionText(state, 'q1', '  ', LATER)).toBe(state);
+    expect(setQuestionText(state, 'q1', 'Were more students late?', LATER)).toBe(state);
+    expect(setQuestionText(state, 'q9', 'Hello?', LATER)).toBe(state);
+  });
+
+  it('hold the figure the user chose: one of the report’s, none, or back to matching by words', () => {
+    let state = addQuestion(fresh(), 'Did absences go up?', LATER);
+    state = setQuestionMetric(state, 'q1', 'lateDays', LATER);
+    expect(questionsOf(state)[0]).toEqual({ id: 'q1', text: 'Did absences go up?', metric: 'lateDays' });
+    state = setQuestionMetric(state, 'q1', null, LATER);
+    expect(questionsOf(state)[0].metric).toBeNull();
+    state = setQuestionMetric(state, 'q1', undefined, LATER);
+    expect(questionsOf(state)[0]).toEqual({ id: 'q1', text: 'Did absences go up?' });
+    expect(setQuestionMetric(state, 'q9', 'lateDays', LATER)).toBe(state);
+  });
+
+  it('take their answers with them when removed, in every period and view, and leave other text alone', () => {
+    let state = addQuestion(addQuestion(fresh(), 'First?', LATER), 'Second?', LATER);
+    state = setText(state, 'monthly', NOV, answerTextId('q1'), 'Reworded', 'Auto', LATER);
+    state = setText(state, 'monthly', OCT, ownAnswerTextId('q1'), 'Flu season.', '', LATER);
+    state = setText(state, 'quarterly', OCT, answerTextId('q1'), 'Quarterly words', 'Auto', LATER);
+    state = setText(state, 'monthly', NOV, answerTextId('q2'), 'Second answer', 'Auto', LATER);
+    state = setText(state, 'monthly', NOV, 'title', 'My headline', 'Auto headline', LATER);
+
+    state = removeQuestion(state, 'q1', LATER);
+    expect(questionsOf(state)).toEqual([{ id: 'q2', text: 'Second?' }]);
+    expect(Object.keys(textsFor(state, 'monthly', NOV)).sort()).toEqual([answerTextId('q2'), 'title']);
+    expect(textsFor(state, 'monthly', OCT)).toEqual({});
+    expect(textsFor(state, 'quarterly', OCT)).toEqual({});
+    expect(JSON.stringify(state)).not.toMatch(/Reworded|Flu season|Quarterly words/);
+
+    // A question added after one was removed does not pick up the old one's answers.
+    state = removeQuestion(state, 'q2', LATER);
+    state = clearText(state, 'monthly', NOV, 'title', LATER);
+    expect(isPristine(state)).toBe(true);
+    expect(state.questions).toBeUndefined();
+    expect(questionsOf(addQuestion(state, 'Again?', LATER))[0].id).toBe('q1');
+    expect(removeQuestion(state, 'q7', LATER)).toBe(state);
+  });
+
+  it('do not change the state they were given', () => {
+    const before = addQuestion(fresh(), 'First?', LATER);
+    const copy = structuredClone(before);
+    setQuestionText(before, 'q1', 'Other?', LATER);
+    setQuestionMetric(before, 'q1', null, LATER);
+    removeQuestion(before, 'q1', LATER);
+    addQuestion(before, 'Second?', LATER);
+    expect(before).toEqual(copy);
+  });
+
+  it('are carried by a backup, with the figure chosen for each', async () => {
+    const reports = browserReportStore();
+    await reports.clear();
+    let state = addQuestion(addQuestion(fresh(), 'Did absences go up?', LATER), 'Why?', LATER);
+    state = setQuestionMetric(state, 'q2', null, LATER);
+    await reports.put(state);
+    const text = JSON.stringify(await makeBackup(memoryStore(), NOW, reports));
+    await reports.clear();
+    await restoreBackup(memoryStore(), parseBackup(text), reports, NOW);
+    expect(questionsOf(await reports.get(state.id))).toEqual([
+      { id: 'q1', text: 'Did absences go up?' },
+      { id: 'q2', text: 'Why?', metric: null },
+    ]);
   });
 });
 

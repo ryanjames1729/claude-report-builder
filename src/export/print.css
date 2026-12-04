@@ -61,11 +61,12 @@
     margin-top: 26px;
   }
 
-  /* A chart, a key figure, a sentence and a table row each stay in one piece. */
+  /* A chart, a key figure, a sentence, a question with its answer and a table row each stay in one piece. */
   .page-figure:has(.chart),
   .page-row-two,
   .figures,
   .facts li,
+  .question,
   .narrative,
   .data-table tr,
   .page-head {

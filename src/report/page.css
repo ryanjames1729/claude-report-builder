@@ -484,3 +484,32 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Questions the user typed, each with its answer */
+.questions {
+  display: flex;
+  flex-direction: column;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--page-rule);
+}
+
+.question h3 {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.question-answer,
+.question-own {
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}

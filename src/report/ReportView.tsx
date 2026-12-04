@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clearAllTexts, clearText, setScheme, setSetting, setText, textsFor } from '../data/reportState';
+import {
+  addQuestion, clearAllTexts, clearText, questionsOf, removeQuestion, setQuestionMetric, setQuestionText, setScheme, setSetting, setText, textsFor,
+} from '../data/reportState';
 import type { StoredDataset } from '../data/store';
 import type { Datasets } from '../data/useDatasets';
 import { useReportState } from '../data/useReportState';
 import { createEngine, type Engine } from '../engine/evaluate';
 import { formatDay } from '../engine/format';
 import { periodsBetween } from '../engine/periods';
+import { askable } from '../engine/questions';
 import { exportHtml } from '../export/html';
 import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { ExportBar } from '../ui/ExportBar';
 import { plural } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { QuestionsPanel } from '../ui/QuestionsPanel';
 import { SchemePicker } from '../ui/SchemePicker';
 import { SettingsPanel } from '../ui/SettingsPanel';
+import { ruleDrafter } from './drafter';
 import type { Edits } from './EditableText';
 import { ReportPage } from './ReportPage';
 import { schemeById } from './schemes';
@@ -151,6 +156,11 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
     clearText: (id) => period && update((state, now) => clearText(state, view, period.start, id, now)),
   };
   const changedSettings = Object.keys(overrides ?? {}).length;
+  const questions = questionsOf(report.state);
+  // A view that cannot be built from this file has no figures to answer from.
+  const answerable = engine && period && (template.views[view]?.needs ?? []).every((field) => engine.hasField(field));
+  const figures = answerable ? askable(engine, period) : [];
+  const answers = answerable ? questions.map((question) => ruleDrafter.answer(question, engine, period)) : [];
 
   return (
     <main className="wrap wrap-report">
@@ -170,7 +180,7 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
               <span>None of the rows in this data has a date the report can use, so there is no period to show.</span>
             </div>
           )}
-          {engine && period && <ReportPage engine={engine} period={period} scheme={scheme} edits={edits} pageRef={page} />}
+          {engine && period && <ReportPage engine={engine} period={period} scheme={scheme} edits={edits} questions={questions} pageRef={page} />}
         </div>
 
         {exporting ? (
@@ -224,6 +234,17 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
               onChange={(next) => update((state, now) => setScheme(state, next.id === (template.defaultScheme ?? 'default') ? undefined : next.id, now))}
             />
           </section>
+
+          <QuestionsPanel
+            questions={questions}
+            answers={answers}
+            figures={figures}
+            disabled={!answerable}
+            onAdd={(text) => update((state, now) => addQuestion(state, text, now))}
+            onReword={(id, text) => update((state, now) => setQuestionText(state, id, text, now))}
+            onFigure={(id, metric) => update((state, now) => setQuestionMetric(state, id, metric, now))}
+            onRemove={(id) => update((state, now) => removeQuestion(state, id, now))}
+          />
 
           {template.settings.length > 0 && (
             <section className="rail-section">
