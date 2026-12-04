@@ -303,10 +303,67 @@ The review found one high-severity fault, seven medium ones and a batch of small
 
 ---
 
+## M16: Questions, part 1: matching a question to a figure and writing the answer
+
+- [ ] Done
+
+Asked for after M15: the person building a report types questions, and the report answers them. This milestone is the part with no screen: given a question, a report and a period, it says which figure the question is about and writes the answer. It is built and tested first because everything else rests on whether the matching is good enough.
+
+**Builds:**
+
+- **Words a figure answers to.** A metric in a template can carry `asks`: other words people use for it ("absences", "days missed", "away" for Days absent). A metric's own label always counts. The figures a question can be answered from are the key figures of the view on the page plus any metric with `asks`, so helper metrics that are never shown are not offered.
+- **The matcher.** The question is put in lower case, stripped of punctuation and small words, and its words are cut back to a stem (absences, absent and absence meet). Each figure is scored by the words and phrases of its label and `asks` that the question holds; a longer phrase counts for more than a single word. The best score wins; a tie goes to the figure that comes first among the key figures; no score means no match. The result also says which period to compare with (the one before, or the same period a year earlier for "last year", "a year ago", "year over year") and whether the question is one the numbers cannot answer (it opens with why, or asks what to do: "what should", "how can", "what next").
+- **The answer.** One sentence from the engine's own figures: the figure for the period on the page, the figure it is compared with, the direction and the change in the figure's own units ("Days absent in November 2026: 412, up from 380 in October 2026 (+32)."). It uses the engine's `covers` and `comparable` tests, so it has four other wordings: a total for part of a period is given without a comparison and says why; a period the data does not reach is said to be out of reach; a file with no dates has no earlier period and says so; a figure with no value yet (a rate that waits on enrolment) says what is missing. Formatting is `formatValue` and `formatChange`, the same as the tiles, so an answer cannot disagree with the tile beside it.
+- **Through the drafter.** `Drafter` gains `answer(question, engine, period)`, and the rule-based drafter calls the matcher. A later drafter could answer another way without the page changing.
+- **A template check.** Two metrics in one template may not list the same word under `asks`; the template is refused with the place and the word.
+- `asks` added to two templates as the worked examples: Daily Attendance and IT Tickets.
+
+**Files:** `src/engine/questions.ts` (new), `src/templates/schema.ts`, `src/report/drafter.ts`, `templates/daily-attendance.json`, `templates/it-tickets.json`, `tests/questions.test.ts` (new), `tests/schema.test.ts`, and the "Template vocabulary" list above.
+
+**Verified by:** `tests/questions.test.ts`. A table of about thirty questions for the two templates, each with the figure it must match, the period it must compare with and whether it is a why question, including questions that must match nothing. Answers on the made-up samples checked against `engine.value` for both periods. One test for each of the four other wordings: a year so far against a whole year, the first period in the file, a file with no dates, and a rate before enrolment is typed in. A template with the same word under two metrics is refused.
+
+**Routing:** opus, high effort, main thread. Matching rules are design judgment, and the fair-comparison wordings have to agree with the engine.
+
+## M17: Questions, part 2: the Review panel, the page section and saving
+
+- [ ] Done
+
+**Builds:**
+
+- **Saved questions.** The report's saved state gains a list of questions: an id, the text, and the figure chosen for it when the user has overruled the match ("no figure, I will write it" is one of the choices). They are saved per report, beside settings and colour scheme, so they apply to every period and all three views. Functions to add, reword, remove and set the figure; removing a question also removes its reworded and written answers from every period. A report with questions is not "pristine", so it is listed under "Pick up where you left off" and kept. Backups already carry any field of a report's state; a test confirms questions survive a backup and restore.
+- **"Questions to answer" on the Review rail**, between Colours and Targets and rules. A box to type a question and an Add button, up to eight. Each question in the list shows the figure it was answered from ("Answered from: Days absent") as a menu of the figures to choose from, with "No figure: I will write the answer" last, and a Remove button. A question with no match says "No figure found for this question" and shows the same menu. Rewording a question is done here, not on the page.
+- **"Questions this report answers" on the page**, straight after the summary and before the first block. Each question is a heading with its answer under it. The drafted answer is an `EditableText`, so rewording, "Reset to auto" and the "numbers changed after you edited it" notice come with it. A why or what-next question, or one set to "no figure", also has a box marked "Yours to write". On the finished page (Export step, PDF, HTML) a question appears only if it has an answer: a why question nobody wrote under is left off, and so is the whole section when nothing is left. The section title is editable like other section titles.
+- **Print.** A question is not split from its answer across pages.
+- **Wording in "Your data".** The Report edits card says questions are among what is kept.
+
+**Files:** `src/data/reportState.ts`, `src/report/blocks/Questions.tsx` (new), `src/ui/QuestionsPanel.tsx` (new), `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/report/review.css`, `src/export/print.css`, `src/ui/YourDataPanel.tsx`, `tests/reportState.test.ts`, `tests/e2e/questions.spec.ts` (new).
+
+**Verified by:** acceptance checks 15, 16 and 17 as browser tests on the Daily Attendance sample: a question is answered and its figures equal the tile's for this month and the one before; the question is there after a change of period and after a reload, answered from the new period; a reworded answer stays with its month and resets; a session-only file leaves no question in browser storage after a reload; a why question shows the figures and a box, appears in the HTML export once written and not when cleared; a question that matches nothing adds nothing to the page until a figure is picked. Unit tests for the state functions, including that removing a question clears its answers in every period. The panel worked by keyboard alone. The existing edits, export and data suites still pass.
+
+**Routing:** sonnet, medium effort, main thread. The spec is this section and M16's functions.
+
+## M18: Questions, part 3: the other five templates, and the guide
+
+- [ ] Done
+
+**Builds:** `asks` for the figures of Department Budget, Division Attendance, Attendance Summary, Retention and Any Spreadsheet. Only plain, public words: no school names, system names or internal terms. Retention and Attendance Summary have no dates, so their answers give the figure and say there is no earlier period; the test covers that wording on both. A "Questions" part in the README: how to type one, what kinds are answered, what "Answered from" means, and what the app will not do. The items the scope left out are in `LATER.md`.
+
+**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `templates/attendance-summary.json`, `templates/retention.json`, `templates/generic-spreadsheet.json`, `tests/questions.test.ts`, `README.md`, `LATER.md`.
+
+**Verified by:** the question table grows to cover all seven templates, with at least one question for every key figure of every view. A test that each key figure in every template is matched by a question made from its own label. One browser test asks a question of a budget report and of a retention report. The full unit and browser suites, with and without the real exports.
+
+**Routing:** two sonnet subagents in parallel, medium effort: one for the two attendance templates, one for Budget, Retention and Any Spreadsheet. Each returns the words it added and its test results. Main thread writes the README and runs the suites.
+
+## After M18: review
+
+One reviewer subagent on opus with fresh context, given the "Questions the report answers" parts of `SCOPE.md` and the diff from M16 to M18 only. It reports bugs, missed acceptance checks (15 to 17) and scope creep.
+
+---
+
 ## After M9: Phase 4 review
 
 One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff only. It reports bugs, missed acceptance checks and scope creep.
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching.
