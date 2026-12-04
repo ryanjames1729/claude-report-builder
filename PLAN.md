@@ -242,7 +242,7 @@ Asked for after M12, with a real retention workbook as the sample: a high-level 
 
 **Engine and app changes:** the five vocabulary items above (typed-in numbers, split values, what-if table, own dates in a whole-file view, plain decimals). A workbook now opens on the first sheet the report can read by its column names, not on its largest sheet.
 
-**Files:** `templates/retention.json`, `samples/retention-sample.csv`, `scripts/make-retention-sample.ts`, `src/report/blocks/WhatIf.tsx`, `src/templates/schema.ts`, `src/engine/evaluate.ts`, `src/engine/derive.ts`, `src/engine/format.ts`, `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/App.tsx`, `tests/retention.test.ts`, `tests/e2e/retention.spec.ts`, `tests/real/retention.real.test.ts`, `tests/fixtures/made-up-retention.xlsx`.
+**Files:** `templates/retention.json`, `samples/retention-sample.csv`, `scripts/make-retention-sample.ts`, `src/report/blocks/WhatIf.tsx`, `src/templates/schema.ts`, `src/engine/evaluate.ts`, `src/engine/derive.ts`, `src/engine/format.ts`, `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/App.tsx`, `tests/retention-report.test.ts`, `tests/e2e/retention.spec.ts`, `tests/real/retention.real.test.ts`, `tests/fixtures/made-up-retention.xlsx`.
 
 **Verified by:** acceptance check 7. A hand-counted list of six students; the sample against counts worked out from its text; the real workbook against its own summary sheet (the whole list, the rate, returning students, new students needed, and grade by grade). No name and no action text reaches the page or the HTML export.
 

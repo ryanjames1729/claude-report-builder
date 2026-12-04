@@ -35,7 +35,7 @@ async function typeEnrolment(page: Page, enrolled: string, graduating: string, t
 
 /**
  * The expected figures are counted from samples/retention-sample.csv apart from the app
- * (tests/retention.test.ts counts them from the file's text): 52 students whose chances of
+ * (tests/retention-report.test.ts counts them from the file's text): 52 students whose chances of
  * leaving add up to 34.05, in a made-up school of 480 with 36 graduating and a target of 470.
  */
 test('a watch list becomes a retention outlook, with a forecast once enrolment is typed in', async ({ page }, testInfo) => {
