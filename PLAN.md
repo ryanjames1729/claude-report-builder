@@ -50,6 +50,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **a field against a field**: a filter can compare two fields of the same row ("division is not the grade's usual division").
 - **blank when zero**: a count can have no value when it counts nothing, so a block that needs it is left off.
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
+- **asks**: a metric can list other words people use for it ("absences", "days missed"), for matching a typed question to a figure. A metric with the list can be asked about in every view; without it, only where it is a key figure. No wording may sit under two metrics, be the name of another metric, or be made of small words only.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
@@ -305,7 +306,7 @@ The review found one high-severity fault, seven medium ones and a batch of small
 
 ## M16: Questions, part 1: matching a question to a figure and writing the answer
 
-- [ ] Done
+- [x] Done
 
 Asked for after M15: the person building a report types questions, and the report answers them. This milestone is the part with no screen: given a question, a report and a period, it says which figure the question is about and writes the answer. It is built and tested first because everything else rests on whether the matching is good enough.
 
@@ -318,9 +319,19 @@ Asked for after M15: the person building a report types questions, and the repor
 - **A template check.** Two metrics in one template may not list the same word under `asks`; the template is refused with the place and the word.
 - `asks` added to two templates as the worked examples: Daily Attendance and IT Tickets.
 
-**Files:** `src/engine/questions.ts` (new), `src/templates/schema.ts`, `src/report/drafter.ts`, `templates/daily-attendance.json`, `templates/it-tickets.json`, `tests/questions.test.ts` (new), `tests/schema.test.ts`, and the "Template vocabulary" list above.
+**Files:** `src/engine/questions.ts` (new), `src/engine/words.ts` (new), `src/templates/schema.ts`, `src/report/drafter.ts`, `templates/daily-attendance.json`, `templates/it-tickets.json`, `tests/questions.test.ts` (new), and the "Template vocabulary" list above.
 
-**Verified by:** `tests/questions.test.ts`. A table of about thirty questions for the two templates, each with the figure it must match, the period it must compare with and whether it is a why question, including questions that must match nothing. Answers on the made-up samples checked against `engine.value` for both periods. One test for each of the four other wordings: a year so far against a whole year, the first period in the file, a file with no dates, and a rate before enrolment is typed in. A template with the same word under two metrics is refused.
+**Settled while building:**
+
+- **The scoring.** A wording the question holds in full (every word of a figure's name, or of one of its `asks`) scores two for each word. Failing that, a single word of a figure's name counts only if no other figure uses it, so "students" alone does not pick between five figures about students. A word written exactly as the question has it adds a quarter: that is what tells "tickets are open" (the backlog) from "tickets were opened".
+- **The word reader is its own small file** (`src/engine/words.ts`), so the template checks can use it without pulling in the engine. It leaves out small words, the names of periods ("month", "year") and the words for moving ("up", "fell"). "no", "not", "on" and "within" are kept, because they change the figure: "no absences", "on time".
+- **A monthly average answers to the words of what it averages.** The quarterly and annual IT pages show tickets per month, so "did ticket volume go up?" is answered there with tickets per month, which is the fair comparison for a quarter that is not over.
+- **The template checks** compare wordings as written, not cut back, and also refuse a wording that is the name of another metric or is made of small words only. The check tests are in `tests/questions.test.ts`, not `tests/schema.test.ts`.
+- **No rules for single questions were needed**, so the stop point in "Order and dependencies" was not reached. Two questions in the first run went to a different figure than first written down; in both the matcher's figure was a fair reading, and one more general wording ("days of school missed") settled the other.
+
+**Known limits, for the review:** a question about two figures is answered from the better match only. A question whose words fit nothing gets no answer ("Did we hit our target?" names no target, and two figures have one). "Is there no change in absences?" would be read as "no absences". Each of these shows on screen as the wrong figure, or none, under "Answered from".
+
+**Verified by:** `tests/questions.test.ts` (64 tests). A table of 43 questions for the two templates, each with the figure it must match, the period it must compare with and whether it is a why question, including questions that must match nothing. Answers on the made-up samples checked against `engine.value` for both periods. One test for each of the four other wordings: a year so far against a whole year, the first period in the file, a file with no dates, and a rate before enrolment is typed in. A template with the same word under two metrics is refused. A sweep writes an answer for every figure in every view of both reports, for up to six periods, and checks each against the engine: the value is the tile's, and a direction is given exactly when the tile would give one. The full unit suite passes with and without the real exports (498 tests).
 
 **Routing:** opus, high effort, main thread. Matching rules are design judgment, and the fair-comparison wordings have to agree with the engine.
 

@@ -441,18 +441,42 @@
     {
       "kind": "count",
       "key": "opened",
-      "label": "Tickets opened"
+      "label": "Tickets opened",
+      "asks": [
+        "tickets",
+        "new tickets",
+        "tickets created",
+        "tickets submitted",
+        "tickets received",
+        "requests",
+        "ticket volume",
+        "volume"
+      ]
     },
     {
       "kind": "count",
       "key": "resolved",
       "label": "Tickets resolved",
+      "asks": [
+        "resolved",
+        "closed",
+        "tickets closed",
+        "fixed",
+        "solved",
+        "completed"
+      ],
       "dateField": "resolved"
     },
     {
       "kind": "pointInTime",
       "key": "openAtEnd",
       "label": "Open at period end",
+      "asks": [
+        "open tickets",
+        "backlog",
+        "unresolved",
+        "outstanding"
+      ],
       "startField": "created",
       "endField": "resolved",
       "better": "down"
@@ -470,6 +494,15 @@
       "kind": "share",
       "key": "firstReplyOnTarget",
       "label": "First reply within target",
+      "asks": [
+        "first reply",
+        "first response",
+        "reply",
+        "response",
+        "respond",
+        "reply target",
+        "response target"
+      ],
       "where": {
         "field": "firstReplyHours",
         "op": "notEmpty"
@@ -489,6 +522,13 @@
       "kind": "share",
       "key": "resolvedOnTarget",
       "label": "Resolved within target",
+      "asks": [
+        "resolved on time",
+        "on time",
+        "resolution target",
+        "resolve target",
+        "sla"
+      ],
       "dateField": "resolved",
       "of": {
         "field": "hoursToResolve",
@@ -505,6 +545,14 @@
       "kind": "median",
       "key": "medianHoursToResolve",
       "label": "Median hours to resolve",
+      "asks": [
+        "time to resolve",
+        "resolve times",
+        "resolution time",
+        "how long does it take",
+        "how long",
+        "turnaround"
+      ],
       "dateField": "resolved",
       "field": "hoursToResolve",
       "format": "hours",
@@ -647,6 +695,13 @@
       "kind": "median",
       "key": "medianFirstReplyHours",
       "label": "Median hours to first reply",
+      "asks": [
+        "response time",
+        "reply time",
+        "time to reply",
+        "time to respond",
+        "wait for a reply"
+      ],
       "field": "firstReplyHours",
       "format": "hours",
       "decimals": 1,
@@ -698,6 +753,11 @@
       "kind": "share",
       "key": "closedByPartner",
       "label": "Closed by the service desk",
+      "asks": [
+        "service desk",
+        "partner",
+        "outsourced"
+      ],
       "dateField": "resolved",
       "of": {
         "field": "closedByTeam",

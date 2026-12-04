@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { phraseKey } from '../engine/words';
 
 /**
  * The template format. A template is one report type: what it needs from a file,
@@ -206,6 +207,13 @@ const metricBase = {
   trimZeros: z.boolean().default(false),
   /** Which direction is good news, for colouring changes. */
   better: z.enum(['up', 'down', 'neither']).default('neither'),
+  /**
+   * Other words people use for this figure when they type a question for the report to
+   * answer: "absences" and "days missed" for Days absent. The metric's own label always counts.
+   * A metric with this list (even an empty one) can be asked about in every view; without it,
+   * only where it is a key figure. Plain, public words only: a template is a public file.
+   */
+  asks: z.array(z.string().min(1)).optional(),
 };
 
 export const metricSchema = z.discriminatedUnion('kind', [
@@ -840,6 +848,25 @@ export function validateTemplate(raw: unknown): ValidationResult {
         if (!floor) problems.push(`${where}: "${m.atLeast.metric}" is not a metric in this template`);
         else if (floor.kind === 'groupsMeeting') problems.push(`${where}: "${m.atLeast.metric}" cannot be another group count`);
       }
+    }
+  }
+  // A question is matched to a figure by its words, so no wording may point at two figures.
+  const wordings = new Map<string, string>();
+  for (const m of template.metrics) {
+    for (const ask of m.asks ?? []) {
+      const wording = phraseKey(ask);
+      const taken = wordings.get(wording);
+      if (wording === '') problems.push(`metrics.${m.key}.asks: "${ask}" has only small words, which the app leaves out when it reads a question`);
+      else if (taken !== undefined && taken !== m.key) problems.push(`metrics.${m.key}.asks: "${ask}" is already listed under "${taken}"`);
+      else wordings.set(wording, m.key);
+    }
+  }
+  for (const m of template.metrics) {
+    const taken = wordings.get(phraseKey(m.label));
+    // Two metrics that share a name (one counted across groups, one within) are one figure to the reader.
+    const twin = taken !== undefined && phraseKey(template.metrics.find((other) => other.key === taken)!.label) === phraseKey(m.label);
+    if (taken !== undefined && taken !== m.key && !twin) {
+      problems.push(`metrics.${taken}.asks: one of its wordings is the name of "${m.key}" (${m.label})`);
     }
   }
   // A metric worked out from other metrics must not lead back to itself.
