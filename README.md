@@ -13,6 +13,8 @@ The app has four steps, shown across the top.
 3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme and the targets and rules the report uses.
 4. **Export.** "Print or save as PDF" opens the browser's print dialog. "Download web page" saves one HTML file that opens on any computer with no network.
 
+The sun and moon switch at the top right changes the app between light and dark. It starts as your computer is set and remembers what you pick. The report page itself is always white, because that is how it prints.
+
 When you load a later export of the same kind, you can add it to what is saved. Where the file has an ID column (IT Tickets always, Any spreadsheet when you match one), rows seen before are updated, not doubled. Without an ID, the new file replaces the old one. Attendance and budget files have no such ID, so export the whole stretch you want to report on.
 
 ## Report types

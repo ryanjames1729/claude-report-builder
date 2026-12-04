@@ -11,7 +11,7 @@ Chosen at M0: **direction D**, a guided four-step flow (from direction A) around
 
 ## The flow
 
-Four steps, always visible in the top bar: **Report → Data → Review → Export**. Finished steps show a filled dark number, the current step a blue pill, later steps an outline.
+Four steps, always visible in the top bar: **Report → Data → Review → Export**. Finished steps show a filled dark number, the current step a teal pill, later steps an outline.
 
 | Step | Screen | What the user decides |
 |---|---|---|
@@ -29,7 +29,7 @@ Four steps, always visible in the top bar: **Report → Data → Review → Expo
 
 | Use | Face | Size / weight |
 |---|---|---|
-| App headings | Plus Jakarta Sans | 36px / 800, tight tracking |
+| App headings | Plus Jakarta Sans | 40px / 700, tight tracking, a short accent rule beneath |
 | App section titles | Plus Jakarta Sans | 18px / 700 |
 | App body | Plus Jakarta Sans | 15px / 400, 1.5 line height |
 | Secondary and help text | Plus Jakarta Sans | 13px, `--ink-2` |
@@ -49,16 +49,21 @@ The report page has one set of sizes, used on screen, in print and in the export
 
 ## Colour
 
-- **App:** a cool off-white ground, white cards, one blue accent. The accent marks the current step, the primary button and the selected option, and nothing else.
-- **Report page:** near-black ink on white, grey rules, a dark-gold kicker line. No accent blue except the editing outline.
+- **App:** a cool off-white ground with a pale teal band fading down from the top of each screen, white cards, dark navy-purple ink, one teal accent. The accent marks the current step, the primary button, the selected option and the rule under a screen's heading, and nothing else.
+- **Report page:** near-black ink on white, grey rules, a dark-gold kicker line. No accent colour except the editing outline.
 - **Good and bad** (`--good`, `--bad`) always come with a sign, icon or word ("−7", "8% · slow"). Never colour alone.
-- **Dark mode** changes the app frame only. Use the `data-theme` attribute and the media query as set up in the tokens file.
+- **Dark mode** changes the app frame only: a deep navy-purple ground, a brighter teal accent with dark text on it. The app follows the system until the user uses the switch in the top bar; the choice is then set as `data-theme` on the root and kept in local storage. The dark values are written twice in the tokens file (media query and attribute) and must match.
+- Every text colour is checked against every surface it sits on, in both modes, in `tests/theme.test.ts`. Run it after changing any app colour.
 
 ## Components
 
-- **Cards:** white, 1px `--line` border, 18px radius, 24px padding, `--shadow-card`.
+- **Cards:** white, 1px `--line` border, 14px radius, 24px padding, a soft `--shadow-card`. Report-type cards lift 2px with `--shadow-lift` on hover.
 - **Choice cards** (report types, period, how long to keep data): real `<button>` elements with `aria-pressed`. Selected is a 1.5px accent border plus the soft ring. Period and retention choices carry a radio dot and a one-line description.
-- **Buttons:** 46px tall, 12px radius, 700 weight. One primary (accent fill) per screen; the rest are white with a border.
+- **Buttons:** 46px tall, 8px radius, 700 weight. One primary (accent fill) per screen; the rest are white with a border that turns accent on hover.
+- **Tags:** small uppercase labels, 11px / 700, letter-spaced.
+- **Light and dark switch:** one `role="switch"` button named "Dark mode" at the end of the top bar, a sun and a moon with the current one filled.
+- **Footer:** under every screen, the width of the content, two lines in `--ink-2`: the copyright line, then the credit a size smaller. It is app chrome: hidden in print, never in the export.
+- **Motion:** colour, border and shadow changes take 0.15s. Nothing moves for people who ask for reduced motion.
 - **Fields and selects:** at least 44px tall, 10px radius, visible label or `aria-label`.
 - **Status chip:** pill with a lock icon, "Stays on this computer", in the top bar on every screen.
 - **Column matching:** one row per field the report needs: field name, a select of the file's columns, an example value in monospace, and a status. Required and optional are labelled in words.

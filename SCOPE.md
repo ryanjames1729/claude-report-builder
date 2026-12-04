@@ -33,6 +33,7 @@ Monthly and quarterly reports are currently built by pasting a full data export 
    - **Any Spreadsheet.** Any file with a date column and a category column: counts over time, breakdown by category, this period against the last.
 4. **Report view.** Pick a report type, period, and dataset. The report shows KPI tiles with change against the prior period, charts, tables, auto-written fact sentences, and narrative blocks. **All text is editable in place**: headline, kicker, section titles, captions, the auto-written summary and patterns, and the narrative. An edited auto-written block is marked on screen and can be reset to the automatic text; if the data changes after an edit, the block shows a notice that the numbers moved. Figures, charts and tables come from the data and cannot be typed over. **The report page has a choice of colour schemes**: Default, CDS, Primary, Grayscale, Evergreen and Plum. A scheme restyles the page, charts included, on screen, in the PDF and in the HTML export. A report type can set its own default scheme. Wording is saved per report and period; the colour scheme and the settings (targets, rules) are saved per report and apply to all of its periods, so months stay comparable.
 5. **Export.** A print-quality PDF through the browser's print dialog, and a single self-contained HTML file. Neither contains raw rows beyond what the report shows.
+6. **Light and dark.** The app around the report can be light or dark. It starts as the computer is set, a switch in the top bar changes it, and the choice is remembered on that computer. The report page is paper and stays white either way. Every screen of the app ends with the school's footer; the footer is not part of the printed or exported report.
 
 ### Inputs for the added templates
 
@@ -80,6 +81,7 @@ Test files for these templates in the repo are made-up data. Real exports are ne
 11. **Edits stick.** Type into "Recommended next steps" and change the headline, close the tab, reopen the same report and period, and both are still there. "Reset to auto" on the summary brings back the automatic sentence.
 12. **Colour schemes work.** Switch the report from Default to Grayscale to CDS. The page and charts restyle each time, the choice survives a reload, and the exported PDF and HTML use the chosen scheme. In Grayscale, the two chart series can still be told apart.
 13. **Export is usable.** The PDF from the print dialog has no cut-off charts or tables split mid-row, and the exported HTML file opens on another computer with no network.
+14. **Light and dark.** Use the sun and moon switch in the top bar. The app changes between light and dark, the report page stays white, and the choice is still there after a reload. The footer reads "© (this year) Carolina Day School · Technology Office" and "Built by Pixel and Pines Labs" under every screen, and is missing from the PDF and the exported HTML.
 
 ## Open risks
 

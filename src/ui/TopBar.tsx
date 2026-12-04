@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import type { Theme } from './theme';
 
 export const STEPS = ['Report', 'Data', 'Review', 'Export'] as const;
 
@@ -13,9 +14,12 @@ interface TopBarProps {
   /** How many datasets the app is holding. */
   stored: number;
   onYourData: () => void;
+  /** The app frame's appearance, and the switch that changes it. */
+  theme: Theme;
+  onTheme: () => void;
 }
 
-export function TopBar({ current, reachable, onStep, showingData, stored, onYourData }: TopBarProps) {
+export function TopBar({ current, reachable, onStep, showingData, stored, onYourData, theme, onTheme }: TopBarProps) {
   return (
     <header className="top">
       <div className="brand">
@@ -57,6 +61,22 @@ export function TopBar({ current, reachable, onStep, showingData, stored, onYour
           Your data
           <span className="chip-count" aria-label={`${stored} stored`}>
             {stored}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={theme === 'dark'}
+          className="theme-switch"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={onTheme}
+        >
+          <span className="visually-hidden">Dark mode</span>
+          <span className="theme-side" data-on={theme === 'light'} aria-hidden="true">
+            <Icon name="sun" small />
+          </span>
+          <span className="theme-side" data-on={theme === 'dark'} aria-hidden="true">
+            <Icon name="moon" small />
           </span>
         </button>
       </div>

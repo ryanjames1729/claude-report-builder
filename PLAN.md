@@ -246,6 +246,24 @@ Asked for after M12, with a real retention workbook as the sample: a high-level 
 
 **Verified by:** acceptance check 7. A hand-counted list of six students; the sample against counts worked out from its text; the real workbook against its own summary sheet (the whole list, the rate, returning students, new students needed, and grade by grade). No name and no action text reaches the page or the HTML export.
 
+## M14: Footer, light and dark switch, and a visual refresh
+
+- [x] Done
+
+Asked for after M13: the school's usual footer, a switch between light and dark, and a look informed by piktochart.com and zoho.com.
+
+**Builds:**
+
+- **Footer** under every screen of the app: "© (this year) Carolina Day School · Technology Office" and "Built by Pixel and Pines Labs". The year is the current one. It is part of the app, so it does not print and is not in the exported HTML.
+- **Light and dark switch** in the top bar. Until it is used the app follows the computer's setting; after that the choice is kept in the browser's local storage. A small script (`public/theme.js`) applies a saved choice before the page is drawn, so the other mode never flashes first. The report page stays white in both.
+- **Visual refresh of the app frame**, not the report page. From Piktochart: dark navy-purple ink in place of near-black, a teal accent in place of blue, a pale tinted band behind the top of each screen, white cards with a soft shadow that lift on hover, 8px buttons. From Zoho: a lighter, tighter heading with a short accent rule under it, small uppercase labels, more air and fewer heavy borders. The dark mode is rebuilt around the same navy-purple. Colour values are in `src/styles/tokens.css`; the rules are in `design/DESIGN.md`.
+
+**Not changed:** the six report colour schemes, the charts, the report page's type, and every figure.
+
+**Files:** `src/styles/tokens.css`, `src/styles/app.css`, `src/report/review.css`, `src/export/print.css`, `src/ui/theme.ts`, `src/ui/SiteFooter.tsx`, `src/ui/TopBar.tsx`, `src/ui/Icon.tsx`, `src/App.tsx`, `index.html`, `public/theme.js`, `design/DESIGN.md`, `tests/theme.test.ts`, `tests/e2e/design.spec.ts`.
+
+**Verified by:** acceptance check 14. Every text colour is checked against every surface it sits on for 4.5:1 contrast, in light and in dark, and the two copies of the dark values are checked to be the same (`tests/theme.test.ts`). In the browser: the footer on each step and on Your data, hidden in print, absent from the export; the switch by mouse and keyboard, remembered after a reload, starting from a computer set to light and one set to dark; the report page still white in dark mode. The no-outside-requests test still passes with the new script.
+
 ---
 
 ## After M9: Phase 4 review
@@ -254,4 +272,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes.

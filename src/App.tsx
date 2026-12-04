@@ -7,7 +7,9 @@ import { ReportView } from './report/ReportView';
 import { choicesOf, familyOf, reads, recognise, viewsAcross } from './templates/family';
 import { loadBundledTemplates } from './templates/registry';
 import { viewsOf, type Template, type ViewKey } from './templates/schema';
+import { SiteFooter } from './ui/SiteFooter';
 import { TemplatePicker, type Recent } from './ui/TemplatePicker';
+import { useTheme } from './ui/theme';
 import { TopBar } from './ui/TopBar';
 import { UploadScreen } from './ui/UploadScreen';
 import { YourDataPanel } from './ui/YourDataPanel';
@@ -18,6 +20,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 export function App() {
   const registry = useMemo(loadBundledTemplates, []);
   const data = useDatasets();
+  const { theme, toggle: toggleTheme } = useTheme();
   const [step, setStep] = useState(0);
   const [showingData, setShowingData] = useState(false);
   const [template, setTemplate] = useState<Template | undefined>(
@@ -131,6 +134,8 @@ export function App() {
         showingData={showingData}
         stored={data.datasets.length}
         onYourData={() => setShowingData((showing) => !showing)}
+        theme={theme}
+        onTheme={toggleTheme}
       />
       {showingData ? (
         <YourDataPanel
@@ -204,6 +209,7 @@ export function App() {
           }}
         />
       )}
+      <SiteFooter />
     </>
   );
 }

@@ -181,7 +181,7 @@
 
 .editable-text:focus {
   outline: 2px solid var(--page-editing);
-  box-shadow: 0 0 0 7px #eef2ff;
+  box-shadow: 0 0 0 7px #e0f4f6;
 }
 
 .editable-text:empty::before {
