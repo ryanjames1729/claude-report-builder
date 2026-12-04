@@ -364,13 +364,20 @@ Asked for after M15: the person building a report types questions, and the repor
 
 ## M18: Questions, part 3: the other five templates, and the guide
 
-- [ ] Done
+- [x] Done
 
 **Builds:** `asks` for the figures of Department Budget, Division Attendance, Attendance Summary, Retention and Any Spreadsheet. Only plain, public words: no school names, system names or internal terms. Retention and Attendance Summary have no dates, so their answers give the figure and say there is no earlier period; the test covers that wording on both. A "Questions" part in the README: how to type one, what kinds are answered, what "Answered from" means, and what the app will not do. The items the scope left out are in `LATER.md`.
 
-**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `templates/attendance-summary.json`, `templates/retention.json`, `templates/generic-spreadsheet.json`, `tests/questions.test.ts`, `README.md`, `LATER.md`.
+**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `templates/attendance-summary.json`, `templates/retention.json`, `templates/generic-spreadsheet.json`, `tests/questions-attendance.test.ts` (new), `tests/questions-other.test.ts` (new), `tests/support/questions.ts` (new), `tests/questions.test.ts`, `tests/e2e/questions.spec.ts`, `README.md`. `LATER.md` already held the left-out items from the plan gate.
 
-**Verified by:** the question table grows to cover all seven templates, with at least one question for every key figure of every view. A test that each key figure in every template is matched by a question made from its own label. One browser test asks a question of a budget report and of a retention report. The full unit and browser suites, with and without the real exports.
+**Settled while building:**
+
+- **The question tables are in a file per group of templates**, not one file, so the two subagents could work at once. The helpers they share are in `tests/support/questions.ts`.
+- **Neither group needed a rule for a single question.** Two wordings were refused by the template check and left out: "attrition rate" for Retention's projected rate, because another figure is named Attrition rate (the question is still matched, on "attrition"), and "classes missed" for Attendance Summary, because it is the figure's own name.
+- **Not given words:** in Retention, the two helper counts both named "Students", and the by-division and added-to-list helpers. They are not on the page as figures of their own.
+- **Any Spreadsheet has loose words by design** ("amount", "cost", "rows", "average"), because the template does not know what the file is about.
+
+**Verified by:** the question tables now cover all seven templates: 121 questions, each with the figure it must match or none, with at least one for every key figure. A test that each key figure in every view of the five new templates is matched by a question made from its own label. Answer tests for the no-dates wording on Attendance Summary and Retention, the typed-in-number wording on Division Attendance and Retention, and a budget answer against the tile's value. Two browser tests ask questions of a budget report and of a retention report. The full unit suite (592 tests, with the real exports) and the full browser suite (85 tests) pass.
 
 **Routing:** two sonnet subagents in parallel, medium effort: one for the two attendance templates, one for Budget, Retention and Any Spreadsheet. Each returns the words it added and its test results. Main thread writes the README and runs the suites.
 

@@ -273,3 +273,48 @@ test('printing leaves out an unanswered why question and every mark of the edito
   await page.emulateMedia({ media: 'print' });
   await expect(section(page)).toBeHidden();
 });
+
+test('a budget report answers a question from the figure on its tile', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Department Budget/ }).click();
+  await page.getByRole('button', { name: /^Annual/ }).click();
+  await page.getByRole('button', { name: 'Continue with Department Budget, annual' }).click();
+  await page.getByLabel('Choose a CSV or Excel file').setInputFiles(fileURLToPath(new URL('../../samples/budget-sample.csv', import.meta.url)));
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Build the report' }).click();
+  await expect(page.getByTestId('report-page')).toBeVisible();
+
+  await ask(page, 'How much is left?');
+  await expect(value(page, 'remaining')).toHaveText('$501,115');
+  await expect(panel(page).getByLabel('Figure for question 1').locator('option:checked')).toHaveText('Remaining (matched)');
+  await expect(text(page, 'answer:q1')).toContainText(/^Remaining in 2026–27: \$501,115/);
+
+  // Spending for a year that is not over is not called up or down on a whole one.
+  await ask(page, 'Did spending go up from last year?');
+  await expect(text(page, 'answer:q2')).toContainText(/^Spent in 2026–27: \$389,285\. /);
+  await expect(text(page, 'answer:q2')).not.toContainText(/up from|down from/);
+});
+
+test('a retention report answers from the whole list, and says there is no earlier period', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Retention/ }).click();
+  await page.getByRole('button', { name: 'Continue with Retention, whole list' }).click();
+  await page.getByLabel('Choose a CSV or Excel file').setInputFiles(fileURLToPath(new URL('../../samples/retention-sample.csv', import.meta.url)));
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Build the report' }).click();
+  await expect(page.getByTestId('report-page')).toBeVisible();
+
+  await ask(page, 'How many students are expected to leave?');
+  await expect(value(page, 'projectedLeave')).toHaveText('34.05');
+  await expect(text(page, 'answer:q1')).toHaveText(
+    'Projected to leave: 34.05. This report counts every row in the file, so there is no earlier period to compare with.',
+  );
+
+  // A figure that waits on enrolment says what to type in.
+  await ask(page, 'What is the attrition rate?');
+  await expect(text(page, 'answer:q2')).toHaveText(
+    'Projected attrition rate: no figure yet. It needs “Students enrolled this year” typed in under Change targets and rules.',
+  );
+  // No student is named in an answer: the report has no field for a name.
+  await expect(section(page)).not.toContainText(/Alvarez|Brandt|Brooks|Castellan|Fischer|Haddad|Idowu|Lindqvist|Marlowe|Nakamura|Okafor|Petrov|Quinn|Raman|Sato|Whitlock/);
+});

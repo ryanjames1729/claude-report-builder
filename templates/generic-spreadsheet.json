@@ -77,12 +77,25 @@
     {
       "kind": "count",
       "key": "entries",
-      "label": "Entries"
+      "label": "Entries",
+      "asks": [
+        "rows",
+        "records",
+        "items",
+        "lines",
+        "entries"
+      ]
     },
     {
       "kind": "groupsMeeting",
       "key": "categories",
       "label": "Categories in use",
+      "asks": [
+        "categories",
+        "kinds",
+        "types",
+        "groups"
+      ],
       "by": "category",
       "metric": "entries",
       "op": "gte",
@@ -92,6 +105,15 @@
       "kind": "sum",
       "key": "amountTotal",
       "label": "Total amount",
+      "asks": [
+        "amount",
+        "sum",
+        "spend",
+        "cost",
+        "costs",
+        "money",
+        "dollars"
+      ],
       "field": "amount",
       "decimals": 0
     },
@@ -99,6 +121,15 @@
       "kind": "mean",
       "key": "amountAverage",
       "label": "Average amount",
+      "asks": [
+        "average amount",
+        "average",
+        "mean",
+        "typical amount",
+        "average cost",
+        "typical cost",
+        "per entry"
+      ],
       "field": "amount",
       "decimals": 1
     }

@@ -255,12 +255,26 @@
     {
       "kind": "count",
       "key": "onList",
-      "label": "Students on the watch list"
+      "label": "Students on the watch list",
+      "asks": [
+        "watch list",
+        "students on the list",
+        "students listed",
+        "at risk",
+        "on the list"
+      ]
     },
     {
       "kind": "sum",
       "key": "projectedLeave",
       "label": "Projected to leave",
+      "asks": [
+        "leaving",
+        "expected to leave",
+        "projected to leave",
+        "likely to leave",
+        "leavers"
+      ],
       "field": "attrition",
       "decimals": 2,
       "trimZeros": true,
@@ -270,6 +284,12 @@
       "kind": "difference",
       "key": "projectedStay",
       "label": "Projected to return",
+      "asks": [
+        "projected to return",
+        "expected to return",
+        "likely to stay",
+        "stayers"
+      ],
       "of": "onList",
       "minus": "projectedLeave",
       "decimals": 2,
@@ -279,6 +299,11 @@
       "kind": "count",
       "key": "leaving",
       "label": "Marked as leaving",
+      "asks": [
+        "marked as leaving",
+        "flagged as leaving",
+        "leaving for sure"
+      ],
       "where": {
         "field": "attrition",
         "op": "gte",
@@ -299,6 +324,12 @@
       "kind": "count",
       "key": "withdrawn",
       "label": "Already withdrawn",
+      "asks": [
+        "withdrawn",
+        "already left",
+        "withdrawals",
+        "gone already"
+      ],
       "where": {
         "field": "status",
         "op": "in",
@@ -311,6 +342,11 @@
       "kind": "count",
       "key": "transcripts",
       "label": "Transcripts or recommendations requested",
+      "asks": [
+        "transcripts",
+        "recommendations",
+        "records requested"
+      ],
       "where": {
         "field": "transcript",
         "op": "in",
@@ -325,6 +361,12 @@
       "kind": "count",
       "key": "withAction",
       "label": "With a retention action recorded",
+      "asks": [
+        "retention action",
+        "actions recorded",
+        "actions taken",
+        "follow up"
+      ],
       "where": {
         "not": {
           "any": [
@@ -347,6 +389,12 @@
       "kind": "count",
       "key": "openNoAction",
       "label": "Likely to leave with no action recorded",
+      "asks": [
+        "no action",
+        "no action recorded",
+        "not yet contacted",
+        "needs action"
+      ],
       "where": {
         "all": [
           {
@@ -424,12 +472,22 @@
       "kind": "setting",
       "key": "enrolled",
       "label": "Students enrolled this year",
+      "asks": [
+        "enrolled",
+        "enrollment",
+        "enrolment"
+      ],
       "setting": "enrolled"
     },
     {
       "kind": "setting",
       "key": "graduating",
       "label": "Graduating class",
+      "asks": [
+        "graduating",
+        "graduates",
+        "seniors"
+      ],
       "setting": "graduating",
       "zeroIsBlank": false
     },
@@ -437,6 +495,12 @@
       "kind": "setting",
       "key": "target",
       "label": "Enrolment target",
+      "asks": [
+        "enrollment target",
+        "enrolment target",
+        "target",
+        "goal"
+      ],
       "setting": "target"
     },
     {
@@ -451,6 +515,11 @@
       "kind": "ratio",
       "key": "rate",
       "label": "Projected attrition rate",
+      "asks": [
+        "attrition",
+        "leave rate",
+        "churn"
+      ],
       "numerator": "projectedLeave",
       "denominator": "pool",
       "format": "percent",
@@ -461,6 +530,12 @@
       "kind": "difference",
       "key": "returning",
       "label": "Projected returning students",
+      "asks": [
+        "returning",
+        "returning students",
+        "coming back",
+        "students next year"
+      ],
       "of": "pool",
       "minus": "projectedLeave",
       "better": "up",
@@ -470,6 +545,13 @@
       "kind": "difference",
       "key": "needed",
       "label": "New students needed",
+      "asks": [
+        "new students needed",
+        "new students",
+        "recruit",
+        "admissions",
+        "how many new students"
+      ],
       "of": "target",
       "minus": "returning",
       "better": "down"
