@@ -37,8 +37,9 @@ describe('questions about a budget file with no dates', () => {
     ['How much did we spend?', 'spent'],
     ['How much money is left?', 'remaining'],
     ['What share of the budget is spent?', 'percentSpent'],
-    ['Which lines are over budget?', 'linesOver'],
-    ['Who is the principal?', null],
+    // A question that asks which or who gets the figure and a box: the app has no list to answer it with.
+    ['Which lines are over budget?', 'linesOver', 'previous', true],
+    ['Who is the principal?', null, 'previous', true],
   ]);
 });
 
@@ -73,7 +74,7 @@ describe('questions about any spreadsheet', () => {
     ['Did the amount go up compared with last year?', 'amountTotal', 'yearEarlier'],
     ['Why did the amount go up?', 'amountTotal', 'previous', true],
     ['What should we do about the cost?', 'amountTotal', 'previous', true],
-    ['Who won the game?', null],
+    ['Who won the game?', null, 'previous', true],
   ]);
 });
 

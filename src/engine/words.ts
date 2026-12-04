@@ -14,7 +14,8 @@ export interface Word {
 /**
  * Words that say nothing about which figure is meant. Besides the small words of English,
  * this holds the words every question about a report uses: the names of periods ("month",
- * "year") and the words for moving ("up", "fell", "more"). "no", "not", "on" and "within"
+ * "year"), the words for moving ("up", "fell", "more"), and hours and minutes, so that
+ * "median time to resolve" finds "Median hours to resolve". "no", "not", "on" and "within"
  * are kept, because they change what a figure is: "no absences", "on time".
  */
 const SMALL_WORDS = new Set(
@@ -28,7 +29,8 @@ const SMALL_WORDS = new Set(
   drop dropped drops grow grew grown change changed changes move moved improve improved improving worse better higher lower
   last previous prior past current currently now today compared compare compares versus vs since before after during per
   total totals number numbers count counts figure figures
-  month months monthly quarter quarters quarterly year years yearly annual annually week weeks weekly period periods term end`
+  month months monthly quarter quarters quarterly year years yearly annual annually week weeks weekly period periods term end
+  hour hours minute minutes`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -88,4 +90,17 @@ export function words(text: string): Word[] {
  */
 export function phraseKey(text: string): string {
   return [...new Set(words(text).map((word) => word.text))].sort().join(' ');
+}
+
+/** Words that turn a figure into its opposite: "no absences", "never absent", "without a reply". */
+const NEGATIONS = new Set(['no', 'not', 'never', 'without', 'zero', 'none', 'nobody']);
+
+/** True for a word that turns a figure into its opposite. */
+export function negates(word: Word): boolean {
+  return NEGATIONS.has(word.text);
+}
+
+/** True when a piece of text has such a word in it, "didn't" and "isn't" included. */
+export function isNegated(text: string): boolean {
+  return /n['’]t\b/i.test(text) || words(text).some(negates);
 }

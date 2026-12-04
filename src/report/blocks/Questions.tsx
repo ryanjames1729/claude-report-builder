@@ -14,9 +14,10 @@ interface QuestionsProps {
 
 /**
  * The questions the user typed, each with its answer. An answer drafted from the numbers can
- * be reworded like any other text. A question the numbers cannot answer (why, or what to do)
- * has a box for the user's own answer, and is left off the finished page until they write one.
- * A question with no figure and no choice made is not on the page at all: the Review rail asks
+ * be reworded like any other text. A question the numbers cannot answer on their own (why,
+ * what to do, or which group) has a box for the user's own answer, with the figure that fits it
+ * above when there is one, and is left off the finished page until they write one. Any other
+ * question with no figure and no choice made is not on the page at all: the Review rail asks
  * the user to pick a figure or to write the answer.
  */
 export function Questions({ questions, engine, period, drafter }: QuestionsProps) {
@@ -27,7 +28,7 @@ export function Questions({ questions, engine, period, drafter }: QuestionsProps
       const answer = drafter.answer(question, engine, period);
       const drafted = texts[answerTextId(question.id)];
       const written = (texts[ownAnswerTextId(question.id)]?.text ?? '').trim() !== '';
-      // The user writes the answer when the question asks why, or when they chose to answer with no figure.
+      // The user writes the answer when the numbers cannot give it, or when they chose to answer with no figure.
       const toWrite = answer.write || (answer.metric === null && answer.chosen);
       // A reworded answer outlives its figure until the user removes it, so it still counts as text to show.
       const hasDraft = answer.text !== '' || (drafted !== undefined && drafted.text !== '');
@@ -61,7 +62,7 @@ export function Questions({ questions, engine, period, drafter }: QuestionsProps
               className="question-own"
               multiline
               placeholder={
-                hasDraft ? 'The numbers cannot say why. Click to write your answer.' : 'Click to write your answer.'
+                hasDraft ? 'The numbers cannot answer this on their own. Click to write your answer.' : 'Click to write your answer.'
               }
             />
           )}

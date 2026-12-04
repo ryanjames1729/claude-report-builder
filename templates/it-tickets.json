@@ -551,7 +551,9 @@
         "resolution time",
         "how long does it take",
         "how long",
-        "turnaround"
+        "turnaround",
+        "quickly resolve",
+        "resolved fast"
       ],
       "dateField": "resolved",
       "field": "hoursToResolve",

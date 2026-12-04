@@ -48,7 +48,8 @@ export function QuestionsPanel({ questions, answers, figures, disabled, onAdd, o
           {questions.map((question, i) => {
             const answer = answers[i];
             const matched = figures.find((figure) => figure.key === answer?.metric);
-            const unanswered = answer !== undefined && answer.metric === null && !answer.chosen;
+            // A question that is the user's to write is on the page with a box, whether or not a figure fits it.
+            const unanswered = answer !== undefined && answer.metric === null && !answer.chosen && !answer.write;
             return (
               <li key={question.id} data-asked={question.id}>
                 <input
@@ -72,8 +73,9 @@ export function QuestionsPanel({ questions, answers, figures, disabled, onAdd, o
                 />
                 <label className="field">
                   Answered from
+                  {/* The label read out says which question, and keeps the words that are on the screen. */}
+                  <span className="visually-hidden">, question {i + 1}</span>
                   <select
-                    aria-label={`Figure for question ${i + 1}`}
                     value={question.metric === null ? NONE : answer?.chosen ? (answer.metric ?? AUTO) : AUTO}
                     onChange={(event) => onFigure(question.id, event.target.value === AUTO ? undefined : event.target.value === NONE ? null : event.target.value)}
                   >
@@ -93,8 +95,12 @@ export function QuestionsPanel({ questions, answers, figures, disabled, onAdd, o
                     No figure found for this question, so it is not on the page. Choose a figure, choose to write the answer, or reword it.
                   </span>
                 )}
-                {answer?.write && answer.metric !== null && (
-                  <span className="muted small">This asks why or what to do. The page gives the figures and a box for your answer.</span>
+                {answer?.write && (
+                  <span className="muted small" data-testid="yours-to-write">
+                    {answer.metric !== null
+                      ? 'The numbers cannot answer this on their own. The page gives the figure and a box for your answer.'
+                      : 'The numbers cannot answer this, and no figure fits it. The page gives a box for your answer.'}
+                  </span>
                 )}
                 <button type="button" className="link-button" onClick={() => onRemove(question.id)} aria-label={`Remove question ${i + 1}`}>
                   Remove

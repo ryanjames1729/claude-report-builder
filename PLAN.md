@@ -385,6 +385,32 @@ Asked for after M15: the person building a report types questions, and the repor
 
 One reviewer subagent on opus with fresh context, given the "Questions the report answers" parts of `SCOPE.md` and the diff from M16 to M18 only. It reports bugs, missed acceptance checks (15 to 17) and scope creep.
 
+## M19: Fixes from the review of the questions feature
+
+- [x] Done
+
+The review found two high-severity faults, two medium ones and four small ones. Each was first written as a failing test.
+
+**Fixed:**
+
+- **A helper figure was offered as an answer.** In Division Attendance, "What is the absence rate?" was answered "942.9%" from a per-student helper that means nothing for the whole school. It no longer has question words. A test now goes through every figure a question can reach, in every template and view, and fails on a percent outside 0 to 100 (spending against a budget may pass 100).
+- **Equal scores went to whichever figure came first.** "How much of the budget is left?" was answered with the budget, and "How many tickets are still unresolved?" with tickets opened. Equal scores are now settled in a fixed order: a wording whose words belong to one figure alone, then a wording that holds the thing being counted ("how many days"), then the wording fewer figures share, then page order. Hours and minutes are small words, so "median time to resolve" finds "Median hours to resolve".
+- **"No" and "not" turned a question into its opposite.** "How many students have no follow-up?" was answered with the students who have one. A question with such a word is matched only to a wording that has one too. "Or not" at the end of a question does not count. A figure's name must have at least half its words in the question to match in part.
+- **A question asking for a rate was answered with a count.** It is now matched only to a figure written as a percent, and "rate", "share", "average" and "median" on their own no longer find a figure by its name.
+- **"Which", "who", "most" and "per" questions got a total with nothing to say it was not the answer.** They are now yours to write: the figure, if one fits, and a box.
+- **The rail said a question was not on the page when it was.** A why question with no figure is on the page with a box, and the rail now says that.
+- **A damaged backup could stop the Review step from opening.** A backup's questions are checked for shape, length and number when it is read, and a bad file is refused with the usual message.
+- **The figure menu's spoken name left out the words on the screen.** It now reads "Answered from, question 1".
+- **Tests that were thinner than the acceptance checks.** The session-only test now rewords a question and an answer and changes month, then looks in every browser store, not only the reports store. The print test now writes an answer and checks that it prints from Review and from Export.
+
+**Not changed, and noted for the summary:** four things the review called additions beyond the scope's wording, all small and all kept: the section title can be reworded, a question can be reworded in the rail, an answer says which typed-in number a figure is waiting on, and the rail scrolls when it is taller than the window.
+
+**Known limit, in the README:** a question about one group ("absences in Grade 9") or one needing two figures is still answered from the whole-period figure its words fit. `LATER.md` holds the real fix.
+
+**Files:** `src/engine/questions.ts`, `src/engine/words.ts`, `src/data/backup.ts`, `src/ui/QuestionsPanel.tsx`, `src/report/blocks/Questions.tsx`, `templates/division-attendance.json`, `templates/it-tickets.json`, `tests/questions-fixes.test.ts` (new), `tests/questions-other.test.ts`, `tests/e2e/questions.spec.ts`, `README.md`, `SCOPE.md`.
+
+**Verified by:** `tests/questions-fixes.test.ts` (one block per fault), the question tables for all seven templates, and the full unit and browser suites with the real exports.
+
 ---
 
 ## After M9: Phase 4 review
@@ -393,4 +419,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence, and M19 is the fixes from their review: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching.

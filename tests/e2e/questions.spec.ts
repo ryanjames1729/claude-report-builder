@@ -9,6 +9,8 @@ const section = (page: Page) => page.getByTestId('questions');
 const panel = (page: Page) => page.getByTestId('questions-panel');
 /** The box in the rail that holds a question's wording. */
 const asked = (page: Page, number: number) => panel(page).getByRole('textbox', { name: `Question ${number}`, exact: true });
+/** The menu in the rail that says which figure a question is answered from. Its name starts with the words on the screen. */
+const figureOf = (page: Page, number: number) => panel(page).getByRole('combobox', { name: new RegExp(`^Answered from\\s*, question ${number}\\b`) });
 
 /** Builds the Daily Attendance report from the made-up sample. It opens on October 2026, the last whole month. */
 async function buildReport(page: Page, keep = false) {
@@ -52,6 +54,27 @@ async function savedReports(page: Page) {
   });
 }
 
+/** Everything the page has put in the browser's stores, as one piece of text. */
+async function everythingStored(page: Page) {
+  return page.evaluate(async () => {
+    const found: unknown[] = [{ ...localStorage }, { ...sessionStorage }, document.cookie];
+    for (const { name } of await indexedDB.databases()) {
+      const request = indexedDB.open(name!);
+      const db = await new Promise<IDBDatabase>((resolve) => (request.onsuccess = () => resolve(request.result)));
+      for (const store of db.objectStoreNames) {
+        found.push(
+          await new Promise((resolve) => {
+            const read = db.transaction(store).objectStore(store).getAll();
+            read.onsuccess = () => resolve(read.result);
+          }),
+        );
+      }
+      db.close();
+    }
+    return JSON.stringify(found);
+  });
+}
+
 async function downloadHtml(page: Page, testInfo: TestInfo) {
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download web page' }).click();
@@ -81,7 +104,7 @@ test('acceptance check 15: a typed question is answered under the summary, from 
   await page.getByLabel('Report period').selectOption({ label: 'October 2026' });
 
   // The rail says which figure the answer was drawn from.
-  await expect(panel(page).getByLabel('Figure for question 1').locator('option:checked')).toHaveText('Days absent (matched)');
+  await expect(figureOf(page, 1).locator('option:checked')).toHaveText('Days absent (matched)');
 
   // The section comes after the summary and before the first figures.
   const order = await page.evaluate(() => {
@@ -95,7 +118,7 @@ test('acceptance check 15: a typed question is answered under the summary, from 
 test('the figure behind an answer can be changed, and the question reworded, from the rail', async ({ page }) => {
   await buildReport(page);
   await ask(page, ABSENCES);
-  const figure = panel(page).getByLabel('Figure for question 1');
+  const figure = figureOf(page, 1);
 
   await figure.selectOption({ label: 'Days late' });
   await expect(text(page, 'answer:q1')).toHaveText('Days late in October 2026: 67, down from 80 in September 2026 (−13).');
@@ -166,11 +189,51 @@ test('acceptance check 16: a question asked of session-only data is not written 
   await buildReport(page);
   await ask(page, ABSENCES);
   await expect(text(page, 'answer:q1')).toHaveText(OCTOBER_ANSWER);
+
+  // Within the session it behaves as a kept report does: it carries to another month, and a rewording stays with its month.
+  await page.getByLabel('Report period').selectOption({ label: 'September 2026' });
+  await expect(text(page, 'answer:q1')).toContainText('Days absent in September 2026: 168.');
+  await page.getByLabel('Report period').selectOption({ label: 'October 2026' });
+  await retype(page, 'answer:q1', 'Yes: sixteen more days than September.');
+  await asked(page, 1).fill('Are absences rising?');
+  await asked(page, 1).press('Enter');
+  await expect(section(page).getByRole('heading', { level: 3 })).toHaveText('Are absences rising?');
+  await expect(text(page, 'answer:q1')).toHaveText('Yes: sixteen more days than September.');
+
+  // Nothing of it is in any of the browser's stores: not the questions, old or reworded, and not the answer.
   expect(await savedReports(page)).toEqual([]);
+  const stored = await everythingStored(page);
+  expect(stored).not.toMatch(/absences go up|absences rising|sixteen more days/i);
 
   await page.reload();
   await expect(page.getByTestId('recent')).toHaveCount(0);
   expect(await savedReports(page)).toEqual([]);
+  expect(await everythingStored(page)).not.toMatch(/absences go up|absences rising|sixteen more days/i);
+});
+
+test('a question that asks why, with no figure to go with it, is on the page with a box, and the rail says so', async ({ page }) => {
+  await buildReport(page);
+  await ask(page, 'Why is the cafeteria so busy?');
+
+  await expect(figureOf(page, 1).locator('option:checked')).toHaveText('No figure found');
+  await expect(panel(page).getByTestId('no-figure')).toHaveCount(0);
+  await expect(panel(page).getByTestId('yours-to-write')).toHaveText('The numbers cannot answer this, and no figure fits it. The page gives a box for your answer.');
+  await expect(section(page).getByRole('heading', { level: 3 })).toHaveText('Why is the cafeteria so busy?');
+  await expect(page.locator('[data-edit="answer:q1"]')).toHaveCount(0);
+  await expect(page.locator('[data-edit="answerOwn:q1"]')).toHaveCount(1);
+});
+
+test('a question that asks which group gets the figure and a box, not a total passed off as the answer', async ({ page }) => {
+  await buildReport(page);
+  await ask(page, 'Which grade has the most absences?');
+
+  await expect(section(page).locator('[data-question="q1"]')).toContainText('Yours to write');
+  await expect(text(page, 'answer:q1')).toContainText('Days absent in October 2026: 184');
+  await expect(page.locator('[data-edit="answerOwn:q1"]')).toHaveCount(1);
+  // Until it is written, the finished page leaves it off.
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await expect(page.getByTestId('report-page')).toBeVisible();
+  await expect(section(page)).toHaveCount(0);
 });
 
 test('acceptance check 17: a why question gets the figures and a box to write in, and is exported only once answered', async ({ page }, testInfo) => {
@@ -181,7 +244,7 @@ test('acceptance check 17: a why question gets the figures and a box to write in
   await expect(question).toContainText('Yours to write');
   await expect(text(page, 'answer:q1')).toHaveText('Attendance rate in October 2026: 96.3%, down from 96.7% in September 2026 (−0.4 pts).');
   await expect(text(page, 'answerOwn:q1')).toHaveText('');
-  await expect(panel(page)).toContainText('This asks why or what to do.');
+  await expect(panel(page).getByTestId('yours-to-write')).toHaveText('The numbers cannot answer this on their own. The page gives the figure and a box for your answer.');
 
   // Nothing written: the finished page leaves the question, and so the whole section, off.
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -217,7 +280,7 @@ test('acceptance check 17: a question no figure fits adds nothing to the page un
 
   await expect(panel(page).getByTestId('no-figure')).toContainText('No figure found for this question');
   await expect(section(page)).toHaveCount(0);
-  const figure = panel(page).getByLabel('Figure for question 1');
+  const figure = figureOf(page, 1);
   await expect(figure.locator('option:checked')).toHaveText('No figure found');
   // The menu lists the figures to choose from: the five on the tiles first.
   await expect(figure.locator('option')).toContainText(['No figure found', 'Attendance rate', 'Days absent', 'Days late', 'Students with no absence', 'Students chronically absent']);
@@ -272,6 +335,20 @@ test('printing leaves out an unanswered why question and every mark of the edito
   await panel(page).getByRole('button', { name: 'Remove question 1' }).click();
   await page.emulateMedia({ media: 'print' });
   await expect(section(page)).toBeHidden();
+
+  // Once it is written, the question, its figures and the answer all print, here and from the Export step.
+  await page.emulateMedia({ media: 'screen' });
+  await retype(page, 'answerOwn:q2', 'Two weeks of flu in the lower grades.');
+  for (const step of ['review', 'export']) {
+    if (step === 'export') await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(section(page).getByRole('heading', { level: 3 })).toBeVisible();
+    await expect(section(page).locator('[data-question="q2"]')).toBeVisible();
+    await expect(section(page).getByText('Attendance rate in October 2026: 96.3%')).toBeVisible();
+    await expect(section(page).getByText('Two weeks of flu in the lower grades.')).toBeVisible();
+    await expect(section(page).getByText('Yours to write')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+  }
 });
 
 test('a budget report answers a question from the figure on its tile', async ({ page }) => {
@@ -286,7 +363,7 @@ test('a budget report answers a question from the figure on its tile', async ({ 
 
   await ask(page, 'How much is left?');
   await expect(value(page, 'remaining')).toHaveText('$501,115');
-  await expect(panel(page).getByLabel('Figure for question 1').locator('option:checked')).toHaveText('Remaining (matched)');
+  await expect(figureOf(page, 1).locator('option:checked')).toHaveText('Remaining (matched)');
   await expect(text(page, 'answer:q1')).toContainText(/^Remaining in 2026–27: \$501,115/);
 
   // Spending for a year that is not over is not called up or down on a whole one.

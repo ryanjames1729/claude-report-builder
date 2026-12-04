@@ -404,10 +404,6 @@
       "kind": "ratio",
       "key": "absenceShare",
       "label": "Share of school days missed",
-      "asks": [
-        "percent of days missed",
-        "absence rate"
-      ],
       "numerator": "absentDays",
       "denominator": "schoolDays",
       "format": "percent",

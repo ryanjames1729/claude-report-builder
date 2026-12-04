@@ -3,7 +3,7 @@ import type { Engine } from './evaluate';
 import { fillText, periodAt } from './facts';
 import { formatChange, formatValue } from './format';
 import type { Period } from './periods';
-import { words, type Word } from './words';
+import { isNegated, negates, words, type Word, stem } from './words';
 
 /**
  * Answers to questions the person building a report has typed.
@@ -35,15 +35,17 @@ export interface Askable {
   label: string;
   /** Every wording it answers to in full: its names, and the template's `asks`. */
   phrases: Word[][];
-  /** Its names alone. One telling word of a name is enough to match. */
+  /** Its names alone. A name can match in part; an `asks` wording only in full. */
   names: Word[][];
+  /** True for a share or a rate, written as a percent. */
+  percent: boolean;
 }
 
 export interface Match {
   /** The figure the question's words fit best. Null when none fits. */
   metric: string | null;
   compare: Compare;
-  /** True for a question the numbers cannot answer: why something happened, or what to do. */
+  /** True for a question one figure cannot answer: why something happened, what to do, or which group stands out. */
   write: boolean;
 }
 
@@ -74,7 +76,7 @@ export function askable(engine: Engine, period: Period): Askable[] {
     const averaged = metric.kind === 'perMonth' ? engine.template.metrics.find((m) => m.key === metric.metric) : undefined;
     const wordings = [...(metric.asks ?? []), ...(averaged ? [averaged.label, ...(averaged.asks ?? [])] : [])];
     const asks = wordings.map(words).filter((phrase) => phrase.length > 0);
-    found.set(metric.key, { key: metric.key, label: labels[0], phrases: [...names, ...asks], names });
+    found.set(metric.key, { key: metric.key, label: labels[0], phrases: [...names, ...asks], names, percent: metric.format === 'percent' });
   };
 
   for (const block of view?.blocks ?? []) {
@@ -90,7 +92,11 @@ export function askable(engine: Engine, period: Period): Askable[] {
 
 const YEAR_EARLIER = /\b(last|previous|prior) year\b|\byear[- ](ago|earlier|before)\b|\byear[- ](over|on)[- ]year\b|\byoy\b/;
 
-/** Openings and turns of phrase that ask for a reason or a decision, which no figure holds. */
+/**
+ * Questions one figure cannot answer, so the user writes the answer. Some ask for a reason or
+ * a decision. Others ask which group stands out, or about each group, and an answer here is
+ * one figure for the whole period.
+ */
 const NEEDS_WRITING = [
   /^\W*why\b/,
   /\bwhat (should|can|could|must|might) (we|i|you|they|the|our)\b/,
@@ -101,6 +107,12 @@ const NEEDS_WRITING = [
   /\bwhat (needs|has) to\b/,
   /\bwhat (is|are|was|were) (the |a )?(cause|reason)s?\b/,
   /\bwhat (caused|explains|explained|drove|is behind|was behind|is driving)\b/,
+  /^\W*(which|who|whose|whom)\b/,
+  // "At least once" and "at most ten" are not about which group.
+  /(?<!\bat )\b(most|least)\b/,
+  /\b(highest|lowest|best|worst|biggest|largest|smallest|top|bottom)\b/,
+  // "Per technician", but not "per month" or "per cent".
+  /\bper (?!cent\b|month\b|week\b|day\b|quarter\b|year\b|student\b|entry\b)\w+/,
 ];
 
 /** Counts the words of a phrase the question holds: how many, and how many exactly as written. */
@@ -115,44 +127,97 @@ function held(phrase: Word[], stems: Set<string>, exact: Set<string>, only?: (st
   return { matched, asWritten };
 }
 
+/** Words for the kind of number wanted. They say nothing about which figure, so one alone does not find a figure by its name. */
+const MEASURES = new Set(['rate', 'percent', 'percentage', 'share', 'average', 'mean', 'median'].map(stem));
+/** Words that ask for a share. A question with one is answered only from a figure written as a percent. */
+const ASKS_FOR_SHARE = /\b(rate|rates|percent|percentage|proportion|share)\b|%/;
+
+interface Candidate {
+  key: string;
+  score: number;
+  /** The wording belongs to this figure alone: no other figure uses any of its words. */
+  own: boolean;
+  /** The wording holds the thing the question counts: the "days" of "how many days". */
+  counted: boolean;
+  /** How widely the wording's words are shared, 1 at the least. */
+  shared: number;
+}
+
+/** Whether one candidate beats another. Earlier figures are offered first, and keep an exact tie. */
+function beats(a: Candidate, b: Candidate): boolean {
+  if (a.score !== b.score) return a.score > b.score;
+  if (a.own !== b.own) return a.own;
+  if (a.counted !== b.counted) return a.counted;
+  return a.shared < b.shared;
+}
+
 /**
  * Finds the figure a question is about.
  *
  * A wording the question holds in full (every word of a figure's name or of one of its
  * `asks`) scores two for each word, so a longer wording beats a shorter one. Failing that,
- * a word of a figure's name that no other figure uses scores one. A word written exactly as
- * the question has it adds a quarter, which settles "open" against "opened". Equal scores go
- * to the figure that comes first, and the key figures come first. No score is no match.
+ * a figure's name counts when the question holds at least half of its words, at one for each
+ * of them that no other figure uses. A word written exactly as the question has it adds a
+ * quarter, which settles "open" against "opened". No score is no match.
+ *
+ * Equal scores are settled in this order. A wording whose words belong to one figure alone
+ * wins: in "how much of the budget is left?", "left" names one figure and "budget" is in the
+ * names of four. Then a wording with the thing being counted in it: "how many days were
+ * students absent?" is about days. Then the wording whose words fewer figures share. Then the
+ * figure that comes first, and the key figures come first.
+ *
+ * Two kinds of question are held to a stricter match, because the wrong figure would be the
+ * opposite of what was asked. A question with "no" or "not" in it is matched only to a wording
+ * that has such a word too: otherwise "how many students have no follow-up?" is answered with
+ * the students who have one. A question that asks for a rate or a percent is matched only to a
+ * figure that is one: otherwise "what is the absence rate?" is answered with a count of days.
  */
 export function matchQuestion(text: string, figures: Askable[]): Match {
-  const lower = text.toLowerCase();
+  // "Did it go up or not?" is not a question about "not".
+  const lower = text.toLowerCase().replace(/\bor not\b/g, ' ');
   const compare: Compare = YEAR_EARLIER.test(lower) ? 'yearEarlier' : 'previous';
   const write = NEEDS_WRITING.some((pattern) => pattern.test(lower));
-  const asked = words(text);
+  const negated = isNegated(lower);
+  const wantsShare = ASKS_FOR_SHARE.test(lower);
+  const asked = words(lower);
   const stems = new Set(asked.map((word) => word.stem));
   const exact = new Set(asked.map((word) => word.text));
+  const counted = words(/\bhow (?:many|much)\b(.*)/.exec(lower)?.[1] ?? '')[0]?.stem;
 
   // How many figures use each word, in any of their wordings.
   const users = new Map<string, number>();
   for (const figure of figures) {
     for (const stem of new Set(figure.phrases.flat().map((word) => word.stem))) users.set(stem, (users.get(stem) ?? 0) + 1);
   }
-  const telling = (stem: string) => users.get(stem) === 1;
+  const telling = (stem: string) => users.get(stem) === 1 && !MEASURES.has(stem);
+  const candidate = (key: string, score: number, phrase: Word[]): Candidate => ({
+    key,
+    score,
+    own: phrase.every((word) => users.get(word.stem) === 1),
+    counted: counted !== undefined && phrase.some((word) => word.stem === counted),
+    shared: phrase.reduce((sum, word) => sum + (users.get(word.stem) ?? 1), 0) / phrase.length,
+  });
 
-  let best: { key: string; score: number } | null = null;
+  let best: Candidate | null = null;
+  const offer = (next: Candidate) => {
+    if (next.score > 0 && (best === null || beats(next, best))) best = next;
+  };
   for (const figure of figures) {
-    let score = 0;
+    if (wantsShare && !figure.percent) continue;
     for (const phrase of figure.phrases) {
+      if (negated && !phrase.some(negates)) continue;
       const { matched, asWritten } = held(phrase, stems, exact);
-      if (matched === phrase.length) score = Math.max(score, 2 * matched + 0.25 * asWritten);
+      if (matched === phrase.length) offer(candidate(figure.key, 2 * matched + 0.25 * asWritten, phrase));
     }
     for (const name of figure.names) {
+      if (negated && !name.some(negates)) continue;
+      // Half the name, so that one word of "Students with no absence" does not find it.
+      if (held(name, stems, exact).matched * 2 < name.length) continue;
       const { matched, asWritten } = held(name, stems, exact, telling);
-      if (matched > 0) score = Math.max(score, matched + 0.25 * asWritten);
+      if (matched > 0) offer(candidate(figure.key, matched + 0.25 * asWritten, name));
     }
-    if (score > 0 && (best === null || score > best.score)) best = { key: figure.key, score };
   }
-  return { metric: best?.key ?? null, compare, write };
+  return { metric: (best as Candidate | null)?.key ?? null, compare, write };
 }
 
 const DAY = 86_400_000;
