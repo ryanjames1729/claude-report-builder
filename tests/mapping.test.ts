@@ -23,7 +23,9 @@ describe('autoMatch', () => {
     expect(mapping.status).toBe(4);
     expect(mapping.closed).toBe(10);
     expect(mapping.firstReplyMinutes).toBe(9);
-    expect(mapping.priority).toBeNull();
+    // The contact's email is not a field of the report, so the column is never taken from the file.
+    expect(Object.keys(mapping)).not.toContain('requesterEmail');
+    expect(Object.values(mapping)).not.toContain(exportColumns.indexOf('Contact Email'));
     expect(missingRequired(tickets.fields, mapping)).toEqual([]);
   });
 

@@ -2,6 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { expectedFigures } from '../real/expected';
+
+// Expected figures from the real workbook are kept out of the repository. See ../real/expected.ts.
+const fig = expectedFigures('retentionBrowser');
 
 const sample = fileURLToPath(new URL('../../samples/retention-sample.csv', import.meta.url));
 const workbook = fileURLToPath(new URL('../fixtures/made-up-retention.xlsx', import.meta.url));
@@ -167,8 +171,8 @@ test('real data: the retention workbook opens on its list and names no one', asy
   await start(page);
   await page.getByLabel('Choose a CSV or Excel file').setInputFiles(join(realDir!, realFile!));
   await expect(page.getByTestId('match-summary')).toHaveText('2 of 2 required columns matched');
-  await expect(page.getByTestId('file-summary')).toContainText('63 rows');
+  await expect(page.getByTestId('file-summary')).toContainText(fig<string>(0));
   await build(page);
-  await expect(value(page, 'onList')).toHaveText('63');
-  await expect(value(page, 'projectedLeave')).toHaveText('45.2');
+  await expect(value(page, 'onList')).toHaveText(fig<string>(1));
+  await expect(value(page, 'projectedLeave')).toHaveText(fig<string>(2));
 });

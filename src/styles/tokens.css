@@ -127,6 +127,8 @@
   /* Charts: two-series pair, validated for colour-blind separation on white */
   --series-1: #1b64be;
   --series-2: #f2a600;
+  --series-3: #00a888;
+  --series-4: #ec4647;
   /* Three or more series: fixed order, never cycled, never re-ranked */
   --cat-1: #257de0;
   --cat-2: #f47230;

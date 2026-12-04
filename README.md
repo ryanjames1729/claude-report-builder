@@ -15,7 +15,9 @@ The app has four steps, shown across the top.
 
 The sun and moon switch at the top right changes the app between light and dark. It starts as your computer is set and remembers what you pick. The report page itself is always white, because that is how it prints.
 
-When you load a later export of the same kind, you can add it to what is saved. Where the file has an ID column (IT Tickets always, Any spreadsheet when you match one), rows seen before are updated, not doubled. Without an ID, the new file replaces the old one. Attendance and budget files have no such ID, so export the whole stretch you want to report on.
+When you load a later export of the same kind, you can add it to what is saved. Where the file can tell one row from another, rows seen before are updated, not doubled: IT Tickets by ticket ID, Daily Attendance by student ID and date together, Any spreadsheet by its ID column when you match one. The other files (a budget, a list of absences, a per-student attendance summary, a retention list) are snapshots with nothing to match rows on, so a later file replaces the saved one. The app tells you before you save. For those, export the whole stretch you want to report on.
+
+A report compares a period with the one before only when the comparison is fair. A count or a total for part of a period (this year so far, a month the file stops in the middle of) is shown without an "up from" or "down from". Rates and averages are still compared.
 
 ## Report types
 
@@ -26,7 +28,7 @@ When you load a later export of the same kind, you can add it to what is saved. 
 | Daily Attendance | Daily attendance records, one row per student per school day: date, attendance code, student ID. Reason is optional | Attendance rate, days absent and late, a weekly trend, each day of the week, reasons, and students chronically absent |
 | Division Attendance | A list of absences and tardies, such as the Blackbaud (My CDS) export: date, grade, absence type, last name. First name and reason are optional | Days absent and tardy by division, grade, day of the week and reason, and students chronically absent. Type in the students enrolled in each division to get an attendance rate |
 | Attendance Summary | One row of totals per student, such as the Orah export: present days, unexcused and excused absence days. Tardy days and classes missed are optional | Daily attendance rate, days absent and tardy, students with no absence, and students by their own attendance rate |
-| Retention | A watch list, one row per student who may not return: chance of leaving (0 to 1) and grade. Division, date added, status, school being considered, transcript requested, notes and retention action are optional | Students on the list, the number projected to leave, where the risk sits, where families are looking and why. With enrolment and a target typed in: attrition rate, returning students, new students needed and a planning table |
+| Retention | A watch list, one row per student who may not return: chance of leaving (0 to 1, or a percent such as 50%) and grade. Division, date added, status, school being considered, transcript requested, notes and retention action are optional | Students on the list, the number projected to leave, where the risk sits, where families are looking and why. With enrolment and a target typed in: attrition rate, returning students, new students needed and a planning table |
 | Any spreadsheet | A date and a category. An amount and an ID are optional | A trend, a breakdown by category, and this period against the last |
 
 Each type comes in monthly, quarterly and annual versions, except Attendance Summary: its file has no dates, so it gives one report for whatever dates the file was exported for. A budget file with no dates gives the annual report only.
@@ -35,7 +37,7 @@ Each type comes in monthly, quarterly and annual versions, except Attendance Sum
 
 Pick **Attendance** on the Report step and add your file on the Data step. The app reads the column names, works out which of the three kinds of file it is, and tells you: for example, "This looks like daily attendance records. The report will be built as Daily Attendance." If it has it wrong, or the file's columns have unusual names, choose the kind under **Read this file as** and match the columns by hand. A per-student summary has no dates, so it is reported as a whole file whatever period you picked.
 
-- **Daily attendance records** have a row for every student on every school day, present or not. This is the file to use when you have it: Daily Attendance gives a true attendance rate with nothing typed in. Under **Change targets and rules** you can say which codes count as absent or late, and list reasons that should count as attended, such as a school trip. The export has no grade or division column; if one is added, the report gains a table by it.
+- **Daily attendance records** have a row for every student on every school day, present or not. This is the file to use when you have it: Daily Attendance gives a true attendance rate with nothing typed in. Under **Change targets and rules** you can say which codes count as present, absent or late, and list reasons that should count as attended, such as a school trip. If the file uses a code that is in none of those lists, the report counts it as attended and names the code under "What stands out", so you can put it in the right list. The export has no grade or division column; if one is added, the report gains a table by it.
 - **A list of absences** says who was away, not who was here. Division Attendance counts absences straight from it. For an attendance rate, open **Change targets and rules** on the Review step and type the number of students enrolled in each division. The report then counts every enrolled student as present on each school day the file does not list them absent. A school day is a date with at least one absence or tardy in the file.
 - **A summary per student** already holds present days, so Attendance Summary gives a rate with nothing typed in. It has no grade or division column, so it cannot split by division.
 - Divisions come from the grade. The rules are under **Change targets and rules**; add a rule at the top for a programme with its own grade names.
@@ -56,7 +58,7 @@ Made-up sample files for every type are in `samples/`. They contain no real data
 
 - **In your browser, on your computer.** Files are read by the page itself. The page is built so that it cannot send data anywhere: the browser blocks every outbound request it tries to make.
 - **Only the columns the report uses are kept.** Every other column in the file is dropped before saving.
-- **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. "Delete after 90 days without use" removes it on its own.
+- **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. So is everything about its report: your wording, settings and colour scheme are held in memory with it, nothing is written to the browser, and the report is not listed under "Pick up where you left off". "Delete after 90 days without use" removes it on its own.
 - **Attendance and retention data default to "This session only"** because they are student data.
 - **Report edits are saved the same way**: your wording, targets and colour choice stay in this browser.
 - **Nothing syncs.** A different browser or computer starts empty. Clearing the browser's site data removes everything.
@@ -67,7 +69,7 @@ Open **Your data** in the top bar. You can delete one dataset, delete your repor
 
 ### Backing up and moving data
 
-In **Your data**, "Download a backup" saves one file holding your saved datasets and report edits. "Restore from a backup" loads it back, on this computer or another. Treat a backup like the original exports: anyone who has the file can read the data in it.
+In **Your data**, "Download a backup" saves one file holding your saved datasets and report edits. "Restore from a backup" loads it back, on this computer or another. Restoring counts as using the data, so a dataset set to be deleted after so many days without use starts its count again. Treat a backup like the original exports: anyone who has the file can read the data in it.
 
 ### What an exported report contains
 
@@ -85,7 +87,7 @@ A report type is one JSON file in `templates/`. Adding one needs no other code c
    - `derived`: fields worked out from others, such as a topic from keywords.
    - `metrics`: what is counted, summed or averaged.
    - `views`: the page layout for `monthly`, `quarterly` and `annual`, as a list of blocks.
-4. Run the app. The new type appears on step 1. If the file has a mistake, step 1 says which file and what is wrong.
+4. Run the app (`npm run dev`), or push so the published copy is built again. The new type appears on step 1. If the file has a mistake, or its `id` is already in use, step 1 says which file and what is wrong.
 
 `src/templates/schema.ts` defines everything a template can say, with a comment on each part. `PLAN.md` has a plain-language summary under "Template vocabulary". The other files in `templates/` are worked examples.
 

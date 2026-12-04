@@ -7,6 +7,10 @@ import { createEngine } from '../../src/engine/evaluate';
 import { periodOf } from '../../src/engine/periods';
 import { reads, recognise } from '../../src/templates/family';
 import { validateTemplate, type Template } from '../../src/templates/schema';
+import { expectedFigures } from './expected';
+
+// Expected figures from the real exports are kept out of the repository. See ./expected.ts.
+const fig = expectedFigures('attendance');
 
 /**
  * The real attendance exports, with names already removed or replaced by the school. They never live
@@ -52,20 +56,20 @@ describe.skipIf(!summaryFile)('real per-student attendance summary', async () =>
   });
 
   it('adds up to the totals in the file', () => {
-    expect(sheet.rows).toHaveLength(595);
-    expect(value('students')).toBe(595);
+    expect(sheet.rows).toHaveLength(fig(0));
+    expect(value('students')).toBe(fig(1));
     const attended = total('Present Days') + total('Unexcused Tardy Days') + total('Excused Tardy Days');
     const absent = total('Unexcused Absence Days') + total('Excused Absence Days');
-    expect([total('Present Days'), absent, attended]).toEqual([1552, 109, 1622]);
+    expect([total('Present Days'), absent, attended]).toEqual(fig(2));
     expect(value('attendedTotal')).toBe(attended);
     expect(value('absentTotal')).toBe(absent);
-    expect(value('unexcusedTotal')).toBe(71);
-    expect(value('excusedTotal')).toBe(38);
-    expect(value('tardyTotal')).toBe(70);
-    expect(value('daysTotal')).toBe(1731);
-    expect(value('dailyRate')).toBeCloseTo(1622 / 1731, 12);
-    expect(value('classesMissed')).toBe(278);
-    expect(value('noAbsence')).toBe(519);
+    expect(value('unexcusedTotal')).toBe(fig(3));
+    expect(value('excusedTotal')).toBe(fig(4));
+    expect(value('tardyTotal')).toBe(fig(5));
+    expect(value('daysTotal')).toBe(fig(6));
+    expect(value('dailyRate')).toBeCloseTo(fig(7), 12);
+    expect(value('classesMissed')).toBe(fig(8));
+    expect(value('noAbsence')).toBe(fig(9));
   });
 
   it("agrees with the export's own daily rate for every student", () => {
@@ -98,18 +102,18 @@ describe.skipIf(!absencesFile)('real list of absences and tardies', async () => 
   it('matches every column it uses, reads every date, and leaves the comments behind', () => {
     for (const field of template.fields) expect(mapping[field.key], field.key).not.toBeNull();
     expect(data.fieldKeys).not.toContain('comment');
-    expect(data.rows[0]).toHaveLength(6);
+    expect(data.rows[0]).toHaveLength(fig(10));
     expect(data.issues.date.unreadable).toBe(0);
-    expect(sheet.rows).toHaveLength(377);
+    expect(sheet.rows).toHaveLength(fig(11));
   });
 
   it('covers three school days', () => {
-    expect(engine.asOf).toBe(Date.UTC(2026, 11, 3) - 1);
-    expect(period.label).toBe('December 2026');
+    expect(engine.asOf).toBe(fig(12));
+    expect(period.label).toBe(fig(13));
     // The file runs from 30 November to 2 December, so the quarter holds all of it.
     const quarter = createEngine({ template, viewKey: 'quarterly', data });
-    expect(quarter.value('schoolDays', quarter.period()).value).toBe(3);
-    expect(quarter.value('classesMissed', quarter.period()).value).toBe(329);
+    expect(quarter.value('schoolDays', quarter.period()).value).toBe(fig(14));
+    expect(quarter.value('classesMissed', quarter.period()).value).toBe(fig(15));
     expect(quarter.value('absentDays', quarter.period()).value).toBe(days(absent));
     expect(quarter.value('tardyDays', quarter.period()).value).toBe(days(marks.filter((m) => m.category === 'Tardy')));
     expect(quarter.value('studentsAbsent', quarter.period()).value).toBe(new Set(absent.map((m) => m.student)).size);
@@ -180,16 +184,16 @@ describe.skipIf(!dailyFile)('real daily attendance records', async () => {
   it('matches its columns without being told, and takes neither names nor reason codes', () => {
     expect(data.fieldKeys).toEqual(['date', 'code', 'studentId', 'reason']);
     for (const [key, issue] of Object.entries(data.issues)) expect(issue.unreadable, key).toBe(0);
-    expect(sheet.rows).toHaveLength(9628);
+    expect(sheet.rows).toHaveLength(fig(16));
   });
 
   it('adds up to the whole file over the quarter', () => {
     const expected = counted(records);
-    expect([expected.studentDays, expected.absentDays, expected.lateDays, expected.students, expected.schoolDays]).toEqual([9628, 721, 363, 595, 17]);
+    expect([expected.studentDays, expected.absentDays, expected.lateDays, expected.students, expected.schoolDays]).toEqual(fig(17));
     const p = quarterly.period();
-    expect(p.label).toBe('Q4 2026');
+    expect(p.label).toBe(fig(18));
     for (const key of KEYS) expect(quarterly.value(key, p).value, key).toBe(expected[key]);
-    expect(quarterly.value('attendanceRate', p).value).toBeCloseTo(1 - 721 / 9628, 12);
+    expect(quarterly.value('attendanceRate', p).value).toBeCloseTo(fig(19), 12);
   });
 
   it('splits November from December', () => {
@@ -213,7 +217,7 @@ describe.skipIf(!dailyFile)('real daily attendance records', async () => {
       expect(rates.get(names[weekday]), names[weekday]).toBeCloseTo(1 - own.filter(absent).length / own.length, 12);
     }
     const reasons = quarterly.breakdown('withReason', p, 'reason');
-    expect(reasons.reduce((sum, g) => sum + (g.result.value ?? 0), 0)).toBe(1084);
+    expect(reasons.reduce((sum, g) => sum + (g.result.value ?? 0), 0)).toBe(fig(20));
   });
 });
 

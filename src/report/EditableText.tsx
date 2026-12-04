@@ -40,6 +40,8 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
   const edit = texts[id];
   const value = edit ? edit.text : auto;
   const stale = edit !== undefined && auto !== '' && edit.auto !== auto;
+  // The edit was made to an automatic sentence that the numbers no longer write at all.
+  const orphaned = edit !== undefined && auto === '' && edit.auto !== '' && edit.text !== '';
   const Wrapper = inline ? 'span' : 'div';
 
   // On a page that is only being shown, text is plain and anything empty is left out.
@@ -97,7 +99,7 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
       >
         {value}
       </Tag>
-      {edit && !stale && (
+      {edit && !stale && !orphaned && (
         <span className="edit-mark screen-only">
           Edited
           {auto !== '' && (
@@ -105,6 +107,19 @@ export function EditableText({ id, auto, label, as: Tag = 'span', className, mul
               Reset to auto
             </button>
           )}
+        </span>
+      )}
+      {orphaned && (
+        <span className="edit-stale screen-only" role="status">
+          <span>The report no longer writes this from the numbers, so any figures in it may be out of date.</span>
+          <span className="edit-stale-actions">
+            <button type="button" onClick={() => clearText(id)}>
+              Remove it
+            </button>
+            <button type="button" onClick={() => setText(id, edit.text, '')}>
+              Keep mine
+            </button>
+          </span>
         </span>
       )}
       {stale && (

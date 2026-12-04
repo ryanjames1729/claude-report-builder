@@ -52,7 +52,8 @@ function resolve(token: string, scope: TextScope): string | null {
     const key = head.slice(6);
     if (!hasMetric(engine, key) || args.length !== 3) return null;
     const earlier = periodAt(scope, 'previous');
-    if (!engine.covers(earlier)) return null;
+    // No comparison where there is nothing to compare with, or where part of a period would be set against a whole one.
+    if (!engine.covers(earlier) || !engine.comparable(key, scope.period, earlier)) return null;
     const now = engine.value(key, scope.period, scope.where).value;
     const before = engine.value(key, earlier, scope.where).value;
     if (now === null || before === null) return null;
@@ -150,7 +151,7 @@ export function writeFactItems(items: Fact[], engine: Engine, period: Period): W
       const value = item.when.part === 'hits' ? (result.hits ?? null) : item.when.part === 'rows' ? result.rows : result.value;
       if (value === null || !test(value, item.when.op, item.when.value)) continue;
     }
-    const sentence = fillText(item.text, scope);
+    const sentence = fillText(item.text, scope) ?? (item.otherwise ? fillText(item.otherwise, scope) : null);
     if (sentence !== null) sentences.push({ index, text: sentence });
   }
   return sentences;

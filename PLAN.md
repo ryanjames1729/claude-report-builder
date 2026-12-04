@@ -36,11 +36,11 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 
 ## Template vocabulary (the contract M1 and M3 implement)
 
-- **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key.
+- **fields**: what the template needs from a file. Each has a name, type (text, number, date, datetime), required or optional, and alias names for auto-matching columns. One field can be marked as the merge key, or several that tell a row apart together (a student and a day). A field can be marked `matchByHand` (never matched to a column automatically: a name) or `share` (a number from 0 to 1 that a file may write as a percent).
 - **settings**: named values the user can edit (targets, fiscal year start, keyword rules, thresholds, and `amounts`: a number for each named group, such as students enrolled in each division).
 - **derived fields**: `keywordClass` (first rule whose keyword appears), `duration` (between two dates), `age` (from a date to the end of the data), `bucket` (number into ranges), `valueMap` (rename or group values), `valueWhen` (a value only when a condition holds), `scale` (multiply or divide by a constant), `combine` (two number fields added, subtracted, multiplied or divided; an empty side can be read as zero), `weekday` (the day of the week of a date), `join` (text fields joined into one label, such as department and category), `emailDomainClass`.
 - **filters**: equals, in, not in, less/greater than, between, is empty, and/or.
-- **metrics**: count, sum (rows with nothing to add can total zero), distinct (how many different values, such as students or school days; it can ignore the narrowing to one group), entered (numbers a person typed for each group, such as enrolment, added up for the groups in scope and optionally multiplied by another metric), mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric; it can give no count when the period is too short to judge), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field.
+- **metrics**: count, sum (rows with nothing to add can total zero), distinct (how many different values, such as students or school days; it can ignore the narrowing to one group), entered (numbers a person typed for each group, such as enrolment, added up for the groups in scope and optionally multiplied by another metric), mean, median, percentile, share (rows meeting a condition over rows in scope), ratio (one metric over another), difference (one metric minus another), elapsed (the share of the period that has passed), groups-meeting (how many groups, such as students, pass a test on another metric; it can give no count when the period is too short to judge), and point-in-time (rows "open" at the end of a period or at the end of the data). Any metric can be broken down by a field. A metric can name the columns it `needs`; without them it has no value. A difference can be left blank when it comes out below zero.
 - **typed-in numbers**: a metric can be one number the user typed (this year's enrolment, next year's target), and metrics can be built from other worked-out metrics, with a check that none leads back to itself.
 - **split values**: a derived field can split one cell into several values ("Financial; Relocation"), so a row counts once under each.
 - **what-if table**: a planning block of rows of loss rates by columns of numbers added back, from a base metric, with cells that reach a target marked.
@@ -268,6 +268,38 @@ Asked for after M13: the school's usual footer, a switch between light and dark,
 **Files:** `src/styles/tokens.css`, `src/styles/app.css`, `src/report/review.css`, `src/export/print.css`, `src/ui/theme.ts`, `src/ui/SiteFooter.tsx`, `src/ui/TopBar.tsx`, `src/ui/Icon.tsx`, `src/App.tsx`, `index.html`, `public/theme.js`, `design/DESIGN.md`, `tests/theme.test.ts`, `tests/e2e/design.spec.ts`.
 
 **Verified by:** acceptance check 14. Every text colour is checked against every surface it sits on for 4.5:1 contrast, in light and in dark, and the two copies of the dark values are checked to be the same (`tests/theme.test.ts`). In the browser: the footer on each step and on Your data, hidden in print, absent from the export; the switch by mouse and keyboard, remembered after a reload, starting from a computer set to light and one set to dark; the report page still white in dark mode. The no-outside-requests test still passes with the new script.
+
+---
+
+## M15: Fixes from the Phase 4 review
+
+- [x] Done
+
+The review found one high-severity fault, seven medium ones and a batch of small ones. All were approved for fixing at the review gate.
+
+**Fixed:**
+
+- **A later export replaced saved data** for five of seven report types. Daily Attendance now adds to what is saved, matching rows on student ID and date together. The four snapshot files still replace, because nothing tells their rows apart; the app says so before saving, and the scope and README now say so too.
+- **IT Tickets said 100% "no agent reply logged"** when the agent replies column was not matched. A metric can now name the columns it `needs`; without them it has no value, its table column is left out and its sentence is not written.
+- **A chance of leaving written as "50%"** was read as 50. A `share` field reads 50%, 50 (in a column of whole numbers) and 0.5 as a half, and leaves blank what cannot be a share.
+- **Name columns were matched automatically** when the file's header was the field's own label. Name fields are `matchByHand`.
+- **"This session only" left traces.** The report's wording, settings, colour scheme and last-opened period were written to browser storage whatever the data's setting. They are now held in memory with the data.
+- **Four IT Tickets columns were saved and never used** (priority, category, contact email, private note count). They are no longer fields.
+- **Part of a period was compared with a whole one.** The engine's `comparable` test refuses a count or a total unless both periods are whole (the data starts no later than the period and runs into its last day). Tiles, `{trend:…}` sentences and the drafter's input all use it. Any Spreadsheet has wording without a comparison to fall back on; a fact can carry an `otherwise` sentence.
+- **A third chart series was always green**, in every scheme. Each scheme now has four series colours, checked pair by pair; Grayscale uses four greys and hatches the second and fourth.
+- **Redraws were slow on a large file.** The engine keeps each answer it has worked out. On 48,000 rows a redraw fell from about 1.3 seconds to about 10 milliseconds.
+- **Small ones:** the Any Spreadsheet annual table showed last year twice; retention figures went negative when the graduating class was typed larger than the school (now blank); a restored backup could be deleted the next time the app opened; an edited sentence kept old figures silently when the report stopped writing it (now a notice with "Remove it" and "Keep mine"); a number setting could not be cleared and retyped; a daily attendance code in no list was counted as present without a word (now named in the report, with a "codes that count as present" list); browser tests named after old acceptance-check numbers.
+- **Repository contents:** totals from the real exports that were written into `tests/real/` now come from `.local/real-expected.json`, which is not in the repository.
+
+**Scope changes recorded in `SCOPE.md`:** GitHub Pages hosting and "Pick up where you left off" as decisions; acceptance checks 9, 10 and 12 reworded to what is true and tested.
+
+**Also settled by the first fix:** a daily file that lists the same student twice on one day. Rows are now matched on student and day, so the last such row is kept and the save summary counts the repeats.
+
+**Moved to `LATER.md`:** retention notes shown word for word as chart labels, day-first dates, and adding to saved data for the snapshot files.
+
+**Files:** `src/templates/schema.ts`, `src/data/mapping.ts`, `src/data/merge.ts`, `src/data/datasets.ts`, `src/data/backup.ts`, `src/data/useReportState.ts`, `src/data/useDatasets.ts`, `src/engine/evaluate.ts`, `src/engine/facts.ts`, `src/report/schemes.ts`, `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/EditableText.tsx`, `src/report/drafter.ts`, `src/report/blocks/KpiTiles.tsx`, `src/report/blocks/DataTable.tsx`, `src/ui/UploadScreen.tsx`, `src/ui/DatasetScreen.tsx`, `src/ui/SettingsPanel.tsx`, five of the seven templates, `tests/fixes.test.ts` and the tests each fix touched.
+
+**Verified by:** `tests/fixes.test.ts` (one block per fault), the scheme tests (every pair of the four series in every scheme), a browser test that a session-only report writes nothing to storage, and the full unit and browser suites with and without the real exports.
 
 ---
 

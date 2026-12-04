@@ -234,17 +234,14 @@ export function SettingsPanel({ template, engine, overrides, onChange, onClose }
               {setting.help && <p className="muted small">{setting.help}</p>}
 
               {setting.type === 'number' && (
-                <label className="setting-inline">
-                  <input
-                    type="number"
-                    aria-label={setting.label}
-                    value={typeof value === 'number' ? value : ''}
-                    min={0}
-                    step="any"
-                    onChange={(event) => event.target.value !== '' && set(Number(event.target.value))}
-                  />
-                  {setting.unit && <span className="muted">{setting.unit}</span>}
-                </label>
+                <NumberSetting
+                  label={setting.label}
+                  value={typeof value === 'number' ? value : null}
+                  unit={setting.unit}
+                  // Where the starting value is 0, "0" means "not given", so an emptied box goes back to it.
+                  emptyValue={setting.default === 0 ? 0 : undefined}
+                  onChange={set}
+                />
               )}
               {setting.type === 'month' && (
                 <select aria-label={setting.label} value={Number(value)} onChange={(event) => set(Number(event.target.value))}>
@@ -298,5 +295,44 @@ export function SettingsPanel({ template, engine, overrides, onChange, onClose }
         </div>
       )}
     </dialog>
+  );
+}
+
+interface NumberSettingProps {
+  label: string;
+  value: number | null;
+  unit?: string;
+  /** What an emptied box stands for. With none, an emptied box changes nothing until a number is typed. */
+  emptyValue?: number;
+  onChange(value: number): void;
+}
+
+/**
+ * A number box that can be cleared and retyped. While the user is typing, the box shows what
+ * they typed; the setting only takes a value that is a number.
+ */
+function NumberSetting({ label, value, unit, emptyValue, onChange }: NumberSettingProps) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <label className="setting-inline">
+      <input
+        type="number"
+        aria-label={label}
+        value={typed ?? (value === null ? '' : String(value))}
+        min={0}
+        step="any"
+        onChange={(event) => {
+          const text = event.target.value;
+          setTyped(text);
+          if (text === '') {
+            if (emptyValue !== undefined) onChange(emptyValue);
+          } else if (Number.isFinite(Number(text))) {
+            onChange(Number(text));
+          }
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      {unit && <span className="muted">{unit}</span>}
+    </label>
   );
 }

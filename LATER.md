@@ -8,7 +8,6 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Hand-entered monthly totals as a second input, so the quarterly report can reach back before ticket-level data.
 - Two-file templates (transaction ledger joined to a budget table).
 - Attendance: one report from two files at once (a per-student summary and a list of absences), matched by student name. It needs names in both files, a rule for which system wins where they disagree, and it still cannot place students with no absence in a division unless one file has a grade for every student.
-- Attendance: add a later daily export to the saved one, matching rows on student and date together, so a year builds up month by month. Today a later file replaces the saved one.
 - Recognise the report type from a file for every report, not only inside the Attendance family (drop a file first, pick nothing).
 - Tell the user when a newer version of the app has been published, so a tab left open does not keep running the old one. Show the version on the page.
 - Attendance: tell the kinds of file apart by their contents as well as their column names, for a file whose columns would fit two kinds.
@@ -19,7 +18,9 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Retention: last year's actual attrition by grade beside this year's projection (the workbook keeps this on another sheet).
 - Retention: keep a dated snapshot each time a list is loaded, to chart how the projection has moved.
 - Retention: a reasons chart from a "Reason for withdrawal" column, and grouping free-text notes by keyword rules.
-- Retention: chances of leaving written as percentages (75) as well as shares (0.75).
+- Retention: free-text notes appear word for word as labels in the "what the notes say" chart. Group them by keyword rules, or let the user hide the chart, so a note about one family is not printed.
+- Dates such as 03/04/2026 are always read month first. Offer day-first for files from systems that write dates that way.
+- Adding to saved data for the snapshot files (budget, list of absences, per-student summary, retention list), which today replace what is saved because nothing tells one row from another.
 - Tartan phishing template.
 - Business-hours clock for reply and resolution times (the reports use clock hours).
 - PowerPoint, Word and Google Docs export.

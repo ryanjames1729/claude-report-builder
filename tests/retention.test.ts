@@ -143,6 +143,20 @@ describe('backup', () => {
     expect((await session.get('b'))?.rows).toEqual([['2']]);
   });
 
+  it('counts a restore as use, so an old backup is not deleted the next time the app opens', async () => {
+    const longAgo = NOW - 400 * DAY;
+    await store.put({ meta: meta('old', { kind: 'days', days: 90 }, longAgo), rows: [['1']] });
+    const text = JSON.stringify(await makeBackup(store, longAgo));
+    await store.clear();
+
+    await restoreBackup(store, parseBackup(text), undefined, NOW);
+    expect((await store.get('old'))?.meta.lastUsedAt).toBe(NOW);
+    expect(await purgeExpired(store, NOW + DAY)).toEqual([]);
+    expect(await store.get('old')).toBeDefined();
+    // Left unused, it still goes when its own limit runs out.
+    expect((await purgeExpired(store, NOW + 91 * DAY)).map((m) => m.id)).toEqual(['old']);
+  });
+
   it('refuses files that are not backups, and damaged ones', () => {
     expect(() => parseBackup('Ticket ID,Subject')).toThrow(BackupError);
     expect(() => parseBackup('{"hello":1}')).toThrow('not a Report Builder backup');

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from './backup';
 import { saveMappedFile, touchDataset, type SaveRequest, type SaveResult } from './datasets';
 import { purgeExpired } from './retention';
-import { reportStore } from './useReportState';
+import { clearSessionReports, reportStore } from './useReportState';
 import { browserStore, memoryStore, routedStore, type DatasetMeta, type Retention, type StoredDataset } from './store';
 
 // One store for the life of the tab. The session part lives in memory and is gone on reload.
@@ -74,6 +74,7 @@ export function useDatasets(): Datasets {
     async removeAll() {
       await store.clear();
       await reportStore.clear().catch(() => undefined);
+      clearSessionReports();
       await refresh();
     },
     async setRetention(meta, retention) {

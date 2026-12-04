@@ -2,7 +2,7 @@
   "id": "daily-attendance",
   "name": "Daily Attendance",
   "description": "Attendance rate, absences and late arrivals from a file with one row per student per day. Students are counted, not named.",
-  "version": 1,
+  "version": 2,
   "thumb": "bars",
   "source": "Daily attendance records export",
   "family": {
@@ -24,7 +24,8 @@
         "date",
         "attendance date",
         "day"
-      ]
+      ],
+      "mergeKey": true
     },
     {
       "key": "code",
@@ -54,7 +55,8 @@
         "student number",
         "id"
       ],
-      "help": "Used to count students and to find those who miss many days. Never shown in the report."
+      "help": "Used to count students and to find those who miss many days. Never shown in the report.",
+      "mergeKey": true
     },
     {
       "key": "reason",
@@ -87,7 +89,8 @@
       "label": "Student's name",
       "type": "text",
       "aliases": [],
-      "help": "Optional, and never matched for you. Match it only if the report should be able to name students."
+      "help": "Optional, and never matched for you. Match it only if the report should be able to name students.",
+      "matchByHand": true
     }
   ],
   "settings": [
@@ -124,7 +127,19 @@
         "Excused Tardy",
         "Unexcused Tardy"
       ],
-      "help": "A late day counts as attended. Any code not listed as an absence counts as attended too."
+      "help": "A late day counts as attended."
+    },
+    {
+      "key": "presentCodes",
+      "label": "Codes that count as present",
+      "type": "list",
+      "default": [
+        "Present",
+        "Attended",
+        "In Attendance",
+        "Here"
+      ],
+      "help": "Any code that is in none of these lists still counts as attended, and the report says which code it found so it can be added to the right list."
     },
     {
       "key": "attendedReasons",
@@ -269,6 +284,55 @@
         }
       },
       "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "unknownCodes",
+      "label": "Records with a code not in any list",
+      "where": {
+        "all": [
+          {
+            "field": "code",
+            "op": "notEmpty"
+          },
+          {
+            "not": {
+              "field": "code",
+              "op": "in",
+              "value": {
+                "setting": "presentCodes"
+              }
+            }
+          },
+          {
+            "not": {
+              "field": "code",
+              "op": "in",
+              "value": {
+                "setting": "unexcusedCodes"
+              }
+            }
+          },
+          {
+            "not": {
+              "field": "code",
+              "op": "in",
+              "value": {
+                "setting": "excusedCodes"
+              }
+            }
+          },
+          {
+            "not": {
+              "field": "code",
+              "op": "in",
+              "value": {
+                "setting": "lateCodes"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "kind": "difference",
@@ -681,6 +745,19 @@
                 "value": 0
               },
               "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of their days."
+            },
+            {
+              "group": {
+                "by": "code",
+                "metric": "unknownCodes",
+                "pick": "highest"
+              },
+              "when": {
+                "metric": "unknownCodes",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "The code “{group}” is on {unknownCodes} records and is not listed as present, absent or late, so those days are counted as attended. If it should count differently, add it to a list under Change targets and rules."
             }
           ]
         },
@@ -984,6 +1061,19 @@
                 "value": 0
               },
               "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of their days."
+            },
+            {
+              "group": {
+                "by": "code",
+                "metric": "unknownCodes",
+                "pick": "highest"
+              },
+              "when": {
+                "metric": "unknownCodes",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "The code “{group}” is on {unknownCodes} records and is not listed as present, absent or late, so those days are counted as attended. If it should count differently, add it to a list under Change targets and rules."
             }
           ]
         },
@@ -1287,6 +1377,19 @@
                 "value": 0
               },
               "text": "{chronicStudents} students missed {setting.chronicThreshold}% or more of their days."
+            },
+            {
+              "group": {
+                "by": "code",
+                "metric": "unknownCodes",
+                "pick": "highest"
+              },
+              "when": {
+                "metric": "unknownCodes",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "The code “{group}” is on {unknownCodes} records and is not listed as present, absent or late, so those days are counted as attended. If it should count differently, add it to a list under Change targets and rules."
             }
           ]
         },

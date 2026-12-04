@@ -54,7 +54,10 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
   const [dataset, setDataset] = useState<StoredDataset | null>();
   const [periodStart, setPeriodStart] = useState<number | undefined>(startPeriod);
   const [showSettings, setShowSettings] = useState(false);
-  const report = useReportState(template.id, datasetName);
+  // Data held for this session only leaves nothing behind, so its report is not saved either.
+  // If the data cannot be found, nothing is saved.
+  const sessionOnly = (data.datasets.find((meta) => meta.id === datasetId)?.retention.kind ?? 'session') === 'session';
+  const report = useReportState(template.id, datasetName, sessionOnly);
 
   useEffect(() => {
     let live = true;

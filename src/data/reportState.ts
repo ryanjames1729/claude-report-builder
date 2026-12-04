@@ -5,8 +5,9 @@ import { openDatabase, REPORTS } from './store';
  * What the user has changed about a report: settings, colour scheme, and text.
  *
  * It belongs to a report type and a dataset *name*, not a dataset id, so that data which
- * was held for the session only, or deleted, picks its report edits back up when the
- * file is added again under the same name. It holds no rows from the data.
+ * was deleted picks its report edits back up when the file is added again under the same
+ * name. It holds no rows from the data. For data held for the session only it is never
+ * written to browser storage (see useReportState).
  */
 export interface ReportState {
   /** `${templateId}|${dataset name, lower case}` */

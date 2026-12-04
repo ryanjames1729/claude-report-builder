@@ -22,7 +22,7 @@ Four steps, always visible in the top bar: **Report → Data → Review → Expo
 
 - Step 1 lists report types as cards (one selected), then the period choice as three option cards below.
 - Step 3 repeats the period choice as a segmented control beside the period picker, so switching does not mean going back.
-- "Pick up where you left off" on step 1 lists recent reports from browser storage. A report whose dataset was session-only, or was deleted, stays listed but is marked as needing its file again.
+- "Pick up where you left off" on step 1 lists recent reports from browser storage. A report whose dataset was deleted stays listed but is marked as needing its file again. A report on session-only data is never listed: nothing about it is written to the browser.
 - Each screen ends with Back on the left and one primary action on the right. The primary button names the outcome ("Build the report", "Export PDF"), not "Next".
 
 ## Type
@@ -99,6 +99,7 @@ The report page has one set of sizes, used on screen, in print and in the export
 Follow the dataviz skill. The rules that matter most here:
 
 - **Two series** (opened and resolved, the two targets): `--series-1` blue and `--series-2` amber. This pair passed the colour-blind and contrast validator on white; the amber is below 3:1 against white, so those charts always have a legend plus end labels or a table.
+- **A third and fourth series** (days late beside the two kinds of absence): `--series-3` and `--series-4`, set by each colour scheme like the first two. Every scheme's four colours passed the same validator pair by pair. Grayscale uses four greys and hatches the second and fourth.
 - **Three or more series:** `--cat-1` to `--cat-8` in that fixed order. A ninth series folds into "Other". Colour follows the category, not its rank.
 - **Heat tables:** the `--seq` ramp, one hue, light to dark.
 - **Marks:** bars at most 24px wide with a 4px rounded top and square base, 2px gap between neighbours; lines 2px; end dots 10px with a 2px white ring.

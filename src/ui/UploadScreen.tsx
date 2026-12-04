@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
-import type { SaveResult } from '../data/datasets';
+import { wouldReplace, type SaveResult } from '../data/datasets';
 import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
 import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
 import type { Datasets } from '../data/useDatasets';
@@ -136,8 +136,8 @@ export function UploadScreen({
 
   const targetMeta = effective.kind === 'existing' ? existing.find((m) => m.id === effective.datasetId) : undefined;
   const replaceWarning =
-    targetMeta && mapped && (targetMeta.keyField === null || !mapped.fieldKeys.includes(targetMeta.keyField))
-      ? `Nothing in this file is matched to an ID column, so its rows cannot be matched to the ${plural(targetMeta.rowCount, 'row', 'rows')} already saved. Saving will replace them.`
+    targetMeta && mapped && wouldReplace(template, targetMeta, mapped.fieldKeys)
+      ? `This report has no column that tells one row from another in this file, so its rows cannot be matched to the ${plural(targetMeta.rowCount, 'row', 'rows')} already saved. Saving will replace them.`
       : undefined;
 
   const nameMissing = effective.kind === 'new' && effective.name.trim() === '';

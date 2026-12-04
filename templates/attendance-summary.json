@@ -87,7 +87,8 @@
       "label": "Student",
       "type": "text",
       "aliases": [],
-      "help": "Optional, and never matched for you. Match it only if you want to be able to name students in the report."
+      "help": "Optional, and never matched for you. Match it only if you want to be able to name students in the report.",
+      "matchByHand": true
     }
   ],
   "settings": [

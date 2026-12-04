@@ -16,6 +16,7 @@
       "label": "Chance of leaving",
       "type": "number",
       "required": true,
+      "share": true,
       "aliases": [
         "projected attrition",
         "attrition",
@@ -24,7 +25,7 @@
         "attrition risk",
         "probability of leaving"
       ],
-      "help": "A number from 0 to 1 for each student: 1 for a student who is leaving, 0.5 for an even chance."
+      "help": "A number from 0 to 1 for each student: 1 for a student who is leaving, 0.5 for an even chance. A percent (50%) or a whole number (50) is read as 0.5."
     },
     {
       "key": "grade",
@@ -443,7 +444,8 @@
       "key": "pool",
       "label": "Students who could return",
       "of": "enrolled",
-      "minus": "graduating"
+      "minus": "graduating",
+      "negativeIsBlank": true
     },
     {
       "kind": "ratio",
@@ -461,7 +463,8 @@
       "label": "Projected returning students",
       "of": "pool",
       "minus": "projectedLeave",
-      "better": "up"
+      "better": "up",
+      "negativeIsBlank": true
     },
     {
       "kind": "difference",
@@ -476,7 +479,8 @@
       "key": "returningBest",
       "label": "Returning if only those marked as leaving go",
       "of": "pool",
-      "minus": "leaving"
+      "minus": "leaving",
+      "negativeIsBlank": true
     },
     {
       "kind": "difference",
@@ -490,7 +494,8 @@
       "key": "returningWorst",
       "label": "Returning if everyone on the list leaves",
       "of": "pool",
-      "minus": "onList"
+      "minus": "onList",
+      "negativeIsBlank": true
     },
     {
       "kind": "difference",

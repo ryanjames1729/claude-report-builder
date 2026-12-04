@@ -1,5 +1,5 @@
 import type { MappedRows } from './mapping';
-import { mergeRows, type MergeSummary } from './merge';
+import { hasKeyFields, joinKeyFields, mergeRows, type MergeSummary } from './merge';
 import { sizeOf, type DatasetMeta, type DatasetStore, type Retention } from './store';
 import type { Template } from '../templates/schema';
 
@@ -19,14 +19,29 @@ export interface SaveResult {
   summary: MergeSummary;
 }
 
+/** The fields that tell this report type's rows apart, as a dataset stores them. Null when it has none. */
+export function templateKeyField(template: Template): string | null {
+  return joinKeyFields(template.fields.filter((field) => field.mergeKey).map((field) => field.key));
+}
+
+/**
+ * True when adding a file to saved data would replace its rows, because the two cannot be
+ * matched row by row. Data saved before its report type had a key takes the key the type has now.
+ */
+export function wouldReplace(template: Template, saved: Pick<DatasetMeta, 'keyField' | 'fieldKeys'>, incomingFieldKeys: string[]): boolean {
+  const keyField = saved.keyField ?? templateKeyField(template);
+  return !hasKeyFields(incomingFieldKeys, keyField) || !hasKeyFields(saved.fieldKeys, keyField);
+}
+
 /** Saves a mapped file: into a new dataset, or merged into an existing one. */
 export async function saveMappedFile(store: DatasetStore, request: SaveRequest): Promise<SaveResult> {
   const { template, mapped, target, now, fileName } = request;
-  const templateKey = template.fields.find((field) => field.mergeKey)?.key ?? null;
+  const templateKey = templateKeyField(template);
   const existing = 'datasetId' in target ? await store.get(target.datasetId) : undefined;
   if ('datasetId' in target && !existing) throw new Error('That saved dataset no longer exists.');
 
-  const keyField = existing ? existing.meta.keyField : templateKey;
+  // Data saved before its report type had a key takes the key the type has now, if its rows hold it.
+  const keyField = existing ? (existing.meta.keyField ?? templateKey) : templateKey;
   const merged = mergeRows(
     existing ? { fieldKeys: existing.meta.fieldKeys, rows: existing.rows } : null,
     { fieldKeys: mapped.fieldKeys, rows: mapped.rows },
@@ -39,7 +54,7 @@ export async function saveMappedFile(store: DatasetStore, request: SaveRequest):
     name: base?.name ?? ('name' in target ? target.name : template.name),
     templateId: template.id,
     fieldKeys: merged.fieldKeys,
-    keyField: merged.summary.mode === 'merged' ? keyField : templateKey !== null && mapped.fieldKeys.includes(templateKey) ? templateKey : null,
+    keyField: merged.summary.mode === 'merged' ? keyField : hasKeyFields(mapped.fieldKeys, templateKey) ? templateKey : null,
     rowCount: merged.rows.length,
     bytes: sizeOf(merged.rows),
     createdAt: base?.createdAt ?? now,

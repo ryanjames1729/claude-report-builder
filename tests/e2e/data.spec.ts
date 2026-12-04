@@ -65,8 +65,8 @@ test('columns are matched by name, and the ones left behind are named', async ({
   await expect(page.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
 
   // Picking a column that feeds another field moves it rather than using it twice.
-  await page.getByLabel('Column for Status', { exact: true }).selectOption({ label: 'Ticket Priority' });
-  await expect(page.getByLabel('Column for Priority', { exact: true }).locator('option:checked')).toHaveText('Not used');
+  await page.getByLabel('Column for Status', { exact: true }).selectOption({ label: 'Last Closed By' });
+  await expect(page.getByLabel('Column for Closed by', { exact: true }).locator('option:checked')).toHaveText('Not used');
 });
 
 test('unreadable values are counted before anything is saved', async ({ page }) => {
@@ -131,6 +131,50 @@ test('a session-only dataset writes nothing to storage and is gone after a reloa
   await expect(page.getByRole('button', { name: /Your data/ })).toContainText('0');
   await page.getByRole('button', { name: /Your data/ }).click();
   await expect(page.getByTestId('nothing-stored')).toBeVisible();
+});
+
+test('a report built on session-only data leaves no trace: no saved wording, look, or place in "Pick up where you left off"', async ({ page }) => {
+  await goToTickets(page);
+  await addFile(page, sample('tickets-sample.csv'));
+  await page.getByRole('button', { name: /^This session only/ }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Build the report' }).click();
+  await expect(page.getByTestId('report-page')).toBeVisible();
+
+  // A change to the look and to the wording holds while the tab is open...
+  await page.getByRole('button', { name: 'Grayscale', exact: true }).click();
+  const title = page.getByTestId('report-page').getByRole('heading', { level: 1 });
+  await title.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('A month at the help desk');
+  await page.getByRole('heading', { name: 'Wording' }).click();
+  await page.getByRole('button', { name: /Step 2: Data/ }).click();
+  await expect(page.getByRole('heading', { name: 'Add your data' })).toBeVisible();
+  await page.getByRole('button', { name: /Step 3: Review/ }).click();
+  await expect(page.getByTestId('report-page')).toHaveAttribute('data-scheme', 'grayscale');
+  await expect(title).toHaveText('A month at the help desk');
+
+  // ...and none of it is written to the browser.
+  const reports = await page.evaluate(async () => {
+    const request = indexedDB.open('report-builder');
+    const db = await new Promise<IDBDatabase>((resolve) => (request.onsuccess = () => resolve(request.result)));
+    const all = await new Promise<unknown[]>((resolve) => {
+      const read = db.transaction('reports').objectStore('reports').getAll();
+      read.onsuccess = () => resolve(read.result);
+    });
+    db.close();
+    return all;
+  });
+  expect(reports).toEqual([]);
+  expect(await stored(page)).toEqual({ metas: [], rows: [] });
+  await page.getByRole('button', { name: /Step 1: Report/ }).click();
+  await expect(page.getByTestId('recent')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByTestId('recent')).toHaveCount(0);
+  await page.getByRole('button', { name: /Your data/ }).click();
+  await expect(page.getByTestId('nothing-stored')).toBeVisible();
+  await expect(page.getByTestId('report-edits')).toHaveCount(0);
 });
 
 test('deleting a dataset leaves nothing in storage', async ({ page }) => {

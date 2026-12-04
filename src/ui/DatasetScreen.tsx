@@ -146,7 +146,7 @@ export function SavedSummary({ meta, summary, fileName, onAddAnother }: SavedSum
       ? `${fileName} is now ${meta.name}.`
       : summary.mode === 'merged'
         ? `${fileName} was added to ${meta.name}, matched row by row.`
-        : `${fileName} replaced the rows in ${meta.name}, because there was no ID column to match on.`;
+        : `${fileName} replaced the rows in ${meta.name}, because there was no column to match rows on.`;
 
   return (
     <section className="card" aria-labelledby="saved-heading" data-testid="saved-summary">

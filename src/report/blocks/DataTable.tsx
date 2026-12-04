@@ -29,7 +29,9 @@ export function byName(a: string, b: string): number {
 export function BreakdownTable({ block, engine, period }: BlockProps<'table'>) {
   const scope = { engine, period };
   // A column that waits on a number nobody has typed in is left out until it is there.
-  const shown = block.columns.filter((column) => !column.needsValue || engine.value(column.needsValue, period).value !== null);
+  const shown = block.columns.filter(
+    (column) => engine.hasMetric(column.metric) && (!column.needsValue || engine.value(column.needsValue, period).value !== null),
+  );
   const first = shown[0] ?? block.columns[0];
   const groups =
     block.groups ??
@@ -163,11 +165,14 @@ export function PeriodTable({ block, engine, period }: BlockProps<'periodTable'>
         .map((g) => g.name)
         .filter((name) => name !== BLANK_GROUP)
     : [undefined];
-  const columns = block.columns.map((column) => ({
-    column,
-    metric: engine.template.metrics.find((m) => m.key === column.metric)!,
-    label: fillText(column.label, scope) ?? column.label,
-  }));
+  // A column whose metric needs a field the file lacks is left off, not shown as a row of dashes.
+  const columns = block.columns
+    .filter((column) => engine.hasMetric(column.metric))
+    .map((column) => ({
+      column,
+      metric: engine.template.metrics.find((m) => m.key === column.metric)!,
+      label: fillText(column.label, scope) ?? column.label,
+    }));
 
   return (
     <div className="table-scroll">

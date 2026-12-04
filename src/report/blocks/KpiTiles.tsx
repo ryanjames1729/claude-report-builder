@@ -18,7 +18,7 @@ export function KpiTiles({ block, engine, period }: KpiTilesProps) {
   return (
     <div className="figures" data-testid="key-figures">
       {block.figures
-        .filter((figure) => (figure.needs ?? []).every((field) => engine.hasField(field)))
+        .filter((figure) => engine.hasMetric(figure.metric) && (figure.needs ?? []).every((field) => engine.hasField(field)))
         .filter((figure) => !figure.needsValue || engine.value(figure.needsValue, period).value !== null)
         .map((figure) => {
         const metric = engine.template.metrics.find((m) => m.key === figure.metric)!;
@@ -31,7 +31,7 @@ export function KpiTiles({ block, engine, period }: KpiTilesProps) {
           <div key={figure.metric} className="figure" data-metric={figure.metric}>
             <span className="figure-label">{label}</span>
             <b className="figure-value">{formatValue(metric, now)}</b>
-            {figure.compare && <span className="figure-note">
+            {figure.compare && engine.comparable(figure.metric, period, previous) && <span className="figure-note">
               {change ? (
                 <>
                   <span className={`tone-${change.tone}`}>{change.text}</span>

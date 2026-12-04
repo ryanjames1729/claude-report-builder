@@ -2,7 +2,7 @@
   "id": "it-tickets",
   "name": "IT Tickets",
   "description": "Volume, backlog, reply and resolution speed, and what the tickets were about.",
-  "version": 1,
+  "version": 2,
   "thumb": "bars",
   "source": "Help desk export",
   "datasetName": "Help desk tickets",
@@ -98,24 +98,6 @@
       ]
     },
     {
-      "key": "priority",
-      "label": "Priority",
-      "type": "text",
-      "aliases": [
-        "Ticket Priority",
-        "Priority"
-      ]
-    },
-    {
-      "key": "category",
-      "label": "Category",
-      "type": "text",
-      "aliases": [
-        "Ticket Category",
-        "Category"
-      ]
-    },
-    {
       "key": "tags",
       "label": "Tags",
       "type": "list",
@@ -125,31 +107,12 @@
       ]
     },
     {
-      "key": "requesterEmail",
-      "label": "Requester email",
-      "type": "text",
-      "aliases": [
-        "Contact Email",
-        "Requester Email"
-      ],
-      "help": "Used only to tell staff, students and parents apart."
-    },
-    {
       "key": "agentReplies",
       "label": "Agent replies",
       "type": "number",
       "aliases": [
         "Number of Agent Replies",
         "Agent Replies"
-      ]
-    },
-    {
-      "key": "privateNotes",
-      "label": "Private notes",
-      "type": "number",
-      "aliases": [
-        "Number of Agent Private Notes",
-        "Private Notes"
       ]
     },
     {
@@ -609,7 +572,10 @@
         ]
       },
       "format": "percent",
-      "better": "down"
+      "better": "down",
+      "needs": [
+        "agentReplies"
+      ]
     },
     {
       "kind": "count",
@@ -723,7 +689,10 @@
       },
       "format": "percent",
       "decimals": 1,
-      "better": "down"
+      "better": "down",
+      "needs": [
+        "agentReplies"
+      ]
     },
     {
       "kind": "share",

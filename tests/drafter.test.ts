@@ -29,13 +29,14 @@ describe('what a drafter is given', () => {
   });
 
   it('never includes a row of the data: no ticket IDs, subjects, people or email addresses', () => {
+    // The contact's email address is not taken from the file at all.
+    expect(data.fieldKeys.some((key) => /email/i.test(key))).toBe(false);
     const sent = JSON.stringify(input);
     const idAt = data.fieldKeys.indexOf('ticketId');
     const subjectAt = data.fieldKeys.indexOf('subject');
-    const emailAt = data.fieldKeys.indexOf('requesterEmail');
     const assignedAt = data.fieldKeys.indexOf('assignedTo');
     for (const row of data.rows) {
-      for (const at of [idAt, subjectAt, emailAt, assignedAt]) {
+      for (const at of [idAt, subjectAt, assignedAt]) {
         const cell = row[at];
         if (typeof cell === 'string' && cell.length > 3) expect(sent.includes(cell), cell).toBe(false);
       }

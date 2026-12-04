@@ -31,7 +31,7 @@ async function build(page: Page) {
  * The expected figures are counted from samples/attendance-daily-sample.csv apart from the app
  * (tests/daily-attendance.test.ts counts them from the file's text).
  */
-test('acceptance check 6: daily attendance records become a report with a true attendance rate and no student named', async ({ page }, testInfo) => {
+test('acceptance check 6, daily records: they become a report with a true attendance rate and no student named', async ({ page }, testInfo) => {
   await upload(page);
   // The name column is left alone unless the user asks for it.
   await expect(page.getByLabel("Column for Student's name", { exact: true }).locator('option:checked')).toHaveText('Not used');
@@ -118,4 +118,67 @@ test('the same records report by quarter and by year, and the absence codes are 
 
   await page.getByRole('button', { name: 'Annual' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026–27');
+});
+
+test('a later daily export adds to what is saved, matching each student and day', async ({ page }) => {
+  await upload(page);
+  await build(page);
+  await page.getByRole('button', { name: /Step 2: Data/ }).click();
+  await page.getByLabel('Choose a CSV or Excel file').setInputFiles(daily);
+  await expect(page.getByTestId('match-summary')).toHaveText('3 of 3 required columns matched');
+  await expect(page.getByRole('button', { name: /^Add to (?!saved)/ })).toHaveAttribute('aria-pressed', 'true');
+  // Rows can be matched, so nothing warns of a replacement.
+  await expect(page.getByText('Saving will replace them')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add to saved data' }).click();
+
+  // The same file again: every row is one already held, and none is doubled.
+  const stat = (label: string) => page.locator('.stat', { hasText: label }).locator('b');
+  await expect(stat('New')).toHaveText('0');
+  await expect(stat('Unchanged')).toHaveText('16,080');
+  await expect(stat('Total now')).toHaveText('16,080');
+  await page.getByRole('button', { name: 'Build the report' }).click();
+  await expect(page.locator('[data-metric="attendanceRate"]')).toContainText('4,856 of 5,040 student days');
+});
+
+test('the weekly chart keeps its three series apart in every scheme, Grayscale included', async ({ page }) => {
+  await upload(page);
+  await build(page);
+  const chart = page.locator('[data-block="trend"]');
+  const fills = () => chart.locator('svg path[fill], svg rect[fill]').evaluateAll((marks) => [...new Set(marks.map((mark) => mark.getAttribute('fill')))]);
+  expect((await fills()).filter((fill) => fill?.startsWith('var(--series-'))).toEqual(['var(--series-1)', 'var(--series-2)', 'var(--series-3)']);
+
+  await page.getByRole('button', { name: 'Grayscale', exact: true }).click();
+  await expect(page.getByTestId('report-page')).toHaveAttribute('data-scheme', 'grayscale');
+  // The second series is hatched; the first and third are solid greys well apart in lightness.
+  await expect(chart.locator('svg pattern')).toHaveCount(1);
+  const greys = await page.getByTestId('report-page').evaluate((el) => ['--series-1', '--series-2', '--series-3', '--series-4'].map((name) => getComputedStyle(el).getPropertyValue(name).trim()));
+  expect(greys).toEqual(['#2B2B2B', '#8C8C8C', '#C4C4C4', '#4F4F4F']);
+});
+
+test('an edited sentence says so when the report stops writing it', async ({ page }) => {
+  await upload(page);
+  await build(page);
+  const facts = page.getByTestId('facts-standsOut');
+  const sentence = facts.getByRole('listitem').filter({ hasText: 'students missed 10% or more of their days' });
+  await sentence.locator('.editable-text').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Twelve students were away for a tenth of October or more.');
+  await page.getByRole('heading', { name: 'Wording' }).click();
+  const edited = facts.getByRole('listitem').filter({ hasText: 'Twelve students were away' });
+  await expect(edited).toContainText('Edited');
+
+  // Raise the threshold until no student meets it: the automatic sentence is no longer written.
+  await page.getByRole('button', { name: 'Change targets and rules' }).click();
+  const threshold = page.locator('[data-setting="chronicThreshold"]').getByRole('spinbutton');
+  // A number box can be emptied and retyped.
+  await threshold.fill('');
+  await expect(threshold).toHaveValue('');
+  await threshold.pressSequentially('100');
+  await expect(threshold).toHaveValue('100');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(value(page, 'chronicStudents')).toHaveText('0');
+
+  await expect(edited).toContainText('The report no longer writes this from the numbers');
+  await edited.getByRole('button', { name: 'Remove it' }).click();
+  await expect(facts.getByRole('listitem').filter({ hasText: 'Twelve students were away' })).toHaveCount(0);
 });

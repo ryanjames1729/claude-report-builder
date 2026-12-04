@@ -46,12 +46,25 @@ describe('validateTemplate', () => {
     expect(problemsOf(t)).toContain('views: at least one of monthly, quarterly or annual is needed');
   });
 
-  it('rejects repeated field names and a second merge key', () => {
+  it('rejects repeated field names', () => {
     const t = copy();
-    t.fields.push({ key: 'date', label: 'Another date', type: 'date', mergeKey: true });
+    t.fields.push({ key: 'date', label: 'Another date', type: 'date' });
+    expect(problemsOf(t)).toContain('fields: "date" is used more than once across fields and derived fields');
+  });
+
+  it('lets several fields tell one row from another together, but not a field the user must match by hand', () => {
+    const t = copy();
+    t.fields.push({ key: 'person', label: 'Person', type: 'text', mergeKey: true });
+    t.fields.push({ key: 'day', label: 'Day', type: 'date', mergeKey: true });
+    expect(problemsOf(t)).toEqual([]);
+
+    t.fields.push({ key: 'name', label: 'Name', type: 'text', mergeKey: true, matchByHand: true });
+    t.fields.push({ key: 'who', label: 'Who', type: 'text', required: true, matchByHand: true });
+    t.fields.push({ key: 'part', label: 'Part', type: 'text', share: true });
     const problems = problemsOf(t);
-    expect(problems).toContain('fields: "date" is used more than once across fields and derived fields');
-    expect(problems).toContain('fields: only one field can be the merge key');
+    expect(problems.some((p) => p.includes('a merge key cannot be left for the user to match'))).toBe(true);
+    expect(problems.some((p) => p.includes('a required field cannot be left for the user to match'))).toBe(true);
+    expect(problems.some((p) => p.includes('only a number field can be a share'))).toBe(true);
   });
 
   it('checks that a view points at a real date field', () => {

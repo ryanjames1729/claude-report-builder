@@ -53,7 +53,8 @@ export function buildDraftInput(engine: Engine, period: Period): DraftInput {
       for (const figure of block.figures) {
         const metric = engine.template.metrics.find((m) => m.key === figure.metric)!;
         const now = engine.value(figure.metric, period).value;
-        const before = engine.covers(previous) ? engine.value(figure.metric, previous).value : null;
+        const before =
+          engine.covers(previous) && engine.comparable(figure.metric, period, previous) ? engine.value(figure.metric, previous).value : null;
         figures.push({
           label: (figure.label && fillText(figure.label, scope)) ?? metric.label,
           value: formatValue(metric, now),

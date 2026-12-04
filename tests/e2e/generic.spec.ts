@@ -76,7 +76,7 @@ test('what needs a column the file lacks is left off, not shown empty', async ({
   await expect(page.getByTestId('facts-standsOut').getByRole('listitem')).toHaveCount(1);
 });
 
-test('acceptance check 7: IT Tickets switches between monthly, quarterly and annual without reloading the file', async ({ page }) => {
+test('acceptance check 8: IT Tickets switches between monthly, quarterly and annual without reloading the file', async ({ page }) => {
   await build(page, /^IT Tickets/, 'Continue with IT Tickets, monthly', sample('tickets-sample-next.csv'));
   await saveAndOpen(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('IT Tickets: February 2027');

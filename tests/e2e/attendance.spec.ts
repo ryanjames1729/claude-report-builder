@@ -37,7 +37,7 @@ async function enterEnrollment(page: Page) {
  * The expected figures are counted from the sample files apart from the app
  * (tests/attendance.test.ts counts them from the files' text).
  */
-test('acceptance check 6: a list of absences becomes a report by division and grade, with no student named', async ({ page }, testInfo) => {
+test('acceptance check 6, a list of absences: it becomes a report by division and grade, with no student named', async ({ page }, testInfo) => {
   await load(page, 'Division Attendance', absences, 4);
 
   // The file stops on 20 November, so the report opens on October, the last whole month.

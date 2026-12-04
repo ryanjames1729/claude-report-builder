@@ -22,14 +22,19 @@ export interface Scheme {
   ruleStrong: string;
   good: string;
   bad: string;
-  /** The two chart series. */
+  /**
+   * The chart series, in the order a chart uses them. Most charts use the first two. All four
+   * were checked against each other, pair by pair, for colour-blind separation.
+   */
   series1: string;
   series2: string;
+  series3: string;
+  series4: string;
   grid: string;
   axis: string;
   /**
-   * Draw the second series hatched (bars) or dashed (lines). For schemes where colour
-   * alone cannot tell the two apart.
+   * Draw the second and fourth series hatched (bars) or dashed (lines). For schemes where
+   * colour alone cannot tell the series apart.
    */
   texture: boolean;
 }
@@ -57,6 +62,8 @@ export const SCHEMES: Scheme[] = [
     ruleStrong: '#0E1620',
     series1: '#1B64BE',
     series2: '#F2A600',
+    series3: '#00A888',
+    series4: '#EC4647',
   },
   {
     ...base,
@@ -71,6 +78,8 @@ export const SCHEMES: Scheme[] = [
     // use a lighter blue drawn from it, beside the brand red.
     series1: '#1F5AA6',
     series2: '#C8102E',
+    series3: '#F2A600',
+    series4: '#00A888',
     rule: '#D5D9DE',
     axis: '#B4BBC3',
   },
@@ -86,6 +95,8 @@ export const SCHEMES: Scheme[] = [
     ruleStrong: '#F2A600',
     series1: '#1757AC',
     series2: '#EC4647',
+    series3: '#F2A600',
+    series4: '#008A17',
   },
   {
     ...base,
@@ -102,6 +113,8 @@ export const SCHEMES: Scheme[] = [
     bad: '#111111',
     series1: '#2B2B2B',
     series2: '#8C8C8C',
+    series3: '#C4C4C4',
+    series4: '#4F4F4F',
     grid: '#EBEBEB',
     axis: '#B5B5B5',
     texture: true,
@@ -116,6 +129,8 @@ export const SCHEMES: Scheme[] = [
     ruleStrong: '#14532D',
     series1: '#008A17',
     series2: '#F2A600',
+    series3: '#1B64BE',
+    series4: '#D6468C',
   },
   {
     ...base,
@@ -127,6 +142,8 @@ export const SCHEMES: Scheme[] = [
     ruleStrong: '#4A1D6B',
     series1: '#6A4CE2',
     series2: '#00A888',
+    series3: '#F2A600',
+    series4: '#EC4647',
   },
 ];
 
@@ -150,6 +167,8 @@ export function schemeStyle(scheme: Scheme): CSSProperties {
     '--page-bad': scheme.bad,
     '--series-1': scheme.series1,
     '--series-2': scheme.series2,
+    '--series-3': scheme.series3,
+    '--series-4': scheme.series4,
     '--chart-grid': scheme.grid,
     '--chart-axis': scheme.axis,
   } as CSSProperties;

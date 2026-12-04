@@ -75,7 +75,9 @@ describe('colour schemes', () => {
       }
     });
 
-    it('keeps the two chart series apart, including for colour-blind readers', () => {
+    const series = [scheme.series1, scheme.series2, scheme.series3, scheme.series4];
+
+    it('keeps the two main chart series apart, including for colour-blind readers', () => {
       if (scheme.texture) {
         // Without colour, the series differ in lightness and the second is hatched or dashed.
         expect(contrast(scheme.series1, scheme.series2)).toBeGreaterThanOrEqual(3);
@@ -85,10 +87,26 @@ describe('colour schemes', () => {
       }
     });
 
+    it('keeps a third and fourth series apart from the rest, pair by pair', () => {
+      for (let a = 0; a < series.length; a += 1) {
+        for (let b = a + 1; b < series.length; b += 1) {
+          if (scheme.texture) {
+            // Greys only: two solid fills, or two hatched ones, must be well apart in lightness.
+            // A solid and a hatched fill are told apart by the hatching.
+            if (a % 2 === b % 2) expect(contrast(series[a], series[b]), `${series[a]} ${series[b]}`).toBeGreaterThanOrEqual(2);
+            for (const colour of [series[a], series[b]]) expect(colour).toMatch(/^#([0-9A-F]{2})\1\1$/);
+          } else {
+            expect(worstDifference(series[a], series[b]), `${series[a]} ${series[b]}`).toBeGreaterThanOrEqual(8);
+          }
+        }
+      }
+    });
+
     it('keeps chart marks visible on the page', () => {
       // The darker series must clear 3 to 1. A lighter one below that is allowed only
       // because charts label its values (legend values and line ends).
       expect(contrast(scheme.series1, scheme.page)).toBeGreaterThanOrEqual(3);
+      for (const colour of series.slice(1)) expect(contrast(colour, scheme.page), colour).toBeGreaterThanOrEqual(1.7);
       expect(contrast(scheme.series2, scheme.page)).toBeGreaterThanOrEqual(2);
     });
 
@@ -96,6 +114,8 @@ describe('colour schemes', () => {
       const style = schemeStyle(scheme) as Record<string, string>;
       expect(style['--page-title']).toBe(scheme.title);
       expect(style['--series-2']).toBe(scheme.series2);
+      expect(style['--series-3']).toBe(scheme.series3);
+      expect(style['--series-4']).toBe(scheme.series4);
     });
   });
 });

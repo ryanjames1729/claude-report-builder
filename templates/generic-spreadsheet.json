@@ -2,7 +2,7 @@
   "id": "any-spreadsheet",
   "name": "Any spreadsheet",
   "description": "Any file with a date and a category: trend, breakdown, and this period against the last.",
-  "version": 1,
+  "version": 2,
   "thumb": "rows",
   "source": "CSV or Excel",
   "fields": [
@@ -109,7 +109,10 @@
       "dateField": "date",
       "title": "{period}",
       "kicker": "Summary",
-      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "standfirst": [
+        "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+        "{period} had {entries} entries."
+      ],
       "notes": [
         "Data through {asOf}, {rowCount} rows in all."
       ],
@@ -230,7 +233,8 @@
                 "metric": "entries",
                 "pick": "highest"
               },
-              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+              "otherwise": "{group} is the largest category at {entries} entries."
             },
             {
               "group": {
@@ -258,7 +262,10 @@
       "dateField": "date",
       "title": "{period}",
       "kicker": "Summary",
-      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "standfirst": [
+        "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+        "{period} had {entries} entries."
+      ],
       "notes": [
         "Data through {asOf}, {rowCount} rows in all."
       ],
@@ -379,7 +386,8 @@
                 "metric": "entries",
                 "pick": "highest"
               },
-              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+              "otherwise": "{group} is the largest category at {entries} entries."
             },
             {
               "group": {
@@ -407,7 +415,10 @@
       "dateField": "date",
       "title": "{period}",
       "kicker": "Summary",
-      "standfirst": "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+      "standfirst": [
+        "{period} had {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+        "{period} had {entries} entries."
+      ],
       "notes": [
         "Data through {asOf}, {rowCount} rows in all."
       ],
@@ -472,7 +483,7 @@
         {
           "kind": "table",
           "id": "categoryTable",
-          "caption": "Each category, this period and the ones it is compared with.",
+          "caption": "Each category, this year and the one before.",
           "by": "category",
           "rowLabel": "Category",
           "columns": [
@@ -484,11 +495,6 @@
               "metric": "entries",
               "at": "previous",
               "label": "{previous.short}"
-            },
-            {
-              "metric": "entries",
-              "at": "yearEarlier",
-              "label": "{yearEarlier.short}"
             }
           ]
         },
@@ -528,7 +534,8 @@
                 "metric": "entries",
                 "pick": "highest"
               },
-              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}."
+              "text": "{group} is the largest category at {entries} entries, {trend:entries|up from {entries@previous}|down from {entries@previous}|the same as} in {previous}.",
+              "otherwise": "{group} is the largest category at {entries} entries."
             },
             {
               "group": {

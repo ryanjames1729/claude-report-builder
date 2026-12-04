@@ -25,6 +25,8 @@ export function autoMatch(fields: TemplateField[], columns: string[]): Mapping {
   const taken = new Set<number>();
   for (const field of fields) {
     mapping[field.key] = null;
+    // A field the user must ask for is never filled in for them, whatever the column is called.
+    if (field.matchByHand) continue;
     for (const candidate of [...field.aliases, field.label, field.key]) {
       const index = byName.get(normalise(candidate));
       if (index !== undefined && !taken.has(index)) {
@@ -77,7 +79,9 @@ export function applyMapping(fields: TemplateField[], mapping: Mapping, table: P
   const issues: Record<string, FieldIssue> = {};
   for (const field of used) issues[field.key] = { filled: 0, unreadable: 0 };
 
-  const rows = table.rows.map((row) =>
+  // For a share: which cells were written with a percent sign, to be divided by 100 whatever the rest say.
+  const asPercent = new Map<string, Set<number>>();
+  const rows = table.rows.map((row, at) =>
     used.map((field) => {
       const cell: Cell = row[mapping[field.key]!] ?? null;
       const { value, ok } = coerceCell(field.type, cell);
@@ -87,9 +91,33 @@ export function applyMapping(fields: TemplateField[], mapping: Mapping, table: P
         issue.unreadable += 1;
         issue.example ??= String(cell).slice(0, 40);
       }
+      if (field.share && typeof cell === 'string' && cell.trim().endsWith('%')) {
+        if (!asPercent.has(field.key)) asPercent.set(field.key, new Set());
+        asPercent.get(field.key)!.add(at);
+      }
       return value;
     }),
   );
+
+  used.forEach((field, column) => {
+    if (!field.share) return;
+    const percent = asPercent.get(field.key) ?? new Set<number>();
+    // A column of plain numbers that goes above 1 is in whole percents: 50 means a half, and 1 means 1%.
+    const wholePercents = rows.some((row, at) => !percent.has(at) && typeof row[column] === 'number' && (row[column] as number) > 1);
+    rows.forEach((row, at) => {
+      const value = row[column];
+      if (typeof value !== 'number') return;
+      const share = percent.has(at) || wholePercents ? value / 100 : value;
+      if (share >= 0 && share <= 1) {
+        row[column] = share;
+        return;
+      }
+      row[column] = null;
+      const issue = issues[field.key];
+      issue.unreadable += 1;
+      issue.example ??= String(table.rows[at][mapping[field.key]!]).slice(0, 40);
+    });
+  });
 
   return { fieldKeys: used.map((field) => field.key), rows, issues };
 }

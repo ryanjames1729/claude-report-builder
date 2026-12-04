@@ -15,10 +15,20 @@ export const fieldSchema = z.object({
   label: z.string().min(1),
   type: z.enum(['text', 'number', 'date', 'datetime', 'list']),
   required: z.boolean().default(false),
-  /** Rows from a later file replace rows with the same value in this field. At most one per template. */
+  /**
+   * Rows from a later file replace rows with the same value in this field. With several such
+   * fields, a row is told apart by all of them together: a student and a day, say.
+   */
   mergeKey: z.boolean().default(false),
   /** Column names that usually hold this field, used to match columns automatically. */
   aliases: z.array(z.string()).default([]),
+  /** Never matched to a column automatically, whatever the column is called: a student's name, which the user must ask for. */
+  matchByHand: z.boolean().default(false),
+  /**
+   * A number field that holds a share from 0 to 1. A file may write it as a percent ("50%") or as
+   * whole numbers (50); both are read as 0.5. Anything that is still outside 0 to 1 is left blank.
+   */
+  share: z.boolean().default(false),
   help: z.string().optional(),
 });
 
@@ -180,6 +190,12 @@ const metricBase = {
   dateField: key.optional(),
   where: filterSchema.optional(),
   /**
+   * Optional fields this metric cannot be worked out without. When the file did not bring one,
+   * the metric has no value, so it is left out of sentences and tables. Without this, a count
+   * of rows where a missing column "is empty" would count every row.
+   */
+  needs: z.array(key).optional(),
+  /**
    * Count the whole period, even the part after the data ends. For planned amounts such as a
    * budget, where the rows for later months are already in the file.
    */
@@ -227,8 +243,11 @@ export const metricSchema = z.discriminatedUnion('kind', [
    * nobody has typed it yet and anything built on it stays empty.
    */
   z.object({ kind: z.literal('setting'), setting: key, zeroIsBlank: z.boolean().default(true), ...metricBase }),
-  /** One metric minus another, such as budget minus spent. */
-  z.object({ kind: z.literal('difference'), of: key, minus: key, ...metricBase }),
+  /**
+   * One metric minus another, such as budget minus spent. With `negativeIsBlank`, an answer below
+   * zero is no answer: more students leaving than there are to leave means a number was typed wrong.
+   */
+  z.object({ kind: z.literal('difference'), of: key, minus: key, negativeIsBlank: z.boolean().default(false), ...metricBase }),
   /** How much of the period has passed at the point the data runs through, as a share. */
   z.object({ kind: z.literal('elapsed'), ...metricBase }),
   /** Another metric averaged over the months the period covers, so a part-quarter compares fairly with a whole one. */
@@ -298,6 +317,8 @@ const whenSchema = z.enum(['current', 'previous', 'yearEarlier']);
  */
 export const factSchema = z.object({
   text: z.string().min(1),
+  /** What to write when `text` cannot be written, such as the same sentence without its comparison. */
+  otherwise: z.string().min(1).optional(),
   /** Leave the sentence out when the data lacks any of these fields. */
   needs: z.array(key).optional(),
   /** Write the sentence about one group: the highest or lowest value of a metric across a field. */
@@ -681,8 +702,10 @@ export function validateTemplate(raw: unknown): ValidationResult {
   for (const name of duplicates(template.settings.map((s) => s.key))) {
     problems.push(`settings: "${name}" is used more than once`);
   }
-  if (template.fields.filter((f) => f.mergeKey).length > 1) {
-    problems.push('fields: only one field can be the merge key');
+  for (const field of template.fields) {
+    if (field.share && field.type !== 'number') problems.push(`fields.${field.key}: only a number field can be a share`);
+    if (field.matchByHand && field.required) problems.push(`fields.${field.key}: a required field cannot be left for the user to match`);
+    if (field.mergeKey && field.matchByHand) problems.push(`fields.${field.key}: a merge key cannot be left for the user to match`);
   }
 
   // Everything a template mentions must exist: a typo should fail here, not show as an empty report.
@@ -765,6 +788,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
   for (const m of template.metrics) {
     const where = `metrics.${m.key}`;
     needField(where, m.dateField);
+    (m.needs ?? []).forEach((name) => needField(where, name));
     needFilter(where, m.where);
     if ('field' in m) needField(where, m.field);
     if (m.kind === 'share') needFilter(where, m.of);

@@ -102,10 +102,14 @@ export function parseBackup(text: string): Backup {
   return parsed.data;
 }
 
-/** Puts a backup's datasets back. A dataset already present (same id) is replaced. */
-export async function restoreBackup(store: DatasetStore, data: Backup, reports?: ReportStore): Promise<number> {
+/**
+ * Puts a backup's datasets back. A dataset already present (same id) is replaced.
+ * Restoring counts as using the data: a dataset with a time limit starts its limit again from
+ * `now`, so an old backup is not deleted the next time the app opens.
+ */
+export async function restoreBackup(store: DatasetStore, data: Backup, reports?: ReportStore, now: number = Date.now()): Promise<number> {
   for (const { meta, rows } of data.datasets) {
-    await store.put({ meta: { ...meta, rowCount: rows.length }, rows });
+    await store.put({ meta: { ...meta, rowCount: rows.length, lastUsedAt: now }, rows });
   }
   if (reports) {
     for (const state of data.reports) await reports.put(state as unknown as ReportState);

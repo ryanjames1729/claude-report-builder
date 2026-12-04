@@ -15,7 +15,7 @@ import { buildDraftInput, ruleDrafter, type Drafter } from './drafter';
 import { EditableText, EditsContext, type Edits } from './EditableText';
 import { DEFAULT_SCHEME, schemeStyle, type Scheme } from './schemes';
 
-const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--cat-3)', 'var(--cat-5)'];
+const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
 const INK = 'var(--page-ink)';
 
 type TimeBlock = BlockOf<'columns'> | BlockOf<'lines'> | BlockOf<'columnsAndLine'>;
@@ -98,7 +98,7 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
           <ColumnsChart
             caption={caption}
             periods={labels(engine, periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, SERIES_COLORS[i], scheme.texture && i === 1))}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, SERIES_COLORS[i], scheme.texture && i % 2 === 1))}
             format={(v) => formatValue(metric, v)}
             half={half}
           />
@@ -115,7 +115,7 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
           <LinesChart
             caption={caption}
             periods={labels(engine, periods)}
-            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, single ? INK : SERIES_COLORS[i], scheme.texture && i === 1))}
+            series={block.series.map((s, i) => seriesFor(engine, periods, scope, s, single ? INK : SERIES_COLORS[i], scheme.texture && i % 2 === 1))}
             format={(v) => formatValue(metric, v)}
             percent={metric.format === 'percent'}
             zoom={block.zoom}

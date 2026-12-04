@@ -64,6 +64,8 @@ export interface Engine {
   reach: { start: number; end: number } | null;
   /** True when the data has this field. An optional column nobody matched is not there. */
   hasField(key: string): boolean;
+  /** False when a metric names a field it cannot do without and the data lacks it. */
+  hasMetric(metricKey: string): boolean;
   /** The part of a period the figures cover. Null when they cover none of it. */
   coverage(period: Period): Coverage | null;
   /** The view's period containing a moment (by default, the end of the data). */
@@ -76,6 +78,12 @@ export interface Engine {
   covers(period: Period, metricKey?: string): boolean;
   /** True when the data stops before the period does, so its totals are not final. */
   isPartial(period: Period): boolean;
+  /**
+   * Whether a metric's figure for one period can fairly be set against its figure for another.
+   * A total (a count, a sum) of part of a period against a whole one cannot: a year so far
+   * will always look "down" on the year before. Rates, averages and per-month figures can.
+   */
+  comparable(metricKey: string, period: Period, other: Period): boolean;
   value(metricKey: string, period: Period, where?: Filter): MetricResult;
   series(metricKey: string, periods: Period[], where?: Filter): MetricResult[];
   /** The metric for each value of a field, largest first. */
@@ -186,6 +194,16 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     };
   }
 
+  /**
+   * Whole enough to set a total beside another period's: the data begins no later than the
+   * period does and runs into its last day. An export pulled on the afternoon of the 31st is the
+   * whole month; one pulled on the 20th is not.
+   */
+  function whole(period: Period): boolean {
+    const covered = coverage(period);
+    return covered !== null && covered.start === period.start && covered.end > period.end - 86_400_000;
+  }
+
   function metric(key: string): Metric {
     const found = metrics.get(key);
     if (!found) throw new Error(`"${key}" is not a metric in ${template.name}.`);
@@ -234,8 +252,41 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     return values;
   }
 
-  function value(key: string, period: Period, where?: Filter, within?: Row[]): MetricResult {
+  /** True for a metric that grows with the length of the period: a count or a sum, or a difference of them. */
+  function addsUp(key: string, seen = new Set<string>()): boolean {
+    if (seen.has(key)) return false;
+    seen.add(key);
     const m = metric(key);
+    // A planned amount covers the whole period whatever the data has reached.
+    if (m.wholePeriod) return false;
+    if (m.kind === 'count' || m.kind === 'sum' || m.kind === 'distinct') return true;
+    if (m.kind === 'difference') return addsUp(m.of, seen) || addsUp(m.minus, seen);
+    return false;
+  }
+
+  /**
+   * Answers already worked out. The rows and settings of an engine never change, so a figure
+   * asked for again (every redraw of the page asks for all of them) is read back, not recounted.
+   * Answers about a caller's own subset of rows are not kept.
+   */
+  const answers = new Map<string, MetricResult>();
+  const breakdowns = new Map<string, Group[]>();
+
+  function value(key: string, period: Period, where?: Filter, within?: Row[]): MetricResult {
+    if (within) return measure(key, period, where, within);
+    const id = `${key}|${period.start}|${period.end}|${where ? JSON.stringify(where) : ''}`;
+    let answer = answers.get(id);
+    if (!answer) {
+      answer = measure(key, period, where);
+      answers.set(id, answer);
+    }
+    return answer;
+  }
+
+  function measure(key: string, period: Period, where?: Filter, within?: Row[]): MetricResult {
+    const m = metric(key);
+    // A column the file did not bring is not a column of blanks: what depends on it has no value.
+    if (m.needs?.some((field) => !known.has(field))) return { value: null, rows: 0 };
     if (m.kind === 'ratio') {
       const top = value(m.numerator, period, allOf(m.where, where), within);
       const bottom = value(m.denominator, period, allOf(m.where, where), within);
@@ -246,8 +297,8 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     if (m.kind === 'difference') {
       const left = value(m.of, period, allOf(m.where, where), within);
       const right = value(m.minus, period, allOf(m.where, where), within);
-      const ok = left.value !== null && right.value !== null;
-      return { value: ok ? left.value! - right.value! : null, rows: left.rows };
+      const answer = left.value !== null && right.value !== null ? left.value - right.value : null;
+      return { value: answer !== null && m.negativeIsBlank && answer < 0 ? null : answer, rows: left.rows };
     }
 
     if (m.kind === 'setting') {
@@ -363,6 +414,18 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
   }
 
   function breakdown(key: string, period: Period, byField: string, options: BreakdownOptions = {}): Group[] {
+    if (options.within) return groupsOf(key, period, byField, options);
+    const id = `${key}|${period.start}|${period.end}|${byField}|${JSON.stringify([options.where ?? null, options.groups ?? null])}`;
+    let groups = breakdowns.get(id);
+    if (!groups) {
+      groups = groupsOf(key, period, byField, options);
+      breakdowns.set(id, groups);
+    }
+    // A copy, so a caller that sorts or trims its list does not change the one kept here.
+    return [...groups];
+  }
+
+  function groupsOf(key: string, period: Period, byField: string, options: BreakdownOptions): Group[] {
     const m = metric(key);
     const byGroup = partition(byField, options.within);
     let names = options.groups;
@@ -402,6 +465,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     span,
     reach,
     hasField: (key) => known.has(key),
+    hasMetric: (key) => !(metric(key).needs ?? []).some((field) => !known.has(field)),
     coverage,
     period: (at = reach ? reach.end - 1 : asOf) => periodOf(grain, at, yearStart),
     covers: (period, metricKey) => {
@@ -415,6 +479,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
       return planned && span !== null && period.end > monthStart(span.earliest) && period.start <= span.latest;
     },
     isPartial: (period) => coverage(period)?.complete !== true,
+    comparable: (key, period, other) => !addsUp(key) || (whole(period) && whole(other)),
     value: (key, period, where) => value(key, period, where),
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),
     breakdown,

@@ -29,12 +29,43 @@ function keyOf(value: Value): string | null {
 }
 
 /**
+ * A dataset's key is stored as one string. When several fields together tell rows apart
+ * (a student and a day), their keys are joined with a plus sign, which no field key contains.
+ */
+export function joinKeyFields(fields: string[]): string | null {
+  return fields.length === 0 ? null : fields.join('+');
+}
+
+export function keyFieldsOf(keyField: string | null): string[] {
+  return keyField === null || keyField === '' ? [] : keyField.split('+');
+}
+
+/** True when every field of the key is among these fields. With no key, false. */
+export function hasKeyFields(fieldKeys: string[], keyField: string | null): boolean {
+  const parts = keyFieldsOf(keyField);
+  return parts.length > 0 && parts.every((part) => fieldKeys.includes(part));
+}
+
+/** The key of one row: every part of it, or null if any part is empty. */
+function rowKey(row: Value[], at: number[]): string | null {
+  const parts: string[] = [];
+  for (const index of at) {
+    const part = keyOf(row[index]);
+    if (part === null) return null;
+    parts.push(part);
+  }
+  return parts.join('\u0001');
+}
+
+/**
  * Adds a file's rows to a dataset.
  *
- * With a key field, rows are matched on it: new keys are added, known keys are updated
- * in place. An update only touches the fields the file brought; fields the file did not
- * map keep their saved values. Without a key field there is nothing to match on, so the
- * file replaces the saved rows rather than risk doubling them.
+ * With a key, rows are matched on it: new keys are added, known keys are updated in place.
+ * The key is one field, or several joined with a plus sign that tell a row apart together.
+ * An update only touches the fields the file brought; fields the file did not map keep
+ * their saved values. Without a key, or when the file or the saved rows lack part of it,
+ * there is nothing to match on, so the file replaces the saved rows rather than risk
+ * doubling them.
  */
 export function mergeRows(
   existing: RowSet | null,
@@ -42,10 +73,10 @@ export function mergeRows(
   keyField: string | null,
 ): RowSet & { summary: MergeSummary } {
   const before = existing?.rows.length ?? 0;
-  const incomingKeyAt = keyField === null ? -1 : incoming.fieldKeys.indexOf(keyField);
-  const existingKeyAt = keyField === null || !existing ? -1 : existing.fieldKeys.indexOf(keyField);
+  const keyParts = keyFieldsOf(keyField);
+  const incomingKeyAt = keyParts.map((part) => incoming.fieldKeys.indexOf(part));
 
-  if (incomingKeyAt === -1 || (existing && existingKeyAt === -1)) {
+  if (!hasKeyFields(incoming.fieldKeys, keyField) || (existing && !hasKeyFields(existing.fieldKeys, keyField))) {
     return {
       fieldKeys: incoming.fieldKeys,
       rows: incoming.rows,
@@ -68,7 +99,7 @@ export function mergeRows(
   for (const key of incoming.fieldKeys) if (!fieldKeys.includes(key)) fieldKeys.push(key);
   const width = fieldKeys.length;
   const target = incoming.fieldKeys.map((key) => fieldKeys.indexOf(key));
-  const keyAt = fieldKeys.indexOf(keyField!);
+  const keyAt = keyParts.map((part) => fieldKeys.indexOf(part));
 
   const rows: Value[][] = (existing?.rows ?? []).map((row) => {
     const copy = row.slice();
@@ -77,7 +108,7 @@ export function mergeRows(
   });
   const indexByKey = new Map<string, number>();
   rows.forEach((row, index) => {
-    const key = keyOf(row[keyAt]);
+    const key = rowKey(row, keyAt);
     if (key !== null) indexByKey.set(key, index);
   });
 
@@ -86,7 +117,7 @@ export function mergeRows(
   let skipped = 0;
   let repeated = 0;
   for (const row of incoming.rows) {
-    const key = keyOf(row[incomingKeyAt]);
+    const key = rowKey(row, incomingKeyAt);
     if (key === null) {
       skipped += 1;
       continue;
