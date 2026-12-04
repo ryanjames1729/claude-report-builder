@@ -1,45 +1,17 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyMapping, autoMatch } from '../src/data/mapping';
-import { parseCsvText } from '../src/data/parse';
-import { createEngine, type Engine } from '../src/engine/evaluate';
 import { formatChange, formatValue } from '../src/engine/format';
-import { periodOf, shiftPeriod, yearEarlier, type Period } from '../src/engine/periods';
+import { periodOf, shiftPeriod, yearEarlier } from '../src/engine/periods';
 import { answerQuestion, askable, matchQuestion, writeAnswer } from '../src/engine/questions';
 import { phraseKey, stem, words } from '../src/engine/words';
 import { ruleDrafter } from '../src/report/drafter';
-import { validateTemplate, type Template, type ViewKey } from '../src/templates/schema';
-
-const raw = (id: string) => JSON.parse(readFileSync(new URL(`../templates/${id}.json`, import.meta.url), 'utf8'));
-function load(id: string): Template {
-  const loaded = validateTemplate(raw(id));
-  if (!loaded.ok) throw new Error(loaded.problems.join('; '));
-  return loaded.template;
-}
-function engineFor(template: Template, viewKey: ViewKey, csv: string, settings?: Record<string, unknown>): Engine {
-  const table = parseCsvText(csv);
-  const data = applyMapping(template.fields, autoMatch(template.fields, table.columns), table);
-  return createEngine({ template, viewKey, data, settings, loadedAt: Date.UTC(2026, 11, 1) });
-}
-const sample = (name: string) => readFileSync(new URL(`../samples/${name}`, import.meta.url), 'utf8');
+import { validateTemplate } from '../src/templates/schema';
+import { checkQuestions as check, engineFor, loadTemplate as load, rawTemplate as raw, sample } from './support/questions';
 
 const attendance = load('daily-attendance');
 const tickets = load('it-tickets');
 const daily = engineFor(attendance, 'monthly', sample('attendance-daily-sample.csv'));
 const desk = engineFor(tickets, 'monthly', sample('tickets-sample-next.csv'));
 const deskQuarterly = engineFor(tickets, 'quarterly', sample('tickets-sample-next.csv'));
-
-/** What a question must come to: the figure, and optionally the earlier period and whether it is one to write. */
-type Expected = [question: string, metric: string | null, compare?: 'previous' | 'yearEarlier', write?: boolean];
-
-function check(engine: Engine, period: Period, table: Expected[]) {
-  const figures = askable(engine, period);
-  for (const [question, metric, compare = 'previous', write = false] of table) {
-    it(`“${question}” → ${metric ?? 'no figure'}`, () => {
-      expect(matchQuestion(question, figures)).toEqual({ metric, compare, write });
-    });
-  }
-}
 
 describe('reading the words of a question', () => {
   it('cuts the forms of a word back to the same stem', () => {
@@ -372,11 +344,16 @@ describe('the words a template lists for its figures', () => {
   });
 
   it('need not be there at all: a template with none is still answered from the names of its key figures', () => {
-    const generic = load('generic-spreadsheet');
-    expect(generic.metrics.every((m) => m.asks === undefined)).toBe(true);
-    const engine = engineFor(generic, 'monthly', sample('generic-sample.csv'));
+    const copy = raw('generic-spreadsheet');
+    for (const metric of copy.metrics) delete metric.asks;
+    const loaded = validateTemplate(copy);
+    if (!loaded.ok) throw new Error(loaded.problems.join('; '));
+    const engine = engineFor(loaded.template, 'monthly', sample('generic-sample.csv'));
     const figures = askable(engine, engine.period());
     expect(figures.length).toBeGreaterThan(0);
-    expect(matchQuestion(`What was ${figures[0].label.toLowerCase()}?`, figures).metric).toBe(figures[0].key);
+    // Only the key figures: with no words of its own, no other metric is offered.
+    const tiles = loaded.template.views.monthly!.blocks.flatMap((block) => (block.kind === 'keyFigures' ? block.figures.map((f) => f.metric) : []));
+    expect(figures.map((f) => f.key)).toEqual(tiles);
+    for (const figure of figures) expect(matchQuestion(`What was ${figure.label.toLowerCase()}?`, figures).metric, figure.label).toBe(figure.key);
   });
 });

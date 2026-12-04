@@ -10,7 +10,7 @@ The app has four steps, shown across the top.
 
 1. **Report.** Pick a report type, then Monthly, Quarterly or Annual. Attendance is one choice for all three attendance files.
 2. **Data.** Choose a CSV or Excel (.xlsx) file. The app matches the file's columns to what the report needs and shows an example value for each. Fix any match that is wrong, choose how long the data should stay, then save.
-3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme and the targets and rules the report uses.
+3. **Review.** Pick the period. Click any text on the page to reword it. On the right you can change the colour scheme, type questions for the report to answer, and change the targets and rules the report uses.
 4. **Export.** "Print or save as PDF" opens the browser's print dialog. "Download web page" saves one HTML file that opens on any computer with no network.
 
 The sun and moon switch at the top right changes the app between light and dark. It starts as your computer is set and remembers what you pick. The report page itself is always white, because that is how it prints.
@@ -18,6 +18,19 @@ The sun and moon switch at the top right changes the app between light and dark.
 When you load a later export of the same kind, you can add it to what is saved. Where the file can tell one row from another, rows seen before are updated, not doubled: IT Tickets by ticket ID, Daily Attendance by student ID and date together, Any spreadsheet by its ID column when you match one. The other files (a budget, a list of absences, a per-student attendance summary, a retention list) are snapshots with nothing to match rows on, so a later file replaces the saved one. The app tells you before you save. For those, export the whole stretch you want to report on.
 
 A report compares a period with the one before only when the comparison is fair. A count or a total for part of a period (this year so far, a month the file stops in the middle of) is shown without an "up from" or "down from". Rates and averages are still compared.
+
+## Questions the report answers
+
+On the Review step, under **Questions to answer**, type a question and choose **Add question**. The report gains a section, "Questions this report answers", under the summary. A report holds up to eight questions.
+
+- **How a question is answered.** The app has no AI and does not understand the question. It looks for the question's words among the names of the report's figures and answers from the figure that fits best: "Did absences go up from last month?" is answered from Days absent. The answer gives the figure for the period on the page and how it stands against the period before, or against the same period a year earlier if the question says "last year".
+- **Check "Answered from".** Each question on the right shows the figure its answer was drawn from. If it is the wrong one, pick another from the menu. This is the one check the app cannot make for you.
+- **Why, and what to do.** The numbers cannot say why something happened or what to do about it. For a question like that, the page gives the related figures and a box marked "Yours to write". Until you write in it, the question is left off the exported report.
+- **No figure fits.** The app says so and keeps the question off the page. Choose a figure, choose "No figure: I will write the answer", or reword the question.
+- **Fair comparisons only.** An answer follows the same rule as the rest of the report. A total for part of a period is given without "up from" or "down from", and the answer says why. Attendance Summary and Retention count the whole file, so their answers give the figure and say there is no earlier period.
+- **One figure per question.** The app does not answer "which division had the most absences?", a question about one group, or a question that needs two figures.
+- **Rewording.** Click an answer to reword it, like any text on the page. To change the question itself, change it in the box on the right.
+- **Where they are kept.** Questions belong to the report and are asked again of every period, and of the monthly, quarterly and annual versions. A reworded or written answer belongs to the period it was written for.
 
 ## Report types
 
@@ -58,9 +71,9 @@ Made-up sample files for every type are in `samples/`. They contain no real data
 
 - **In your browser, on your computer.** Files are read by the page itself. The page is built so that it cannot send data anywhere: the browser blocks every outbound request it tries to make.
 - **Only the columns the report uses are kept.** Every other column in the file is dropped before saving.
-- **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. So is everything about its report: your wording, settings and colour scheme are held in memory with it, nothing is written to the browser, and the report is not listed under "Pick up where you left off". "Delete after 90 days without use" removes it on its own.
+- **You choose how long it stays.** "Keep on this computer" saves it in this browser's storage until you delete it. "This session only" holds it in memory and it is gone when you close or reload the tab. So is everything about its report: your wording, questions, settings and colour scheme are held in memory with it, nothing is written to the browser, and the report is not listed under "Pick up where you left off". "Delete after 90 days without use" removes it on its own.
 - **Attendance and retention data default to "This session only"** because they are student data.
-- **Report edits are saved the same way**: your wording, targets and colour choice stay in this browser.
+- **Report edits are saved the same way**: your wording, questions, targets and colour choice stay in this browser. Nothing you type is sent anywhere.
 - **Nothing syncs.** A different browser or computer starts empty. Clearing the browser's site data removes everything.
 
 ### Deleting data
@@ -85,7 +98,7 @@ A report type is one JSON file in `templates/`. Adding one needs no other code c
    - `fields`: the columns the report needs, with the column names it should recognise (`aliases`).
    - `settings`: targets and rules the user can change.
    - `derived`: fields worked out from others, such as a topic from keywords.
-   - `metrics`: what is counted, summed or averaged.
+   - `metrics`: what is counted, summed or averaged. A metric can list `asks`: other words people use for it, so that a typed question finds it ("absences" for Days absent).
    - `views`: the page layout for `monthly`, `quarterly` and `annual`, as a list of blocks.
 4. Run the app (`npm run dev`), or push so the published copy is built again. The new type appears on step 1. If the file has a mistake, or its `id` is already in use, step 1 says which file and what is wrong.
 
