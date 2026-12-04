@@ -10,6 +10,7 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Attendance: one report from two files at once (a per-student summary and a list of absences), matched by student name. It needs names in both files, a rule for which system wins where they disagree, and it still cannot place students with no absence in a division unless one file has a grade for every student.
 - Attendance: add a later daily export to the saved one, matching rows on student and date together, so a year builds up month by month. Today a later file replaces the saved one.
 - Recognise the report type from a file for every report, not only inside the Attendance family (drop a file first, pick nothing).
+- Tell the user when a newer version of the app has been published, so a tab left open does not keep running the old one. Show the version on the page.
 - Attendance: tell the kinds of file apart by their contents as well as their column names, for a file whose columns would fit two kinds.
 - Attendance: enrolment typed in per grade, or read from a roster file, for an attendance rate by grade.
 - Attendance: a school calendar setting, so school days do not depend on a date having at least one absence.
