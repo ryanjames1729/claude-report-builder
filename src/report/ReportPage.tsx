@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import type { ReportQuestion } from '../data/reportState';
 import type { Engine } from '../engine/evaluate';
 import { fillText, periodAt, type TextScope } from '../engine/facts';
 import { formatDay, formatValue } from '../engine/format';
@@ -10,6 +11,7 @@ import { HeatTable } from './blocks/HeatTable';
 import { Facts } from './blocks/Facts';
 import { KpiTiles } from './blocks/KpiTiles';
 import { Narrative } from './blocks/Narrative';
+import { Questions } from './blocks/Questions';
 import { WhatIfTable } from './blocks/WhatIf';
 import { buildDraftInput, ruleDrafter, type Drafter } from './drafter';
 import { EditableText, EditsContext, type Edits } from './EditableText';
@@ -219,12 +221,14 @@ interface ReportPageProps {
   /** The user's text edits and how to change them. Left out, the page is read-only. */
   edits?: Edits;
   drafter?: Drafter;
+  /** Questions the user typed for the report to answer. They go straight after the summary. */
+  questions?: ReportQuestion[];
   /** Gives the caller the page's element, for exporting it. */
   pageRef?: Ref<HTMLElement>;
 }
 
 /** The report itself: the page that is shown, printed and exported. */
-export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO_EDITS, drafter = ruleDrafter, pageRef }: ReportPageProps) {
+export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO_EDITS, drafter = ruleDrafter, questions = [], pageRef }: ReportPageProps) {
   const view = engine.template.views[engine.viewKey]!;
   const scope: TextScope = { engine, period };
   const numbering: Numbering = { figure: 0, table: 0 };
@@ -291,6 +295,8 @@ export function ReportPage({ engine, period, scheme = DEFAULT_SCHEME, edits = NO
           column.
         </p>
       )}
+
+      {missing.length === 0 && questions.length > 0 && <Questions questions={questions} engine={engine} period={period} drafter={drafter} />}
 
       {missing.length === 0 && blocks.length === 0 && (
         <p className="page-muted" data-testid="empty-view">

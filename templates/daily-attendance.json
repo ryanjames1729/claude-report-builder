@@ -188,6 +188,15 @@
       "kind": "count",
       "key": "absentDays",
       "label": "Days absent",
+      "asks": [
+        "absences",
+        "absent",
+        "absenteeism",
+        "days missed",
+        "days of school missed",
+        "missed school",
+        "away"
+      ],
       "where": {
         "all": [
           {
@@ -225,6 +234,10 @@
       "kind": "count",
       "key": "unexcusedDays",
       "label": "Unexcused days absent",
+      "asks": [
+        "unexcused absences",
+        "unexcused"
+      ],
       "where": {
         "all": [
           {
@@ -251,6 +264,10 @@
       "kind": "count",
       "key": "excusedDays",
       "label": "Excused days absent",
+      "asks": [
+        "excused absences",
+        "excused"
+      ],
       "where": {
         "all": [
           {
@@ -276,6 +293,12 @@
       "kind": "count",
       "key": "lateDays",
       "label": "Days late",
+      "asks": [
+        "late",
+        "tardy",
+        "tardies",
+        "late arrivals"
+      ],
       "where": {
         "field": "code",
         "op": "in",
@@ -345,6 +368,10 @@
       "kind": "ratio",
       "key": "attendanceRate",
       "label": "Attendance rate",
+      "asks": [
+        "attendance",
+        "present"
+      ],
       "numerator": "attendedDays",
       "denominator": "studentDays",
       "format": "percent",
@@ -365,12 +392,21 @@
       "kind": "distinct",
       "key": "students",
       "label": "Students",
+      "asks": [
+        "students enrolled",
+        "enrolment",
+        "enrollment"
+      ],
       "field": "studentId"
     },
     {
       "kind": "distinct",
       "key": "studentsAbsent",
       "label": "Students absent",
+      "asks": [
+        "students were absent",
+        "students missed school"
+      ],
       "field": "studentId",
       "where": {
         "all": [
@@ -409,6 +445,13 @@
       "kind": "difference",
       "key": "noAbsence",
       "label": "Students with no absence",
+      "asks": [
+        "no absences",
+        "perfect attendance",
+        "never absent",
+        "not absent",
+        "zero absences"
+      ],
       "of": "students",
       "minus": "studentsAbsent",
       "better": "up"
@@ -417,6 +460,10 @@
       "kind": "distinct",
       "key": "schoolDays",
       "label": "School days",
+      "asks": [
+        "days of school",
+        "instructional days"
+      ],
       "field": "date",
       "acrossGroups": true
     },
@@ -439,6 +486,11 @@
       "kind": "groupsMeeting",
       "key": "chronicStudents",
       "label": "Students chronically absent",
+      "asks": [
+        "chronic absence",
+        "chronic absenteeism",
+        "chronic"
+      ],
       "by": "studentId",
       "metric": "absenceShare",
       "op": "gte",

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ReportState, ReportStore } from './reportState';
+import { MAX_QUESTIONS, MAX_QUESTION_LENGTH, type ReportState, type ReportStore } from './reportState';
 import type { DatasetStore, StoredDataset } from './store';
 
 const FORMAT = 'report-builder-backup';
@@ -52,6 +52,11 @@ const report = z.looseObject({
   datasetName: z.string(),
   settings: z.record(z.string(), z.unknown()),
   views: z.record(z.string(), z.unknown()),
+  // Questions are read by the report as soon as it opens, so a damaged one is refused here.
+  questions: z
+    .array(z.looseObject({ id: z.string().min(1), text: z.string().min(1).max(MAX_QUESTION_LENGTH), metric: z.string().nullable().optional() }))
+    .max(MAX_QUESTIONS)
+    .optional(),
   updatedAt: z.number(),
 });
 

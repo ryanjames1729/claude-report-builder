@@ -33,3 +33,7 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Budget: compare spending so far with the same point last year, rather than leaving the comparison out of quarterly and annual reports.
 - Budget: read a ledger of transactions (one row per purchase) with budgets held in a second file or typed in.
 - Attendance: flag chronic absence over the year to date inside a monthly report, since a short month makes the monthly count jumpy.
+- Questions: answers drafted by an AI model from the computed totals, with a key the user supplies (the same idea as AI drafting of narrative blocks, above).
+- Questions: "which group" questions ("which division had the most absences?"), answered from a breakdown.
+- Questions: a question about one group ("how many absences in Grade 9?"), and a question that needs two figures at once.
+- Questions: questions typed for one period only, questions that come with a template, and dragging questions into a new order.

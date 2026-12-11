@@ -101,6 +101,13 @@
       "kind": "sum",
       "key": "budget",
       "label": "Budget",
+      "asks": [
+        "allocated",
+        "allocation",
+        "approved budget",
+        "budgeted",
+        "funding"
+      ],
       "field": "budget",
       "wholePeriod": true,
       "format": "currency",
@@ -110,6 +117,13 @@
       "kind": "sum",
       "key": "spent",
       "label": "Spent",
+      "asks": [
+        "spending",
+        "expenses",
+        "actual",
+        "costs",
+        "spent so far"
+      ],
       "field": "actual",
       "format": "currency",
       "decimals": 0
@@ -118,6 +132,12 @@
       "kind": "difference",
       "key": "remaining",
       "label": "Remaining",
+      "asks": [
+        "left",
+        "balance",
+        "unspent",
+        "money left"
+      ],
       "of": "budget",
       "minus": "spent",
       "format": "currency",
@@ -128,6 +148,13 @@
       "kind": "ratio",
       "key": "percentSpent",
       "label": "Share of budget spent",
+      "asks": [
+        "percent spent",
+        "percentage spent",
+        "budget used",
+        "share spent",
+        "burn rate"
+      ],
       "numerator": "spent",
       "denominator": "budget",
       "format": "percent",
@@ -137,6 +164,11 @@
       "kind": "elapsed",
       "key": "elapsed",
       "label": "Of the period gone",
+      "asks": [
+        "time elapsed",
+        "time gone",
+        "how far through"
+      ],
       "format": "percent",
       "decimals": 0
     },
@@ -144,6 +176,13 @@
       "kind": "groupsMeeting",
       "key": "linesOver",
       "label": "Lines over budget",
+      "asks": [
+        "over budget",
+        "overspent",
+        "overspending",
+        "overrun",
+        "lines over"
+      ],
       "by": "line",
       "metric": "remaining",
       "op": "lt",

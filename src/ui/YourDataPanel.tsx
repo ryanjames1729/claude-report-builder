@@ -83,7 +83,7 @@ function DatasetRow({ meta, templateName, data }: DatasetRowProps) {
 interface YourDataPanelProps {
   data: Datasets;
   templates: Template[];
-  /** How many reports have saved wording, settings or colour choices. */
+  /** How many reports have saved wording, questions, settings or colour choices. */
   reportCount: number;
   onDeleteReports: () => void;
   onDone: () => void;
@@ -155,7 +155,7 @@ export function YourDataPanel({ data, templates, reportCount, onDeleteReports, o
             <div className="grow">
               <h2 id="edits-heading">Report edits</h2>
               <span className="muted small">
-                Wording, settings and colour choices for {plural(reportCount, 'report', 'reports')}. They hold what you typed,
+                Wording, questions, settings and colour choices for {plural(reportCount, 'report', 'reports')}. They hold what you typed,
                 and no rows from your data. They stay when a dataset is deleted, so the report comes back when its file does.
               </span>
             </div>

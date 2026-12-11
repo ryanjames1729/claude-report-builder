@@ -50,6 +50,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **a field against a field**: a filter can compare two fields of the same row ("division is not the grade's usual division").
 - **blank when zero**: a count can have no value when it counts nothing, so a block that needs it is left off.
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
+- **asks**: a metric can list other words people use for it ("absences", "days missed"), for matching a typed question to a figure. A metric with the list can be asked about in every view; without it, only where it is a key figure. No wording may sit under two metrics, be the name of another metric, or be made of small words only.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
@@ -303,10 +304,119 @@ The review found one high-severity fault, seven medium ones and a batch of small
 
 ---
 
+## M16: Questions, part 1: matching a question to a figure and writing the answer
+
+- [x] Done
+
+Asked for after M15: the person building a report types questions, and the report answers them. This milestone is the part with no screen: given a question, a report and a period, it says which figure the question is about and writes the answer. It is built and tested first because everything else rests on whether the matching is good enough.
+
+**Builds:**
+
+- **Words a figure answers to.** A metric in a template can carry `asks`: other words people use for it ("absences", "days missed", "away" for Days absent). A metric's own label always counts. The figures a question can be answered from are the key figures of the view on the page plus any metric with `asks`, so helper metrics that are never shown are not offered.
+- **The matcher.** The question is put in lower case, stripped of punctuation and small words, and its words are cut back to a stem (absences, absent and absence meet). Each figure is scored by the words and phrases of its label and `asks` that the question holds; a longer phrase counts for more than a single word. The best score wins; a tie goes to the figure that comes first among the key figures; no score means no match. The result also says which period to compare with (the one before, or the same period a year earlier for "last year", "a year ago", "year over year") and whether the question is one the numbers cannot answer (it opens with why, or asks what to do: "what should", "how can", "what next").
+- **The answer.** One sentence from the engine's own figures: the figure for the period on the page, the figure it is compared with, the direction and the change in the figure's own units ("Days absent in November 2026: 412, up from 380 in October 2026 (+32)."). It uses the engine's `covers` and `comparable` tests, so it has four other wordings: a total for part of a period is given without a comparison and says why; a period the data does not reach is said to be out of reach; a file with no dates has no earlier period and says so; a figure with no value yet (a rate that waits on enrolment) says what is missing. Formatting is `formatValue` and `formatChange`, the same as the tiles, so an answer cannot disagree with the tile beside it.
+- **Through the drafter.** `Drafter` gains `answer(question, engine, period)`, and the rule-based drafter calls the matcher. A later drafter could answer another way without the page changing.
+- **A template check.** Two metrics in one template may not list the same word under `asks`; the template is refused with the place and the word.
+- `asks` added to two templates as the worked examples: Daily Attendance and IT Tickets.
+
+**Files:** `src/engine/questions.ts` (new), `src/engine/words.ts` (new), `src/templates/schema.ts`, `src/report/drafter.ts`, `templates/daily-attendance.json`, `templates/it-tickets.json`, `tests/questions.test.ts` (new), and the "Template vocabulary" list above.
+
+**Settled while building:**
+
+- **The scoring.** A wording the question holds in full (every word of a figure's name, or of one of its `asks`) scores two for each word. Failing that, a single word of a figure's name counts only if no other figure uses it, so "students" alone does not pick between five figures about students. A word written exactly as the question has it adds a quarter: that is what tells "tickets are open" (the backlog) from "tickets were opened".
+- **The word reader is its own small file** (`src/engine/words.ts`), so the template checks can use it without pulling in the engine. It leaves out small words, the names of periods ("month", "year") and the words for moving ("up", "fell"). "no", "not", "on" and "within" are kept, because they change the figure: "no absences", "on time".
+- **A monthly average answers to the words of what it averages.** The quarterly and annual IT pages show tickets per month, so "did ticket volume go up?" is answered there with tickets per month, which is the fair comparison for a quarter that is not over.
+- **The template checks** compare wordings as written, not cut back, and also refuse a wording that is the name of another metric or is made of small words only. The check tests are in `tests/questions.test.ts`, not `tests/schema.test.ts`.
+- **No rules for single questions were needed**, so the stop point in "Order and dependencies" was not reached. Two questions in the first run went to a different figure than first written down; in both the matcher's figure was a fair reading, and one more general wording ("days of school missed") settled the other.
+
+**Known limits, for the review:** a question about two figures is answered from the better match only. A question whose words fit nothing gets no answer ("Did we hit our target?" names no target, and two figures have one). "Is there no change in absences?" would be read as "no absences". Each of these shows on screen as the wrong figure, or none, under "Answered from".
+
+**Verified by:** `tests/questions.test.ts` (64 tests). A table of 43 questions for the two templates, each with the figure it must match, the period it must compare with and whether it is a why question, including questions that must match nothing. Answers on the made-up samples checked against `engine.value` for both periods. One test for each of the four other wordings: a year so far against a whole year, the first period in the file, a file with no dates, and a rate before enrolment is typed in. A template with the same word under two metrics is refused. A sweep writes an answer for every figure in every view of both reports, for up to six periods, and checks each against the engine: the value is the tile's, and a direction is given exactly when the tile would give one. The full unit suite passes with and without the real exports (498 tests).
+
+**Routing:** opus, high effort, main thread. Matching rules are design judgment, and the fair-comparison wordings have to agree with the engine.
+
+## M17: Questions, part 2: the Review panel, the page section and saving
+
+- [x] Done
+
+**Builds:**
+
+- **Saved questions.** The report's saved state gains a list of questions: an id, the text, and the figure chosen for it when the user has overruled the match ("no figure, I will write it" is one of the choices). They are saved per report, beside settings and colour scheme, so they apply to every period and all three views. Functions to add, reword, remove and set the figure; removing a question also removes its reworded and written answers from every period. A report with questions is not "pristine", so it is listed under "Pick up where you left off" and kept. Backups already carry any field of a report's state; a test confirms questions survive a backup and restore.
+- **"Questions to answer" on the Review rail**, between Colours and Targets and rules. A box to type a question and an Add button, up to eight. Each question in the list shows the figure it was answered from ("Answered from: Days absent") as a menu of the figures to choose from, with "No figure: I will write the answer" last, and a Remove button. A question with no match says "No figure found for this question" and shows the same menu. Rewording a question is done here, not on the page.
+- **"Questions this report answers" on the page**, straight after the summary and before the first block. Each question is a heading with its answer under it. The drafted answer is an `EditableText`, so rewording, "Reset to auto" and the "numbers changed after you edited it" notice come with it. A why or what-next question, or one set to "no figure", also has a box marked "Yours to write". On the finished page (Export step, PDF, HTML) a question appears only if it has an answer: a why question nobody wrote under is left off, and so is the whole section when nothing is left. The section title is editable like other section titles.
+- **Print.** A question is not split from its answer across pages.
+- **Wording in "Your data".** The Report edits card says questions are among what is kept.
+
+**Files:** `src/data/reportState.ts`, `src/report/blocks/Questions.tsx` (new), `src/ui/QuestionsPanel.tsx` (new), `src/report/ReportPage.tsx`, `src/report/ReportView.tsx`, `src/report/page.css`, `src/report/review.css`, `src/export/print.css`, `src/ui/YourDataPanel.tsx`, `tests/reportState.test.ts`, `tests/e2e/questions.spec.ts` (new).
+
+**Settled while building:**
+
+- **The "Answered from" menu has one more choice than planned.** Its first line is the match ("Days absent (matched)", or "No figure found"). Once the user has chosen a figure, that line reads "Match from the question's words" and takes the question back to matching. Without it, a choice could not be undone.
+- **The rail scrolls on its own** when it is taller than the window. It stays in view beside the page, and eight questions made it longer than a laptop screen, so its last controls could not be reached.
+- **A question's wording is changed on the rail only.** On the page it is a plain heading, the one text there that cannot be clicked and retyped. A question belongs to every period, and text edited on the page belongs to one.
+- **A why question shows its figures and the written answer together** on the finished page, once there is a written answer. Without one, neither is shown.
+- **"Pick up where you left off" needed no change.** It lists every report that has been opened on saved data, so a report with questions was already listed.
+- **Printing straight from Review** leaves out an unanswered why question, the same as the Export step does.
+
+**Verified by:** acceptance checks 15, 16 and 17 as browser tests on the Daily Attendance sample: a question is answered and its figures equal the tile's for this month and the one before; the question is there after a change of period and after a reload, answered from the new period; a reworded answer stays with its month and resets; a session-only file leaves no question in browser storage after a reload; a why question shows the figures and a box, appears in the HTML export once written and not when cleared; a question that matches nothing adds nothing to the page until a figure is picked. Unit tests for the state functions, including that removing a question clears its answers in every period. The panel worked by keyboard alone: eight questions typed and added with Enter, the limit reached, the last one removed. A print-view test for what is left off. The whole unit suite (505 tests, with the real exports) and the whole browser suite (83 tests) pass.
+
+**Routing:** sonnet, medium effort, main thread. The spec is this section and M16's functions.
+
+## M18: Questions, part 3: the other five templates, and the guide
+
+- [x] Done
+
+**Builds:** `asks` for the figures of Department Budget, Division Attendance, Attendance Summary, Retention and Any Spreadsheet. Only plain, public words: no school names, system names or internal terms. Retention and Attendance Summary have no dates, so their answers give the figure and say there is no earlier period; the test covers that wording on both. A "Questions" part in the README: how to type one, what kinds are answered, what "Answered from" means, and what the app will not do. The items the scope left out are in `LATER.md`.
+
+**Files:** `templates/department-budget.json`, `templates/division-attendance.json`, `templates/attendance-summary.json`, `templates/retention.json`, `templates/generic-spreadsheet.json`, `tests/questions-attendance.test.ts` (new), `tests/questions-other.test.ts` (new), `tests/support/questions.ts` (new), `tests/questions.test.ts`, `tests/e2e/questions.spec.ts`, `README.md`. `LATER.md` already held the left-out items from the plan gate.
+
+**Settled while building:**
+
+- **The question tables are in a file per group of templates**, not one file, so the two subagents could work at once. The helpers they share are in `tests/support/questions.ts`.
+- **Neither group needed a rule for a single question.** Two wordings were refused by the template check and left out: "attrition rate" for Retention's projected rate, because another figure is named Attrition rate (the question is still matched, on "attrition"), and "classes missed" for Attendance Summary, because it is the figure's own name.
+- **Not given words:** in Retention, the two helper counts both named "Students", and the by-division and added-to-list helpers. They are not on the page as figures of their own.
+- **Any Spreadsheet has loose words by design** ("amount", "cost", "rows", "average"), because the template does not know what the file is about.
+
+**Verified by:** the question tables now cover all seven templates: 121 questions, each with the figure it must match or none, with at least one for every key figure. A test that each key figure in every view of the five new templates is matched by a question made from its own label. Answer tests for the no-dates wording on Attendance Summary and Retention, the typed-in-number wording on Division Attendance and Retention, and a budget answer against the tile's value. Two browser tests ask questions of a budget report and of a retention report. The full unit suite (592 tests, with the real exports) and the full browser suite (85 tests) pass.
+
+**Routing:** two sonnet subagents in parallel, medium effort: one for the two attendance templates, one for Budget, Retention and Any Spreadsheet. Each returns the words it added and its test results. Main thread writes the README and runs the suites.
+
+## After M18: review
+
+One reviewer subagent on opus with fresh context, given the "Questions the report answers" parts of `SCOPE.md` and the diff from M16 to M18 only. It reports bugs, missed acceptance checks (15 to 17) and scope creep.
+
+## M19: Fixes from the review of the questions feature
+
+- [x] Done
+
+The review found two high-severity faults, two medium ones and four small ones. Each was first written as a failing test.
+
+**Fixed:**
+
+- **A helper figure was offered as an answer.** In Division Attendance, "What is the absence rate?" was answered "942.9%" from a per-student helper that means nothing for the whole school. It no longer has question words. A test now goes through every figure a question can reach, in every template and view, and fails on a percent outside 0 to 100 (spending against a budget may pass 100).
+- **Equal scores went to whichever figure came first.** "How much of the budget is left?" was answered with the budget, and "How many tickets are still unresolved?" with tickets opened. Equal scores are now settled in a fixed order: a wording whose words belong to one figure alone, then a wording that holds the thing being counted ("how many days"), then the wording fewer figures share, then page order. Hours and minutes are small words, so "median time to resolve" finds "Median hours to resolve".
+- **"No" and "not" turned a question into its opposite.** "How many students have no follow-up?" was answered with the students who have one. A question with such a word is matched only to a wording that has one too. "Or not" at the end of a question does not count. A figure's name must have at least half its words in the question to match in part.
+- **A question asking for a rate was answered with a count.** It is now matched only to a figure written as a percent, and "rate", "share", "average" and "median" on their own no longer find a figure by its name.
+- **"Which", "who", "most" and "per" questions got a total with nothing to say it was not the answer.** They are now yours to write: the figure, if one fits, and a box.
+- **The rail said a question was not on the page when it was.** A why question with no figure is on the page with a box, and the rail now says that.
+- **A damaged backup could stop the Review step from opening.** A backup's questions are checked for shape, length and number when it is read, and a bad file is refused with the usual message.
+- **The figure menu's spoken name left out the words on the screen.** It now reads "Answered from, question 1".
+- **Tests that were thinner than the acceptance checks.** The session-only test now rewords a question and an answer and changes month, then looks in every browser store, not only the reports store. The print test now writes an answer and checks that it prints from Review and from Export.
+
+**Not changed, and noted for the summary:** four things the review called additions beyond the scope's wording, all small and all kept: the section title can be reworded, a question can be reworded in the rail, an answer says which typed-in number a figure is waiting on, and the rail scrolls when it is taller than the window.
+
+**Known limit, in the README:** a question about one group ("absences in Grade 9") or one needing two figures is still answered from the whole-period figure its words fit. `LATER.md` holds the real fix.
+
+**Files:** `src/engine/questions.ts`, `src/engine/words.ts`, `src/data/backup.ts`, `src/ui/QuestionsPanel.tsx`, `src/report/blocks/Questions.tsx`, `templates/division-attendance.json`, `templates/it-tickets.json`, `tests/questions-fixes.test.ts` (new), `tests/questions-other.test.ts`, `tests/e2e/questions.spec.ts`, `README.md`, `SCOPE.md`.
+
+**Verified by:** `tests/questions-fixes.test.ts` (one block per fault), the question tables for all seven templates, and the full unit and browser suites with the real exports.
+
+---
+
 ## After M9: Phase 4 review
 
 One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff only. It reports bugs, missed acceptance checks and scope creep.
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence, and M19 is the fixes from their review: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching.
