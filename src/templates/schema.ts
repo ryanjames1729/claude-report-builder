@@ -92,6 +92,19 @@ export const derivedSchema = z.discriminatedUnion('kind', [
     fallbackSetting: key.optional(),
     /** Leave the result empty, rather than the fallback, when every source is empty. */
     emptyWhenBlank: z.boolean().default(false),
+    /**
+     * How a keyword is looked for. `anywhere` finds it inside a longer word ("print" in
+     * "printer"), which keeps rules for sentences short. `wholeWords` counts it only as a word
+     * of its own, or as words in a row for a keyword of several: right for a short code such as
+     * a grade, where "k" must not be found in "staff".
+     */
+    match: z.enum(['anywhere', 'wholeWords']).default('anywhere'),
+    /**
+     * Say on the Review step how many rows have something written that no rule matched. For a
+     * field where that means a value the rules have not met yet, not a catch-all that is
+     * expected to be large.
+     */
+    flagUnmatched: z.boolean().default(false),
   }),
   /** Time between two date fields. Empty when either is missing. */
   z.object({
@@ -278,6 +291,20 @@ export const metricSchema = z.discriminatedUnion('kind', [
     ...metricBase,
   }),
   /**
+   * How many clusters: runs of rows that share every `by` field (the same illness in the same
+   * grade), at least `size` of them, dated within `days` days in a row. Runs that share a row
+   * are one cluster. A cluster counts toward every period one of its rows is dated in, so one
+   * that runs across a month's end is in both months. Rows with nothing in a `by` field form
+   * no cluster; `where` leaves out the groups that should not, such as a catch-all.
+   */
+  z.object({
+    kind: z.literal('clusters'),
+    by: z.array(key).min(1).max(3),
+    size: z.union([z.number().int().min(2), z.object({ setting: key })]),
+    days: z.union([z.number().int().min(1), z.object({ setting: key })]),
+    ...metricBase,
+  }),
+  /**
    * Rows "open" at one moment: started before it and not ended by it. The moment is the end
    * of the period (or the end of the data, if that comes first), or always the end of the data.
    */
@@ -461,6 +488,23 @@ export const blockSchema = z.discriminatedUnion('kind', [
       .array(z.object({ metric: key, at: whenSchema.default('current'), label: z.string().min(1), flag: flagSchema.optional() }))
       .max(5)
       .default([]),
+    ...shown,
+  }),
+  /**
+   * The clusters a `clusters` metric counts, one to a row: what they share, how many rows, and
+   * the first and last date. `also` adds a column counting the rows of each that pass a test.
+   */
+  z.object({
+    kind: z.literal('clusters'),
+    id: key,
+    caption: z.string().min(1),
+    metric: key,
+    /** Heading of the count column, such as "Entries". */
+    countLabel: z.string().min(1).default('Rows'),
+    also: z.object({ label: z.string().min(1), where: filterSchema }).optional(),
+    /** What to say when there are none. */
+    empty: z.string().min(1),
+    width,
     ...shown,
   }),
   /** One metric counted by two fields at once: rows by one, columns by the other, with totals. */
@@ -820,7 +864,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
       for (const part of [m.numerator, m.denominator]) {
         const other = metricByKey.get(part);
         if (!other) problems.push(`${where}: "${part}" is not a metric in this template`);
-        else if (other.kind === 'ratio' || other.kind === 'groupsMeeting') {
+        else if (other.kind === 'ratio' || other.kind === 'groupsMeeting' || other.kind === 'clusters') {
           problems.push(`${where}: "${part}" cannot be used inside a ratio; use plain metrics`);
         }
       }
@@ -839,7 +883,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
       for (const part of [m.of, m.minus]) {
         const other = metricByKey.get(part);
         if (!other) problems.push(`${where}: "${part}" is not a metric in this template`);
-        else if (other.kind === 'groupsMeeting') {
+        else if (other.kind === 'groupsMeeting' || other.kind === 'clusters') {
           problems.push(`${where}: "${part}" cannot be used inside a difference; use plain metrics`);
         }
       }
@@ -848,12 +892,18 @@ export function validateTemplate(raw: unknown): ValidationResult {
       const other = metricByKey.get(m.metric);
       if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
       else if (other.kind === 'perMonth') problems.push(`${where}: "${m.metric}" is already a monthly average`);
+      else if (other.kind === 'clusters') problems.push(`${where}: "${m.metric}" is a count of clusters, which has no monthly average`);
+    }
+    if (m.kind === 'clusters') {
+      m.by.forEach((name) => needField(where, name));
+      if (typeof m.size === 'object') needSetting(where, m.size.setting, 'number');
+      if (typeof m.days === 'object') needSetting(where, m.days.setting, 'number');
     }
     if (m.kind === 'groupsMeeting') {
       needField(where, m.by);
       const other = metricByKey.get(m.metric);
       if (!other) problems.push(`${where}: "${m.metric}" is not a metric in this template`);
-      else if (other.kind === 'groupsMeeting') problems.push(`${where}: "${m.metric}" cannot be another group count`);
+      else if (other.kind === 'groupsMeeting' || other.kind === 'clusters') problems.push(`${where}: "${m.metric}" cannot be another group count`);
       if (typeof m.value === 'object') needSetting(where, m.value.setting, 'number');
       if (m.atLeast) {
         const floor = metricByKey.get(m.atLeast.metric);
@@ -984,6 +1034,13 @@ export function validateTemplate(raw: unknown): ValidationResult {
           if (block.target) needMetric(where, block.target);
           needSetting(where, block.rates, 'list');
           needSetting(where, block.adds, 'list');
+          break;
+        case 'clusters':
+          needMetric(where, block.metric);
+          if (metricByKey.has(block.metric) && metricByKey.get(block.metric)!.kind !== 'clusters') {
+            problems.push(`${where}: "${block.metric}" is not a count of clusters`);
+          }
+          needFilter(where, block.also?.where);
           break;
         case 'crossTable':
           needMetric(where, block.metric);

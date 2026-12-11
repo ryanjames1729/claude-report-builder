@@ -27,13 +27,45 @@ export function classifyByKeywords(haystack: string, rules: KeywordRule[], fallb
   return fallback;
 }
 
+/** The words of a piece of text, in lower case: letters and digits, split at anything else. "K-staff" is "k" and "staff". */
+export function wordsIn(value: string): string[] {
+  return value
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/**
+ * The label of the first rule with a keyword found as whole words. "k" is found in "K" and in
+ * "K-staff", and not in "Key" or "staff". A keyword of several words ("pre-k", "grade 4") is
+ * found where those words stand in a row. Each text is searched on its own, so a keyword never
+ * starts in one and ends in the next. Rules are tried top to bottom and case is ignored.
+ */
+export function classifyByWords(texts: string[], rules: KeywordRule[], fallback: string): string {
+  const haystacks = texts.map(wordsIn).filter((words) => words.length > 0);
+  for (const rule of rules) {
+    for (const keyword of rule.keywords) {
+      const needle = wordsIn(keyword);
+      if (needle.length === 0) continue;
+      for (const words of haystacks) {
+        for (let at = 0; at + needle.length <= words.length; at++) {
+          if (needle.every((word, i) => words[at + i] === word)) return rule.label;
+        }
+      }
+    }
+  }
+  return fallback;
+}
+
 function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
   switch (d.kind) {
     case 'keywordClass': {
-      const haystack = d.sources.map((source) => text(row[source])).join(' ');
+      const texts = d.sources.map((source) => text(row[source]));
+      const haystack = texts.join(' ');
       if (d.emptyWhenBlank && haystack.trim() === '') return null;
       const fallback = d.fallbackSetting ? String(settings[d.fallbackSetting] ?? d.fallback) : d.fallback;
-      return classifyByKeywords(haystack, (settings[d.rulesSetting] as KeywordRule[]) ?? [], fallback);
+      const rules = (settings[d.rulesSetting] as KeywordRule[]) ?? [];
+      return d.match === 'wholeWords' ? classifyByWords(texts, rules, fallback) : classifyByKeywords(haystack, rules, fallback);
     }
     case 'duration': {
       const from = row[d.from];

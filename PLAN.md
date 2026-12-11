@@ -51,6 +51,8 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **blank when zero**: a count can have no value when it counts nothing, so a block that needs it is left off.
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
 - **asks**: a metric can list other words people use for it ("absences", "days missed"), for matching a typed question to a figure. A metric with the list can be asked about in every view; without it, only where it is a key figure. No wording may sit under two metrics, be the name of another metric, or be made of small words only.
+- **whole-word rules**: a `keywordClass` can match its keywords as whole words (`match: wholeWords`), for a short code such as a grade, and can ask for rows that matched no rule to be counted on the Review step (`flagUnmatched`).
+- **clusters**: a `clusters` metric counts runs of rows that share the fields named, at least so many, dated within so many days in a row; a `clusters` block lists them. A cluster counts toward every period one of its rows is dated in.
 - **title line and every tab**: a template can say its file may have a title line above the headings (`titleLine`), and that its workbook keeps a tab for each stretch of time, to be read as one set of rows (`everyTab`). Both are off unless asked for.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
@@ -444,7 +446,7 @@ Asked for after M19: a report for the nursing department from the tracking workb
 
 ## M21: Illness Tracking, part 2: whole-word rules and clusters
 
-- [ ] Done
+- [x] Done
 
 The two things the template format cannot say yet. Built and tested on small made-up rows, with no screen of their own beyond the rules panel.
 
@@ -455,9 +457,21 @@ The two things the template format cannot say yet. Built and tested on small mad
 - **Clusters.** One function finds them: rows that share two fields (illness and grade), dated within so many days of each other, at least so many of them, with named groups left out. Runs that overlap are one cluster. A cluster belongs to every period one of its rows falls in.
 - **A `clusters` metric and a `clusters` block.** The metric is the number of clusters in the period, for a tile, a written fact and a typed question. The block is the list: the two groups, how many, first and last date, and how many of the rows pass a named test (covered by a notification). Both read the size and the number of days from settings.
 
-**Files:** `src/engine/derive.ts`, `src/engine/clusters.ts` (new), `src/engine/evaluate.ts`, `src/templates/schema.ts`, `src/report/blocks/Clusters.tsx` (new), `src/report/ReportPage.tsx`, `src/report/page.css`, `src/export/print.css`, `src/ui/SettingsPanel.tsx`, `src/report/ReportView.tsx`, `tests/engine/wordClass.test.ts` (new), `tests/engine/clusters.test.ts` (new), and the "Template vocabulary" list above.
+**Files:** `src/engine/derive.ts`, `src/engine/clusters.ts` (new), `src/engine/unmatched.ts` (new), `src/engine/evaluate.ts`, `src/templates/schema.ts`, `src/report/blocks/Clusters.tsx` (new), `src/report/ReportPage.tsx`, `src/ui/SettingsPanel.tsx`, `src/report/ReportView.tsx`, `tests/engine/wordClass.test.ts` (new), `tests/engine/clusters.test.ts` (new), and the "Template vocabulary" list above.
 
-**Verified by:** tests for whole-word matching on every grade wording in the attached workbook's shape, written with made-up values ("K" against "K-staff" and a programme name beginning with K, "1st" with a trailing space, a value no rule knows). Cluster tests: exactly at the size and one under it; exactly at the number of days and one over; two runs that overlap; a run across a month's end, counted in both months; a left-out group; the same illness in two grades. Each cluster test's expected answer is worked out by hand in the test.
+**Settled while building:**
+
+- **Whole-word matching is a choice on `keywordClass`, not a new kind of field.** `match: wholeWords` on the existing rules. The rules panel, its counts and its list of what fell through then work with no change, and the seven existing templates, which do not ask, match as before (a test checks it).
+- **What a word is.** Text is split at anything that is not a letter or a digit, so "K-staff" is "k" and "staff", and "N/A" is "n" and "a". A keyword of several words matches where they stand in a row. Where a field reads two columns, a keyword never starts in one and ends in the other.
+- **Within 7 days means seven days in a row, first and last counted.** The 3rd to the 9th is a cluster; the 3rd to the 10th is not. Only the day counts, not the time.
+- **Runs that share a row are one cluster, and it may outlast the rule.** Entries on the 1st, 2nd, 3rd, 8th and 9th are one cluster of five over nine days: each three in a row are within seven. Two runs with a gap no run bridges are two clusters.
+- **A cluster is shown whole in every period it touches.** One that runs from 28 November to 1 December is in November's list and December's, with the same count and dates in both. A year counts it once.
+- **The count of clusters is a total**, so a month that is not over is not called up or down on a whole one, like every other count.
+- **Groups are left out by the metric's own `where`**, which the template format already had, not by a new list. Rows with nothing in a shared field form no cluster.
+- **The notice of unmatched values is asked for by the rules** (`flagUnmatched`). It counts rows with something written that no rule matched, names up to five of the values, and goes when a rule is added. An empty cell is not counted. IT Tickets, whose "Other" is expected to be large, does not ask.
+- **The clusters table needed no print rules of its own.** It is drawn as the other tables are.
+
+**Verified by:** `tests/engine/wordClass.test.ts` (17 tests): every way of writing a grade in the attached workbook's shape, with made-up values; a programme name beginning with K; "K" beside "staff"; keywords of several words; the notification column; a field read from two columns; the unmatched values and their going away; the old matching kept. `tests/engine/clusters.test.ts` (25 tests), each expected answer worked out in the test: at the size and one under; at the days and one over; several on one day; time of day; overlapping runs; two runs apart; illness and grade kept apart; capitals and spaces; rows with no date or no group; a cluster across a month's end in both months and once in the year; the rule changed to 3 within 10 days, to 4, and to 5; a left-out group; no grade column; the template checks. The same things were then looked at in a browser with a stand-in report type that was added for the run and removed: the tile, the list in three months, the empty wording, the notice on the rail and its going away, a typed question answered from the count, the rule changed to 10 days, and the print view. The full unit suite (680 tests) and the full browser suite (93 tests), both with the real exports, pass.
 
 **Routing:** opus, high effort, main thread. What counts as one cluster, and which period it belongs to, are judgment calls that the acceptance check depends on. `/clear` after the gate.
 

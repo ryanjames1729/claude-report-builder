@@ -6,6 +6,7 @@ import { formatDay, formatValue } from '../engine/format';
 import { subPeriods, trailing, type Period } from '../engine/periods';
 import { standfirsts, VIEW_KEYS, viewLabel, type Block, type BlockOf, type Filter } from '../templates/schema';
 import { BarsChart, ColumnsAndLineChart, ColumnsChart, LinesChart, type PeriodLabel, type Series } from './blocks/Chart';
+import { ClustersTable } from './blocks/Clusters';
 import { BreakdownTable, CrossTable, PeriodTable } from './blocks/DataTable';
 import { HeatTable } from './blocks/HeatTable';
 import { Facts } from './blocks/Facts';
@@ -184,6 +185,12 @@ function renderBlock(block: Block, { engine, period, numbering, drafter, scheme 
       return (
         <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
           <WhatIfTable block={block} engine={engine} period={period} />
+        </Figure>
+      );
+    case 'clusters':
+      return (
+        <Figure id={block.id} kind="Table" number={++numbering.table} caption={caption}>
+          <ClustersTable block={block} engine={engine} period={period} />
         </Figure>
       );
     case 'crossTable':

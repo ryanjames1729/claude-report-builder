@@ -70,7 +70,11 @@ function RulesEditor({ setting, rules, template, engine, onChange }: RulesEditor
   return (
     <div className="rules">
       <div className="row spread">
-        <span className="muted small">Tried top to bottom. A row gets the first topic with a keyword found in it.</span>
+        <span className="muted small">
+          {derived?.kind === 'keywordClass' && derived.match === 'wholeWords'
+            ? 'Tried top to bottom. A row gets the first topic with a keyword found in it as a whole word: “k” is found in “K-staff”, not in “staff”.'
+            : 'Tried top to bottom. A row gets the first topic with a keyword found in it.'}
+        </span>
         <button type="button" className="btn btn-small" onClick={() => onChange([{ label: 'New topic', keywords: [] }, ...rules])}>
           Add a topic at the top
         </button>
