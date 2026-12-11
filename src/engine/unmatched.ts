@@ -2,7 +2,7 @@ import type { Engine } from './evaluate';
 import { isBlank } from './filter';
 
 export interface Unmatched {
-  /** The derived field the rules feed, such as "Grade". */
+  /** The column the values were written in, such as "Grade": the first field the rules read. */
   label: string;
   /** The setting that holds its rules. */
   setting: string;
@@ -36,7 +36,10 @@ export function unmatchedValues(engine: Engine): Unmatched[] {
     }
     if (rows > 0) {
       const values = [...tally.values()].sort((a, b) => b.rows - a.rows || a.written.localeCompare(b.written)).map((entry) => entry.written);
-      found.push({ label: d.label, setting: d.rulesSetting, rows, values });
+      const source = d.sources[0];
+      const label =
+        engine.template.fields.find((f) => f.key === source)?.label ?? engine.template.derived.find((other) => other.key === source)?.label ?? d.label;
+      found.push({ label, setting: d.rulesSetting, rows, values });
     }
   }
   return found;

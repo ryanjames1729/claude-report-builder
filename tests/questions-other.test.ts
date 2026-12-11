@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatValue } from '../src/engine/format';
 import { answerQuestion, askable, matchQuestion } from '../src/engine/questions';
 import { checkQuestions as check, engineFor, loadTemplate as load, sample } from './support/questions';
+import { illnessEngine } from './support/illness';
 
 const budget = load('department-budget');
 const retention = load('retention');
@@ -13,6 +14,8 @@ const settings = { enrolled: 600, graduating: 60, target: 610 };
 const kept = engineFor(retention, 'annual', sample('retention-sample.csv'), settings);
 const keptBare = engineFor(retention, 'annual', sample('retention-sample.csv'));
 const sheet = engineFor(generic, 'monthly', sample('generic-sample.csv'));
+const ill = await illnessEngine('monthly');
+const illPeriod = ill.period(Date.UTC(2026, 10, 15));
 
 describe('questions about a department budget', () => {
   check(dated, dated.period(), [
@@ -78,6 +81,26 @@ describe('questions about any spreadsheet', () => {
   ]);
 });
 
+describe('questions about illness tracking', () => {
+  check(ill, illPeriod, [
+    ['How many illnesses were reported?', 'entries'],
+    ['How many students were sick this month?', 'studentEntries'],
+    ['How many staff members were ill?', 'staffEntries'],
+    ['How many cases involved teachers?', 'staffEntries'],
+    ['How many families were notified?', 'notifiedEntries'],
+    ['How many notification emails went out?', 'notifiedEntries'],
+    ['What share of entries were covered by a notification?', 'notifiedShare'],
+    ['How many clusters are there?', 'clusters'],
+    ['Are there any outbreaks?', 'clusters'],
+    ['Were there more illnesses than last month?', 'entries'],
+    ['Did student illnesses go up from last month?', 'studentEntries'],
+    ['Why were so many students unwell?', 'studentEntries', 'previous', true],
+    ['What should we do about the clusters?', 'clusters', 'previous', true],
+    ['How many school days were missed?', null],
+    ['What is the cafeteria menu?', null],
+  ]);
+});
+
 describe('every key figure answers to its own label', () => {
   const views: [string, ReturnType<typeof engineFor>][] = [
     ['budget monthly', dated],
@@ -88,6 +111,7 @@ describe('every key figure answers to its own label', () => {
     ['generic monthly', sheet],
     ['generic quarterly', engineFor(generic, 'quarterly', sample('generic-sample.csv'))],
     ['generic annual', engineFor(generic, 'annual', sample('generic-sample.csv'))],
+    ['illness monthly', ill],
   ];
   for (const [name, engine] of views) {
     it(`${name}`, () => {

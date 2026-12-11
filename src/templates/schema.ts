@@ -501,7 +501,8 @@ export const blockSchema = z.discriminatedUnion('kind', [
     metric: key,
     /** Heading of the count column, such as "Entries". */
     countLabel: z.string().min(1).default('Rows'),
-    also: z.object({ label: z.string().min(1), where: filterSchema }).optional(),
+    /** `needs` leaves the column out when the file lacks a field the test reads. */
+    also: z.object({ label: z.string().min(1), where: filterSchema, needs }).optional(),
     /** What to say when there are none. */
     empty: z.string().min(1),
     width,
@@ -1041,6 +1042,7 @@ export function validateTemplate(raw: unknown): ValidationResult {
             problems.push(`${where}: "${block.metric}" is not a count of clusters`);
           }
           needFilter(where, block.also?.where);
+          for (const field of block.also?.needs ?? []) needField(where, field);
           break;
         case 'crossTable':
           needMetric(where, block.metric);

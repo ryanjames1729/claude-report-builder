@@ -22,7 +22,8 @@ export function ClustersTable({ block, engine, period }: ClustersProps) {
   const nameOf = (key: string) =>
     engine.template.derived.find((d) => d.key === key)?.label ?? engine.template.fields.find((f) => f.key === key)?.label ?? key;
   const clusters = engine.clusters(block.metric, period);
-  const also = block.also;
+  // A column that tests a field the file did not bring would read "0 of 4" for every cluster.
+  const also = block.also && (block.also.needs ?? []).every((field) => engine.hasField(field)) ? block.also : undefined;
 
   if (clusters.length === 0) {
     return (

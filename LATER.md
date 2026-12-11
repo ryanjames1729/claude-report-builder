@@ -42,3 +42,6 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Illness Tracking: a version for wider sharing, with division-level figures and small counts shown as "fewer than 5".
 - Illness Tracking: a weekly report, and a cluster rule that also looks across neighbouring grades or a whole division.
 - Reading every tab of a workbook together for other report types.
+- Illness Tracking: questions about one illness group or one grade ("How many flu entries were there?"). Typed questions are answered from whole-period figures only.
+- Illness Tracking: a choice to list grades in grade order (Pre-K to 12, then staff) in place of largest first.
+- Illness Tracking: more starting illness groups (pink eye, ear infection, headache), if the nurses find themselves adding the same rules.

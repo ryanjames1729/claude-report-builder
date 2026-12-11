@@ -45,13 +45,13 @@ describe('rules that match whole words', () => {
   });
 
   it('do not find a short keyword inside a longer word', () => {
-    // The whole point: "k" is not in "Kestrel", "staff" or "K8", and "1" is not in "11th".
+    // The whole point: "k" is not in "Kestrel", "staff" or "K12", and "1" is not in "11th".
     expect(grade('Kestrel 4th')).toBe('Grade 4');
     expect(grade('MS Staff')).toBe('No grade given');
-    expect(grade('K8')).toBe('Other');
+    expect(grade('K12')).toBe('Other');
     expect(grade('11th')).toBe('Other');
     // The ordinary rules would have called all of these kindergarten.
-    for (const written of ['Kestrel 4th', 'K8', 'Kitchen']) {
+    for (const written of ['Kestrel 4th', 'K12', 'Kitchen']) {
       expect(classifyByKeywords(written, GRADES, 'Other')).not.toBe('Other');
     }
   });
@@ -135,7 +135,7 @@ const raw = {
 
 describe('a template with whole-word rules', () => {
   const t = template(raw);
-  const written = ['K', 'Kestrel 4th', 'K8', 'k8', 'Room 12', null, 'MS Staff', '1st', '  '];
+  const written = ['K', 'Kestrel 4th', 'K12', 'k12', 'Room 12', null, 'MS Staff', '1st', '  '];
   const data = { fieldKeys: ['date', 'gradeWritten'], rows: written.map((value, i) => [day(2031, 11, 3 + i), value]) };
 
   it('tidies the grade, leaves an empty one empty, and reads a division from both', () => {
@@ -147,11 +147,11 @@ describe('a template with whole-word rules', () => {
 
   it('says which written values no rule matched, most common first, and not the empty ones', () => {
     const engine = createEngine({ template: t, viewKey: 'monthly', data });
-    expect(unmatchedValues(engine)).toEqual([{ label: 'Grade', setting: 'grades', rows: 3, values: ['K8', 'Room 12'] }]);
+    expect(unmatchedValues(engine)).toEqual([{ label: 'Grade as written', setting: 'grades', rows: 3, values: ['K12', 'Room 12'] }]);
   });
 
   it('stops saying so once a rule is added for them', () => {
-    const grades = [{ label: 'Grade 8', keywords: ['k8'] }, { label: 'Clinic', keywords: ['room 12'] }, ...GRADES];
+    const grades = [{ label: 'Grade 8', keywords: ['k12'] }, { label: 'Clinic', keywords: ['room 12'] }, ...GRADES];
     const engine = createEngine({ template: t, viewKey: 'monthly', data, settings: { grades } });
     expect(unmatchedValues(engine)).toEqual([]);
     expect(engine.rows.map((row) => row.grade).slice(2, 5)).toEqual(['Grade 8', 'Grade 8', 'Clinic']);
@@ -167,7 +167,7 @@ describe('a template with whole-word rules', () => {
     const anywhere = structuredClone(raw);
     delete (anywhere.derived[0] as { match?: string }).match;
     const engine = createEngine({ template: template(anywhere), viewKey: 'monthly', data });
-    // "k" is found inside "Kestrel" and "K8", as it always was.
+    // "k" is found inside "Kestrel" and "K12", as it always was.
     expect(engine.rows.map((row) => row.grade).slice(0, 4)).toEqual(['K', 'K', 'K', 'K']);
   });
 });

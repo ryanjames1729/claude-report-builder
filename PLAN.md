@@ -477,7 +477,7 @@ The two things the template format cannot say yet. Built and tested on small mad
 
 ## M22: Illness Tracking, part 3: the template, the sample and the guide
 
-- [ ] Done
+- [x] Done
 
 **Builds:**
 
@@ -488,9 +488,25 @@ The two things the template format cannot say yet. Built and tested on small mad
 - **A made-up sample workbook**, `samples/illness-tracking-sample.xlsx`, written by a script in `scripts/`: a tab per month, a title line, headings that differ between tabs, a name and a notes column of made-up text that must never appear, a run of four in one grade inside a week, a run of three spread over more than seven days, and one grade value no rule knows. None of it is copied from the attached file.
 - **The guide:** the README's list of report types and a part on Illness Tracking: what is read and what is not, how the rules work, what a cluster is and is not, and who the report is for.
 
-**Files:** `templates/illness-tracking.json` (new), `scripts/make-illness-sample.ts` (new), `samples/illness-tracking-sample.xlsx` (new), `tests/illness.test.ts` (new), `tests/questions-other.test.ts`, `tests/e2e/illness.spec.ts` (new), `tests/schema.test.ts` and any test that counts the report types, `README.md`, `src/templates/` where templates are listed.
+**Files:** `templates/illness-tracking.json` (new), `scripts/make-illness-sample.ts` (new), `samples/illness-tracking-sample.xlsx` (new), `tests/illness.test.ts` (new), `tests/support/illness.ts` (new), `tests/questions-other.test.ts`, `tests/e2e/illness.spec.ts` (new), `tests/engine/wordClass.test.ts`, `README.md`, `package.json`, and three small changes to what M21 built: `src/templates/schema.ts`, `src/report/blocks/Clusters.tsx`, `src/engine/unmatched.ts`.
 
-**Verified by:** `tests/illness.test.ts` counts every figure of acceptance check 19 from the sample's own rows, apart from the engine, and compares. Browser tests for acceptance checks 18 to 22: the workbook loads as kept; the figures; the cluster found, the near miss not found, then found at 3 within 10 days, then neither at 5; a keyword added and a grade value assigned; and no name or notes text on the page, in the HTML file or in any browser store. The attached workbook is loaded once by hand as a last check, and not committed. The full unit and browser suites.
+**Settled while building:**
+
+- **Staff is a grade rule, and it comes first.** "K-staff" and "MS Staff" land under "Staff" because that rule is tried before Kindergarten. An entry is for staff when its grade lands there, so "who counts as staff" is changed by editing that one rule. There is no second list to keep in step.
+- **A division is read from the grade as written and from the tidied grade.** "3rd" is Lower School through "Grade 3"; "MS Staff" is Middle School through "MS"; plain "Staff" and "N/A" are "No division given". A school's own names for buildings and programmes are added to these rules by the user.
+- **The notice is about divisions, and one step clears it.** A grade value no division rule knows is counted under "Other" in both tables and named beside the report. Adding it to a division clears the notice and moves the count, which is what acceptance check 21 asks. Giving it a row of its own in the grade table is a second, optional step (a new grade rule). The notice now names the column the value was written in ("Grade"), not the field the rules feed.
+- **An unrecognised grade is never printed as written.** Only names that come from a rule reach the report. Whatever else is typed in the grade column shows in the app beside the rules, and not on the page or in an export.
+- **Notified is a rule too, and "no" is tried first.** The notification column is read by whole words: "N", "No" and "N/A" are no; "Y" and "Yes-11/9 K families" are yes; an empty cell is not stated. This replaces "starts with Y" from the scope with something the user can change, and where a cell says both, it counts as not notified, because overstating what families were told is the worse mistake.
+- **Fever is the last illness rule, not the fourth.** An entry with a named illness or a more telling symptom goes there first ("Fever (likely flu)" is Flu, "fever and vomiting" is Stomach illness). Fever is what is left when fever is all that was written. Pink eye and the like fall under "Other or not stated" until the user adds a rule, as the scope's starting list has no group for them.
+- **Tables run largest first, grades included.** The grade table and the grade-by-illness table are in the same order, so the place to look is at the top. Narrow tables head the notification column "Notified"; the caption says what it means.
+- **The year's page compares with nothing.** The workbook is one school year, so the yearly tables have no column for the year before, which would always be empty.
+- **A week is shown whole.** The weekly chart for a month includes the days of its first and last week that fall in the neighbouring months, as the attendance reports do.
+- **The clusters table leaves out "covered by a notification" when the file has no notification column**, where it would have read "0 of 4" for every cluster. This is a `needs` on the block's extra column.
+- **The sample workbook is written in Node**, with a small writer in the script itself and `fflate` (already installed for reading workbooks, now named as a development dependency) to zip it. It is the same bytes on every run, and `npm run samples` writes it with the others.
+- **The sample script is the main thread's, not a subagent's.** Its rows had to be designed together with the rules and the cluster checks. One subagent wrote the hand-count test and one the guide and the question table.
+- **A made-up grade value in an M21 test was replaced** ("K8" by "K12"), because the first was a value from the attached workbook.
+
+**Verified by:** `tests/illness.test.ts` (8 tests) reads the sample workbook tab by tab with its own lookup tables, apart from the engine, and its counts for November agree with the engine on every figure of acceptance check 19; changing one lookup makes it fail. `tests/e2e/illness.spec.ts` (5 tests), one for each of acceptance checks 18 to 22: the workbook loads as kept with four things to match and no more; the figures, tables and sentences for November; the flu cluster found and the strep run not, then both at 3 within 10 days, then neither at 5; "tummy" added to Stomach illness and "bridge class" to Lower School, with the counts following and the notice gone; no name or note on the page in any month, with the rules open, in print, in the web page file, or in any browser store before or after a reload. 15 questions in `tests/questions-other.test.ts`. The attached workbook was loaded once in the built app and not copied: 66 entries from five tabs, five empty tabs named as left out, both required columns matched, two grade values named in the notice, and a monthly and a yearly report built. Full suites with the real exports: 704 unit tests and 98 browser tests pass.
 
 **Routing:** opus, medium effort, main thread for the template and its tests. Two sonnet subagents in parallel, medium effort: one writes the sample script and the hand-count test, one writes the README part and the question table. Each returns what it added and its test results.
 
