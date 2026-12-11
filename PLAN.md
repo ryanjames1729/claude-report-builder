@@ -411,6 +411,68 @@ The review found two high-severity faults, two medium ones and four small ones. 
 
 **Verified by:** `tests/questions-fixes.test.ts` (one block per fault), the question tables for all seven templates, and the full unit and browser suites with the real exports.
 
+## M20: Illness Tracking, part 1: reading the nurses' workbook
+
+- [ ] Done
+
+Asked for after M19: a report for the nursing department from the tracking workbook they keep. This milestone is the data step only. The workbook has a tab for each month and a title line above the headings, and the app today reads one tab and takes the first filled row as the headings. Nothing about illness is built here, so it can be checked on its own: the right rows come out, and no other report type reads its file differently.
+
+**Builds:**
+
+- **Two things a template can ask for**, both off unless asked: `titleLine` (the headings may sit under a title line) and `everyTab` (read every tab that has the report's columns as one set of rows).
+- **Finding the heading row.** Where the first filled row has one filled cell and the row under it has several, the first is a title and the second is the headings. A sheet read this way is kept beside the ordinary reading, and used only for a template that asks.
+- **Every tab together.** Each tab's columns are matched to the template's fields on their own, by the same matching the data step already uses, because headings differ from tab to tab. Tabs with the required columns and at least one row are joined into one table whose columns are the template's fields. The workbook's list of sheets gains a first choice, "All N tabs together", chosen to start with. One tab can still be picked and matched by hand.
+- **Saying what was read.** The data step says how many tabs and rows were joined, and names the tabs left out and why: no rows yet, or no column for a required field.
+- **A name or notes column has nowhere to go**: a joined table holds only the template's fields.
+
+**Files:** `src/data/parse.ts`, `src/data/combine.ts` (new), `src/templates/schema.ts`, `src/ui/UploadScreen.tsx`, `src/App.tsx`, `tests/parse.test.ts`, `tests/combine.test.ts` (new), `tests/fixtures/made-up-month-tabs.xlsx` (new, made up), `tests/e2e/upload.spec.ts`. A bare test template stands in for the real one until M22.
+
+**Verified by:** unit tests for the heading row (a title line, no title line, a one-column sheet, a title line with nothing under it) and for joining tabs (headings that differ, a tab with no rows, a tab missing a required column, a tab of something else entirely). A browser test that loads the made-up workbook and reads the count of tabs and rows off the data step. The full unit and browser suites with the real exports, to show no existing report type's figures move.
+
+**Routing:** sonnet, medium effort, main thread. The rules are written down above and the work is in two files. `/clear` after the gate.
+
+## M21: Illness Tracking, part 2: whole-word rules and clusters
+
+- [ ] Done
+
+The two things the template format cannot say yet. Built and tested on small made-up rows, with no screen of their own beyond the rules panel.
+
+**Builds:**
+
+- **Rules that match whole words.** `keywordClass` finds a keyword inside a longer word, which is right for ticket subjects and wrong for a grade: "k" is inside "key" and "staff". A new derived field, `wordClass`, uses the same kind of rules and the same panel, but a keyword counts only as a whole word, or as whole words in a row for a keyword of several. It tidies the grade column into a grade, groups grades into divisions, tells staff from students, and reads the notification column ("Yes-11/9" is a yes).
+- **What no rule matched, beside the rules.** The rules panel already lists wording that fell through a `keywordClass`; it does the same for `wordClass`. The Review rail says how many entries have a value no rule matched, so an unrecognised grade is noticed without opening the panel.
+- **Clusters.** One function finds them: rows that share two fields (illness and grade), dated within so many days of each other, at least so many of them, with named groups left out. Runs that overlap are one cluster. A cluster belongs to every period one of its rows falls in.
+- **A `clusters` metric and a `clusters` block.** The metric is the number of clusters in the period, for a tile, a written fact and a typed question. The block is the list: the two groups, how many, first and last date, and how many of the rows pass a named test (covered by a notification). Both read the size and the number of days from settings.
+
+**Files:** `src/engine/derive.ts`, `src/engine/clusters.ts` (new), `src/engine/evaluate.ts`, `src/templates/schema.ts`, `src/report/blocks/Clusters.tsx` (new), `src/report/ReportPage.tsx`, `src/report/page.css`, `src/export/print.css`, `src/ui/SettingsPanel.tsx`, `src/report/ReportView.tsx`, `tests/engine/wordClass.test.ts` (new), `tests/engine/clusters.test.ts` (new), and the "Template vocabulary" list above.
+
+**Verified by:** tests for whole-word matching on every grade wording in the attached workbook's shape, written with made-up values ("K" against "K-staff" and a programme name beginning with K, "1st" with a trailing space, a value no rule knows). Cluster tests: exactly at the size and one under it; exactly at the number of days and one over; two runs that overlap; a run across a month's end, counted in both months; a left-out group; the same illness in two grades. Each cluster test's expected answer is worked out by hand in the test.
+
+**Routing:** opus, high effort, main thread. What counts as one cluster, and which period it belongs to, are judgment calls that the acceptance check depends on. `/clear` after the gate.
+
+## M22: Illness Tracking, part 3: the template, the sample and the guide
+
+- [ ] Done
+
+**Builds:**
+
+- **`templates/illness-tracking.json`**, in monthly, quarterly and annual views, held for the session only by default. Fields: date notified and diagnosis or symptoms (required), grade and notification email (optional). No field for a name, for notes or for symptom onset.
+- **Its rules, all changeable:** illness groups (flu and COVID before fever, so "Fever (likely Flu A)" is flu), grades, divisions, who counts as staff, and the cluster size and days. Only general words go in the template. A school's own programme and building names are typed in on the Review step.
+- **Its page:** tiles for entries, students, staff, entries notified and clusters; entries week by week; tables by illness group, by grade, by division, and illness against grade; the clusters list; written facts, among them the busiest illness and grade; the editable summary and next steps. Tables by grade and division are left out when the file has no grade column.
+- **Question words** for its figures, with a table of questions and the figure each must match.
+- **A made-up sample workbook**, `samples/illness-tracking-sample.xlsx`, written by a script in `scripts/`: a tab per month, a title line, headings that differ between tabs, a name and a notes column of made-up text that must never appear, a run of four in one grade inside a week, a run of three spread over more than seven days, and one grade value no rule knows. None of it is copied from the attached file.
+- **The guide:** the README's list of report types and a part on Illness Tracking: what is read and what is not, how the rules work, what a cluster is and is not, and who the report is for.
+
+**Files:** `templates/illness-tracking.json` (new), `scripts/make-illness-sample.ts` (new), `samples/illness-tracking-sample.xlsx` (new), `tests/illness.test.ts` (new), `tests/questions-other.test.ts`, `tests/e2e/illness.spec.ts` (new), `tests/schema.test.ts` and any test that counts the report types, `README.md`, `src/templates/` where templates are listed.
+
+**Verified by:** `tests/illness.test.ts` counts every figure of acceptance check 19 from the sample's own rows, apart from the engine, and compares. Browser tests for acceptance checks 18 to 22: the workbook loads as kept; the figures; the cluster found, the near miss not found, then found at 3 within 10 days, then neither at 5; a keyword added and a grade value assigned; and no name or notes text on the page, in the HTML file or in any browser store. The attached workbook is loaded once by hand as a last check, and not committed. The full unit and browser suites.
+
+**Routing:** opus, medium effort, main thread for the template and its tests. Two sonnet subagents in parallel, medium effort: one writes the sample script and the hand-count test, one writes the README part and the question table. Each returns what it added and its test results.
+
+## After M22: review
+
+One reviewer subagent on opus with fresh context, given must-have 8 and acceptance checks 18 to 22 of `SCOPE.md` and the diff from M20 to M22 only. It reports bugs, missed acceptance checks and scope creep, and looks hardest at two things: whether a name or a note can reach the page, the export or browser storage by any path, and whether any other report type now reads its file differently.
+
 ---
 
 ## After M9: Phase 4 review
@@ -419,4 +481,4 @@ One reviewer subagent on opus with fresh context, given `SCOPE.md` and the diff 
 
 ## Order and dependencies
 
-M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence, and M19 is the fixes from their review: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching.
+M0 comes first, because the chosen look shapes every screen. M1 → M2 → M3 → M4 → M5 → M6 are in sequence. M7 and M8 need M4 and can swap order. M9 can happen any time after M6. M10 replaces the attendance half of M8. M11 adds to M10. M12 joins the three attendance types of M10 and M11 into one choice. M13 is a new report type on its own. M14 changes how the app looks and nothing it computes. M15 is the fixes from the review. M16 → M17 → M18 are in sequence, and M19 is the fixes from their review: M16 is the matching and the answers with no screen, M17 puts them on the page and saves them, M18 extends the words to the other five templates. If M16's question table cannot be made to pass without rules for single questions, stop there: that is the sign word-matching is not good enough, and the cheaper fallback is "pick a figure from a list" with no matching. M20 → M21 → M22 are in sequence for the Illness Tracking report: M20 reads the workbook, M21 adds whole-word rules and clusters to the template format, and M22 is the template that uses both. M20 and M21 do not depend on each other, but each has its own gate. If M20 cannot read every tab together without changing how another report type reads its file, stop there: the fallback is for the nurses to keep one tab for the year.
