@@ -582,6 +582,18 @@ export const templateSchema = z.object({
    * then shown as not covered, not as weeks with none.
    */
   startsAtFirstDate: z.boolean().default(false),
+  /**
+   * The file may have a title line above its column headings, as a workbook kept by hand often
+   * does. Where a sheet's first filled row has one filled cell and the next has several, the
+   * second is read as the headings.
+   */
+  titleLine: z.boolean().default(false),
+  /**
+   * The workbook keeps one tab for each stretch of time (a tab a month). Every tab that has the
+   * required columns is read as one set of rows. Each tab's headings are matched on their own,
+   * so they may differ from tab to tab. Only the template's fields are carried over.
+   */
+  everyTab: z.boolean().default(false),
   /** The colour scheme reports of this type start with: default, cds, primary, grayscale, evergreen or plum. */
   defaultScheme: z.string().optional(),
   fields: z.array(fieldSchema).min(1),

@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
 import { wouldReplace, type SaveResult } from '../data/datasets';
 import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
+import type { FileAsRead } from '../data/combine';
 import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
 import type { Datasets } from '../data/useDatasets';
 import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { KeepChoice, SavedData, SavedSummary, type Target } from './DatasetScreen';
-import { plural, showCell } from './format';
+import { describeTabs, plural, showCell } from './format';
 import { Icon } from './Icon';
 import { ColumnMatching } from './MappingScreen';
 
@@ -59,7 +60,8 @@ interface UploadScreenProps {
   /** Reads the file as another member of the family. */
   onTemplate: (template: Template) => void;
   data: Datasets;
-  loaded: LoadedFile | undefined;
+  /** The file as this report type reads it. */
+  loaded: FileAsRead | undefined;
   sheetIndex: number;
   onLoaded: (file: LoadedFile | undefined) => void;
   onSheet: (index: number) => void;
@@ -94,6 +96,8 @@ export function UploadScreen({
   const [saved, setSaved] = useState<SaveResult & { fileName: string }>();
 
   const sheet = loaded?.sheets[sheetIndex];
+  // The joined tabs are always the first sheet in the list.
+  const tabs = useMemo(() => (loaded?.joined && sheetIndex === 0 ? describeTabs(loaded.joined) : undefined), [loaded, sheetIndex]);
   const empty = sheet !== undefined && sheet.rows.length === 0;
   const existing = useMemo(
     () => data.datasets.filter((meta) => meta.templateId === template.id),
@@ -271,7 +275,7 @@ export function UploadScreen({
 
           {loaded && loaded.sheets.length > 1 && (
             <label className="field" htmlFor={sheetSelectId}>
-              This workbook has {loaded.sheets.length} sheets. Which one holds the data?
+              This workbook has {loaded.sheets.length - (loaded.joined ? 1 : 0)} sheets. Which one holds the data?
               <select id={sheetSelectId} value={sheetIndex} onChange={(event) => onSheet(Number(event.target.value))}>
                 {loaded.sheets.map((s, index) => (
                   <option key={s.name} value={index}>
@@ -280,6 +284,13 @@ export function UploadScreen({
                 ))}
               </select>
             </label>
+          )}
+
+          {tabs && (
+            <p className="small tabs-read" data-testid="tabs-read">
+              {tabs.read}
+              {tabs.leftOut.length > 0 && <span className="muted"> Left out: {tabs.leftOut.join(' ')}</span>}
+            </p>
           )}
 
           {empty && (

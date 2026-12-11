@@ -51,6 +51,7 @@ The saved dataset is not encrypted by the app. It relies on the computer's login
 - **blank when zero**: a count can have no value when it counts nothing, so a block that needs it is left off.
 - **families**: report types that read different exports of the same thing can share a family name. Step 1 then offers the family as one choice, and the app picks the member whose required columns a file has. Each member says what its kind of file is called and where it comes in the order.
 - **asks**: a metric can list other words people use for it ("absences", "days missed"), for matching a typed question to a figure. A metric with the list can be asked about in every view; without it, only where it is a key figure. No wording may sit under two metrics, be the name of another metric, or be made of small words only.
+- **title line and every tab**: a template can say its file may have a title line above the headings (`titleLine`), and that its workbook keeps a tab for each stretch of time, to be read as one set of rows (`everyTab`). Both are off unless asked for.
 - **cross-checks**: a template that names a field, setting or metric that does not exist is rejected when the app loads, with the place and the name.
 - **periods**: month, quarter, year, year to date, custom range. The year start month is a setting (default 1 July, the school and fiscal year). Each metric can be asked for the current period, the prior period, the same period a year earlier, or a trailing series.
 - **whole months**: a template may ask to count whole months only. The first month in the data is then left out unless the data starts on its first day, and quarterly and annual views stop at the last finished month. A part-period says which months it covers.
@@ -413,7 +414,7 @@ The review found two high-severity faults, two medium ones and four small ones. 
 
 ## M20: Illness Tracking, part 1: reading the nurses' workbook
 
-- [ ] Done
+- [x] Done
 
 Asked for after M19: a report for the nursing department from the tracking workbook they keep. This milestone is the data step only. The workbook has a tab for each month and a title line above the headings, and the app today reads one tab and takes the first filled row as the headings. Nothing about illness is built here, so it can be checked on its own: the right rows come out, and no other report type reads its file differently.
 
@@ -425,9 +426,19 @@ Asked for after M19: a report for the nursing department from the tracking workb
 - **Saying what was read.** The data step says how many tabs and rows were joined, and names the tabs left out and why: no rows yet, or no column for a required field.
 - **A name or notes column has nowhere to go**: a joined table holds only the template's fields.
 
-**Files:** `src/data/parse.ts`, `src/data/combine.ts` (new), `src/templates/schema.ts`, `src/ui/UploadScreen.tsx`, `src/App.tsx`, `tests/parse.test.ts`, `tests/combine.test.ts` (new), `tests/fixtures/made-up-month-tabs.xlsx` (new, made up), `tests/e2e/upload.spec.ts`. A bare test template stands in for the real one until M22.
+**Files:** `src/data/parse.ts`, `src/data/combine.ts` (new), `src/templates/schema.ts`, `src/ui/UploadScreen.tsx`, `src/ui/format.ts`, `src/App.tsx`, `tests/parse.test.ts`, `tests/combine.test.ts` (new), `tests/fixtures/made-up-month-tabs.xlsx` (new, made up), `scripts/make-month-tabs-fixture.py` (new, writes the fixture).
 
-**Verified by:** unit tests for the heading row (a title line, no title line, a one-column sheet, a title line with nothing under it) and for joining tabs (headings that differ, a tab with no rows, a tab missing a required column, a tab of something else entirely). A browser test that loads the made-up workbook and reads the count of tabs and rows off the data step. The full unit and browser suites with the real exports, to show no existing report type's figures move.
+**Settled while building:**
+
+- **The file is read once, and each report type is handed its own reading of it.** Every sheet is read the ordinary way, and also under its title line where it has one. A report type that asks for neither thing gets the file back untouched, which a test checks, so the other seven read exactly as before.
+- **The joined rows are a sheet like any other.** Their columns are named after the template's fields, so the column matching that follows has nothing to fix, and the rest of the data step did not change.
+- **The joined sheet is offered whenever at least one tab fits**, even one, so the data step looks the same in August as in May.
+- **A field the user must match by hand is never carried into the joined rows.** That is the guarantee M22 leans on for names.
+- **The workbook reader takes spaces off the ends of text** ("lice " is read as "lice"), which is one less thing for the illness rules to allow for.
+- **The browser test moved to M22.** No report type in the app asks for either thing yet, so there is nothing to click. In its place the data step was run in a browser against a stand-in report type that was added for the run and then removed: it joined two tabs into seven rows, named the three tabs left out and why, matched both required columns, showed no name or note, and built a report. Acceptance check 18 is the browser test, in M22.
+- **The fixture is written by a small Python script**, because nothing in the project writes a workbook. M22 decides how the sample workbook is written.
+
+**Verified by:** `tests/parse.test.ts` (a title line, empty lines under it, a tab set up and not filled in, no title line, a one-column sheet, a title with nothing under it, a CSV). `tests/combine.test.ts` (headings that differ between tabs, a tab with no rows, a tab of something else, an empty tab, one tab with rows, a field missing on one tab, the sentences the data step says). The full unit suite (642 tests) and the full browser suite (93 tests), both with the real exports, pass unchanged.
 
 **Routing:** sonnet, medium effort, main thread. The rules are written down above and the work is in two files. `/clear` after the gate.
 

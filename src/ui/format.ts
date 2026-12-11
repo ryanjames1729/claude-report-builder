@@ -1,3 +1,4 @@
+import type { TabsRead } from '../data/combine';
 import type { Cell } from '../data/parse';
 
 const whole = new Intl.NumberFormat('en-US');
@@ -39,4 +40,20 @@ export function showCell(cell: Cell): string {
 export function listOf(items: string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** What the data step says after joining a workbook's tabs: what was read, and what was left out and why. */
+export function describeTabs(tabs: TabsRead): { read: string; leftOut: string[] } {
+  const names = tabs.used.map((tab) => tab.name);
+  const read =
+    names.length === 1
+      ? `Read 1 tab: ${names[0]}.`
+      : `Read ${count(names.length)} tabs as one set of rows: ${listOf(names)}.`;
+  const leftOut: string[] = [];
+  const noRows = tabs.leftOut.filter((tab) => tab.why === 'noRows').map((tab) => tab.name);
+  if (noRows.length > 0) leftOut.push(`${listOf(noRows)} ${noRows.length === 1 ? 'has' : 'have'} no rows yet.`);
+  for (const tab of tabs.leftOut) {
+    if (tab.why === 'noColumns') leftOut.push(`${tab.name} has no column for ${listOf(tab.missing)}.`);
+  }
+  return { read, leftOut };
 }
