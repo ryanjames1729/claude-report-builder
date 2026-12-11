@@ -1,6 +1,7 @@
 import type { RowSet } from '../data/merge';
 import type { Amount, Filter, Metric, Template, ViewKey } from '../templates/schema';
 import { mean, median, percentile, sum } from './aggregate';
+import { findClusters, type Cluster } from './clusters';
 import { dataEnd, deriveRows } from './derive';
 import { allOf, isBlank, matches, type Row, type Settings } from './filter';
 import { DEFAULT_YEAR_START, monthRange, monthsBetween, monthStart, nextMonthStart, periodOf, VIEW_GRAIN, type Grain, type Period } from './periods';
@@ -88,6 +89,8 @@ export interface Engine {
   series(metricKey: string, periods: Period[], where?: Filter): MetricResult[];
   /** The metric for each value of a field, largest first. */
   breakdown(metricKey: string, period: Period, byField: string, options?: BreakdownOptions): Group[];
+  /** The clusters a `clusters` metric counts in a period, earliest first. Each is given whole, even where it runs past the period. */
+  clusters(metricKey: string, period: Period): Cluster[];
 }
 
 export interface EngineInput {
@@ -259,7 +262,7 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     const m = metric(key);
     // A planned amount covers the whole period whatever the data has reached.
     if (m.wholePeriod) return false;
-    if (m.kind === 'count' || m.kind === 'sum' || m.kind === 'distinct') return true;
+    if (m.kind === 'count' || m.kind === 'sum' || m.kind === 'distinct' || m.kind === 'clusters') return true;
     if (m.kind === 'difference') return addsUp(m.of, seen) || addsUp(m.minus, seen);
     return false;
   }
@@ -283,10 +286,50 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     return answer;
   }
 
+  /**
+   * The clusters of a `clusters` metric across all the data, not one period's: a run that
+   * begins on the last days of a month and ends in the next is one cluster, and can only be
+   * seen whole. Kept, because every period asks for the same list.
+   */
+  const clusterLists = new Map<string, Cluster[]>();
+  function allClusters(m: Extract<Metric, { kind: 'clusters' }>, where?: Filter, within?: Row[]): Cluster[] {
+    const id = `${m.key}|${where ? JSON.stringify(where) : ''}`;
+    const kept = within ? undefined : clusterLists.get(id);
+    if (kept) return kept;
+    const filter = allOf(m.where, where);
+    const amount = (given: number | { setting: string }) => (typeof given === 'number' ? given : Number(settings[given.setting]));
+    const found = findClusters(filter ? (within ?? rows).filter((row) => matches(filter, row, settings)) : (within ?? rows), {
+      by: m.by,
+      dateField: m.dateField ?? viewDate,
+      size: amount(m.size),
+      days: amount(m.days),
+    });
+    if (!within) clusterLists.set(id, found);
+    return found;
+  }
+
+  /** The clusters with a row dated in the period, as far as the figures reach. */
+  function clustersIn(m: Extract<Metric, { kind: 'clusters' }>, period: Period, where?: Filter, within?: Row[]): Cluster[] {
+    const dateField = m.dateField ?? viewDate;
+    const from = Math.max(period.start, reach?.start ?? period.start);
+    const to = Math.min(period.end, reach?.end ?? period.end);
+    return allClusters(m, where, within).filter((cluster) =>
+      cluster.rows.some((row) => {
+        const at = row[dateField];
+        return typeof at === 'number' && at >= from && at < to;
+      }),
+    );
+  }
+
   function measure(key: string, period: Period, where?: Filter, within?: Row[]): MetricResult {
     const m = metric(key);
     // A column the file did not bring is not a column of blanks: what depends on it has no value.
     if (m.needs?.some((field) => !known.has(field))) return { value: null, rows: 0 };
+    if (m.kind === 'clusters') {
+      if (m.by.some((field) => !known.has(field))) return { value: null, rows: 0 };
+      const found = clustersIn(m, period, where, within);
+      return { value: found.length, rows: found.reduce((n, cluster) => n + cluster.rows.length, 0) };
+    }
     if (m.kind === 'ratio') {
       const top = value(m.numerator, period, allOf(m.where, where), within);
       const bottom = value(m.denominator, period, allOf(m.where, where), within);
@@ -483,5 +526,10 @@ export function createEngine({ template, viewKey, data, settings: overrides, asO
     value: (key, period, where) => value(key, period, where),
     series: (key, periods, where) => periods.map((period) => value(key, period, where)),
     breakdown,
+    clusters: (key, period) => {
+      const m = metric(key);
+      if (m.kind !== 'clusters') throw new Error(`"${key}" is not a count of clusters in ${template.name}.`);
+      return m.by.some((field) => !known.has(field)) || m.needs?.some((field) => !known.has(field)) ? [] : clustersIn(m, period);
+    },
   };
 }

@@ -70,7 +70,13 @@ function RulesEditor({ setting, rules, template, engine, onChange }: RulesEditor
   return (
     <div className="rules">
       <div className="row spread">
-        <span className="muted small">Tried top to bottom. A row gets the first topic with a keyword found in it.</span>
+        <span className="muted small">
+          {derived?.kind === 'keywordClass' && derived.match === 'firstWords'
+            ? 'A row gets the topic with a keyword it begins with, as a whole word: “yes” is found in “Yes, on Monday”, not in “Not yet”.'
+            : derived?.kind === 'keywordClass' && derived.match === 'wholeWords'
+            ? 'Tried top to bottom. A row gets the first topic with a keyword found in it as a whole word: “k” is found in “K-staff”, not in “staff”.'
+            : 'Tried top to bottom. A row gets the first topic with a keyword found in it.'}
+        </span>
         <button type="button" className="btn btn-small" onClick={() => onChange([{ label: 'New topic', keywords: [] }, ...rules])}>
           Add a topic at the top
         </button>
@@ -240,6 +246,8 @@ export function SettingsPanel({ template, engine, overrides, onChange, onClose }
                   unit={setting.unit}
                   // Where the starting value is 0, "0" means "not given", so an emptied box goes back to it.
                   emptyValue={setting.default === 0 ? 0 : undefined}
+                  min={setting.min}
+                  whole={setting.whole}
                   onChange={set}
                 />
               )}
@@ -304,6 +312,10 @@ interface NumberSettingProps {
   unit?: string;
   /** What an emptied box stands for. With none, an emptied box changes nothing until a number is typed. */
   emptyValue?: number;
+  /** The least the setting can be: a smaller number typed in becomes this. */
+  min?: number;
+  /** Whole numbers only: one typed with a decimal is rounded. */
+  whole?: boolean;
   onChange(value: number): void;
 }
 
@@ -311,7 +323,7 @@ interface NumberSettingProps {
  * A number box that can be cleared and retyped. While the user is typing, the box shows what
  * they typed; the setting only takes a value that is a number.
  */
-function NumberSetting({ label, value, unit, emptyValue, onChange }: NumberSettingProps) {
+function NumberSetting({ label, value, unit, emptyValue, min, whole, onChange }: NumberSettingProps) {
   const [typed, setTyped] = useState<string | null>(null);
   return (
     <label className="setting-inline">
@@ -319,15 +331,17 @@ function NumberSetting({ label, value, unit, emptyValue, onChange }: NumberSetti
         type="number"
         aria-label={label}
         value={typed ?? (value === null ? '' : String(value))}
-        min={0}
-        step="any"
+        min={min ?? 0}
+        step={whole ? 1 : 'any'}
         onChange={(event) => {
           const text = event.target.value;
           setTyped(text);
           if (text === '') {
             if (emptyValue !== undefined) onChange(emptyValue);
           } else if (Number.isFinite(Number(text))) {
-            onChange(Number(text));
+            // The box keeps what was typed until it is left; the setting takes the number the rule can use.
+            const number = whole ? Math.round(Number(text)) : Number(text);
+            onChange(min !== undefined && number < min ? min : number);
           }
         }}
         onBlur={() => setTyped(null)}

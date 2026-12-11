@@ -37,3 +37,11 @@ Ideas that are not in `SCOPE.md`. Not built in v1.
 - Questions: "which group" questions ("which division had the most absences?"), answered from a breakdown.
 - Questions: a question about one group ("how many absences in Grade 9?"), and a question that needs two figures at once.
 - Questions: questions typed for one period only, questions that come with a template, and dragging questions into a new order.
+- Illness Tracking: days from symptom onset to notification, once the symptom onset column can be read as a date where it is one.
+- Illness Tracking: a count of different people and of repeat entries, which needs a way to use the name column without keeping it.
+- Illness Tracking: a version for wider sharing, with division-level figures and small counts shown as "fewer than 5".
+- Illness Tracking: a weekly report, and a cluster rule that also looks across neighbouring grades or a whole division.
+- Reading every tab of a workbook together for other report types.
+- Illness Tracking: questions about one illness group or one grade ("How many flu entries were there?"). Typed questions are answered from whole-period figures only.
+- Illness Tracking: a choice to list grades in grade order (Pre-K to 12, then staff) in place of largest first.
+- Illness Tracking: more starting illness groups (pink eye, ear infection, headache), if the nurses find themselves adding the same rules.

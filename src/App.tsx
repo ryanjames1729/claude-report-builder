@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { readFor, type FileAsRead } from './data/combine';
 import type { LoadedFile } from './data/parse';
 import type { ReportState } from './data/reportState';
 import { useDatasets } from './data/useDatasets';
@@ -47,6 +48,8 @@ export function App() {
   // Report types that read other exports of the same thing. A file can turn the report into any of them.
   const family = useMemo(() => (template ? familyOf(registry.templates, template) : []), [registry, template]);
   const familyName = family.length > 1 ? template?.family?.name : undefined;
+  // The file as the chosen report type reads it: under a title line, or with every tab joined, where it asks for that.
+  const asRead = useMemo<FileAsRead | undefined>(() => (loaded && template ? readFor(template, loaded) : loaded), [loaded, template]);
   const view: ViewKey | undefined = !template
     ? undefined
     : wantedView && viewsOf(template).includes(wantedView)
@@ -88,13 +91,13 @@ export function App() {
    * so a workbook with the list on one tab and summaries on others opens on the list. Otherwise
    * the largest.
    */
-  function sheetFor(file: LoadedFile): number {
+  function sheetFor(file: FileAsRead): number {
     const fits = file.sheets.findIndex((sheet) => sheet.rows.length > 0 && family.some((member) => reads(member, sheet.columns)));
     return fits === -1 ? file.suggestedSheet : fits;
   }
 
   /** A new file or sheet: the report becomes whichever member of the family has its columns. */
-  function recogniseSheet(file: LoadedFile | undefined, index: number) {
+  function recogniseSheet(file: FileAsRead | undefined, index: number) {
     if (!template || family.length < 2) return;
     const sheet = file?.sheets[index];
     // With no file, the next one could be any of them, so start again from the first.
@@ -185,17 +188,19 @@ export function App() {
           familyName={familyName}
           onTemplate={readAs}
           data={data}
-          loaded={loaded}
+          loaded={asRead}
           sheetIndex={sheetIndex}
           onLoaded={(file) => {
-            const index = file ? sheetFor(file) : 0;
+            // Which sheet to open is chosen from the file as this report type reads it.
+            const read = file && readFor(template, file);
+            const index = read ? sheetFor(read) : 0;
             setLoaded(file);
             setSheetIndex(index);
-            recogniseSheet(file, index);
+            recogniseSheet(read, index);
           }}
           onSheet={(index) => {
             setSheetIndex(index);
-            recogniseSheet(loaded, index);
+            recogniseSheet(asRead, index);
           }}
           onBack={() => goToStep(0)}
           onBuild={(id) => {

@@ -11,7 +11,16 @@ export interface ParsedTable {
   rows: Cell[][];
 }
 
-export interface ParsedSheet extends ParsedTable {
+/** A table, and the same rows read another way where the sheet allows it. */
+export interface ReadTable extends ParsedTable {
+  /**
+   * The sheet read with its first line taken as a title and the line under it as the headings.
+   * Only there when the sheet looks like that. A report type that expects a title line uses it.
+   */
+  underTitle?: ParsedTable;
+}
+
+export interface ParsedSheet extends ReadTable {
   name: string;
 }
 
@@ -64,6 +73,28 @@ export function toTable(raw: unknown[][], clean: (cell: unknown) => Cell): Parse
   return { columns: nameColumns(header), rows };
 }
 
+const filledCells = (row: unknown[]) => row.reduce<number>((n, cell) => n + (isEmpty(cell) ? 0 : 1), 0);
+
+/**
+ * Reads a sheet whose headings sit under a title line: "Tracking 2026-27" alone in the first
+ * filled row, and the column names in the next. It is a title only when that first row has
+ * one filled cell and the next filled row has several, so a one-column sheet is not misread.
+ * Gives nothing for a sheet that does not look like that.
+ */
+export function tableUnderTitle(raw: unknown[][], clean: (cell: unknown) => Cell): ParsedTable | undefined {
+  const first = raw.findIndex((row) => filledCells(row) > 0);
+  if (first === -1 || filledCells(raw[first]) !== 1) return undefined;
+  const second = raw.findIndex((row, index) => index > first && filledCells(row) > 0);
+  if (second === -1 || filledCells(raw[second]) < 2) return undefined;
+  return toTable(raw.slice(second), clean);
+}
+
+/** A sheet both ways: first filled row as headings, and under a title line where there is one. */
+function readTable(raw: unknown[][], clean: (cell: unknown) => Cell): ReadTable {
+  const underTitle = tableUnderTitle(raw, clean);
+  return underTitle ? { ...toTable(raw, clean), underTitle } : toTable(raw, clean);
+}
+
 function cleanCsvCell(cell: unknown): Cell {
   if (isEmpty(cell)) return null;
   return String(cell);
@@ -77,17 +108,17 @@ function cleanXlsxCell(cell: unknown): Cell {
   return String(cell);
 }
 
-export function parseCsvText(text: string): ParsedTable {
+export function parseCsvText(text: string): ReadTable {
   const result = Papa.parse<string[]>(text.replace(/^﻿/, ''), { skipEmptyLines: 'greedy' });
   const fatal = result.errors.find((e) => e.type === 'Delimiter' && result.data.length === 0);
   if (fatal) throw new Error('This file could not be read as a table.');
-  return toTable(result.data, cleanCsvCell);
+  return readTable(result.data, cleanCsvCell);
 }
 
 /** Reads every sheet of a workbook. Formula cells give their last calculated value. */
 export async function parseXlsx(input: Blob | ArrayBuffer): Promise<ParsedSheet[]> {
   const sheets = await readXlsxFile(input);
-  return sheets.map(({ sheet, data }) => ({ name: sheet, ...toTable(data as unknown[][], cleanXlsxCell) }));
+  return sheets.map(({ sheet, data }) => ({ name: sheet, ...readTable(data as unknown[][], cleanXlsxCell) }));
 }
 
 /** The sheet most likely to hold the data: the one with the most cells. */

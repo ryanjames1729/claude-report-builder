@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
 import { wouldReplace, type SaveResult } from '../data/datasets';
 import { applyMapping, autoMatch, missingRequired, unusableRequired, type Mapping } from '../data/mapping';
+import type { FileAsRead } from '../data/combine';
 import { loadFile, type LoadedFile, type ParsedSheet } from '../data/parse';
 import type { Datasets } from '../data/useDatasets';
 import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { KeepChoice, SavedData, SavedSummary, type Target } from './DatasetScreen';
-import { plural, showCell } from './format';
+import { describeTabs, plural, showCell } from './format';
 import { Icon } from './Icon';
 import { ColumnMatching } from './MappingScreen';
 
@@ -59,7 +60,8 @@ interface UploadScreenProps {
   /** Reads the file as another member of the family. */
   onTemplate: (template: Template) => void;
   data: Datasets;
-  loaded: LoadedFile | undefined;
+  /** The file as this report type reads it. */
+  loaded: FileAsRead | undefined;
   sheetIndex: number;
   onLoaded: (file: LoadedFile | undefined) => void;
   onSheet: (index: number) => void;
@@ -94,7 +96,21 @@ export function UploadScreen({
   const [saved, setSaved] = useState<SaveResult & { fileName: string }>();
 
   const sheet = loaded?.sheets[sheetIndex];
+  // Which tabs were read as one set of rows. Not worth saying for a file that is one tab or one CSV.
+  const tabs = useMemo(
+    () => (loaded?.joined && loaded.joined.used.length + loaded.joined.leftOut.length > 1 ? describeTabs(loaded.joined) : undefined),
+    [loaded],
+  );
   const empty = sheet !== undefined && sheet.rows.length === 0;
+  // What the preview shows. A report type that reads only its own columns from a workbook shows
+  // only the columns matched so far when its tabs had to be offered as they are: the rest may
+  // hold a name or a note that the report has no field for.
+  const peek = useMemo(() => {
+    if (!sheet || !template.everyTab || loaded?.joined) return sheet;
+    const kept = [...new Set(Object.values(mapping).filter((column): column is number => column !== null && column < sheet.columns.length))].sort((x, y) => x - y);
+    if (kept.length === 0) return undefined;
+    return { ...sheet, columns: kept.map((column) => sheet.columns[column]), rows: sheet.rows.map((row) => kept.map((column) => row[column] ?? null)) };
+  }, [sheet, template, loaded, mapping]);
   const existing = useMemo(
     () => data.datasets.filter((meta) => meta.templateId === template.id),
     [data.datasets, template.id],
@@ -282,6 +298,13 @@ export function UploadScreen({
             </label>
           )}
 
+          {tabs && (
+            <p className="small tabs-read" data-testid="tabs-read">
+              {tabs.read}
+              {tabs.leftOut.length > 0 && <span className="muted"> Left out: {tabs.leftOut.join(' ')}</span>}
+            </p>
+          )}
+
           {empty && (
             <div className="notice notice-bad" role="alert">
               <Icon name="alert" />
@@ -293,10 +316,10 @@ export function UploadScreen({
             </div>
           )}
 
-          {sheet && !empty && (
+          {peek && !empty && (
             <details className="peek">
-              <summary>Show the first {Math.min(PREVIEW_ROWS, sheet.rows.length)} rows as read</summary>
-              <Preview sheet={sheet} />
+              <summary>Show the first {Math.min(PREVIEW_ROWS, peek.rows.length)} rows as read</summary>
+              <Preview sheet={peek} />
             </details>
           )}
         </section>

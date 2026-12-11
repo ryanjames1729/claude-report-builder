@@ -9,10 +9,11 @@ import { createEngine, type Engine } from '../engine/evaluate';
 import { formatDay } from '../engine/format';
 import { periodsBetween } from '../engine/periods';
 import { askable } from '../engine/questions';
+import { unmatchedValues } from '../engine/unmatched';
 import { exportHtml } from '../export/html';
 import { viewLabel, viewsOf, type Template, type ViewKey } from '../templates/schema';
 import { ExportBar } from '../ui/ExportBar';
-import { plural } from '../ui/format';
+import { listOf, plural } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { QuestionsPanel } from '../ui/QuestionsPanel';
 import { SchemePicker } from '../ui/SchemePicker';
@@ -42,6 +43,8 @@ interface ReportViewProps {
   onReview: () => void;
 }
 
+/** How many unmatched values the rail names before it says "and N more". */
+const UNMATCHED_SHOWN = 5;
 /** Text for a CSS `content` string. */
 /** A real moment as the clock time it was here, held the way dates from files are. */
 const clockTime = (at: number) => at - new Date(at).getTimezoneOffset() * 60_000;
@@ -156,6 +159,8 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
     clearText: (id) => period && update((state, now) => clearText(state, view, period.start, id, now)),
   };
   const changedSettings = Object.keys(overrides ?? {}).length;
+  // Values the rules have not met yet, such as a grade written a new way.
+  const unmatched = useMemo(() => (engine ? unmatchedValues(engine) : []), [engine]);
   const questions = questionsOf(report.state);
   // A view that cannot be built from this file has no figures to answer from.
   const answerable = engine && period && (template.views[view]?.needs ?? []).every((field) => engine.hasField(field));
@@ -257,6 +262,13 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
                   {plural(changedSettings, 'setting', 'settings')} changed from the defaults.
                 </span>
               )}
+              {unmatched.map((u) => (
+                <span key={u.setting} className="small asked-note" role="status" data-testid="unmatched-note">
+                  {plural(u.rows, 'row has', 'rows have')} a value under “{u.label}” that no rule in “{u.rules}” matches:{' '}
+                  {listOf([...u.values.slice(0, UNMATCHED_SHOWN).map((value) => `“${value}”`), ...(u.values.length > UNMATCHED_SHOWN ? [`${u.values.length - UNMATCHED_SHOWN} more`] : [])])}
+                  . Add {u.values.length === 1 ? 'it' : 'them'} there under Change targets and rules.
+                </span>
+              ))}
             </section>
           )}
 

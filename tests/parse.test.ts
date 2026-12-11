@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { detectKind, largestSheet, nameColumns, parseCsvText, parseXlsx, toTable } from '../src/data/parse';
+import { detectKind, largestSheet, nameColumns, parseCsvText, parseXlsx, tableUnderTitle, toTable } from '../src/data/parse';
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 
@@ -66,6 +66,40 @@ describe('parseCsvText', () => {
     expect(table.rows[3][1]).toBe('Laptop, slow');
     expect(table.rows[2][2]).toBeNull();
     expect(table.rows[2][5]).toBeNull();
+  });
+});
+
+describe('tableUnderTitle', () => {
+  const keep = (cell: unknown) => (cell === undefined || cell === '' ? null : (cell as string | number));
+
+  it('reads the line under a title as the headings', () => {
+    const table = tableUnderTitle([[], ['Log 31/32', null, null], ['Date', 'Grade', ''], ['1 May', 'K', null], [], ['2 May', '1st']], keep);
+    expect(table).toEqual({ columns: ['Date', 'Grade'], rows: [['1 May', 'K'], ['2 May', '1st']] });
+  });
+
+  it('skips empty lines between the title and the headings', () => {
+    expect(tableUnderTitle([['Log'], [], ['', ' '], ['Date', 'Grade'], ['1 May', 'K']], keep)?.columns).toEqual(['Date', 'Grade']);
+  });
+
+  it('gives headings and no rows for a tab that is set up and not yet filled in', () => {
+    expect(tableUnderTitle([['Log'], ['Date', 'Grade']], keep)).toEqual({ columns: ['Date', 'Grade'], rows: [] });
+  });
+
+  it('does not take a sheet with no title line for one', () => {
+    // Headings in the first filled row.
+    expect(tableUnderTitle([['Date', 'Grade'], ['1 May', 'K']], keep)).toBeUndefined();
+    // One column: every row has one filled cell, so the first is a heading, not a title.
+    expect(tableUnderTitle([['Name'], ['Ada'], ['Bo']], keep)).toBeUndefined();
+    // A title with nothing under it, and a sheet with nothing in it.
+    expect(tableUnderTitle([['Log 31/32']], keep)).toBeUndefined();
+    expect(tableUnderTitle([[], [null, '']], keep)).toBeUndefined();
+  });
+
+  it('is found in a CSV too, beside the ordinary reading', () => {
+    const table = parseCsvText('Log 31/32,,\nDate,Grade,Diagnosis\n2031-05-01,K,Fever\n');
+    expect(table.columns[0]).toBe('Log 31/32');
+    expect(table.underTitle).toEqual({ columns: ['Date', 'Grade', 'Diagnosis'], rows: [['2031-05-01', 'K', 'Fever']] });
+    expect(parseCsvText('Date,Grade\n2031-05-01,K\n').underTitle).toBeUndefined();
   });
 });
 

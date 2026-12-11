@@ -1,0 +1,1616 @@
+{
+  "id": "illness-tracking",
+  "name": "Illness Tracking",
+  "description": "Illness entries from a nurse's tracking workbook: what was going around, in which grades and divisions, which entries a notification covered, and clusters to watch. People are counted, never named.",
+  "version": 1,
+  "thumb": "bars",
+  "source": "Nurse's tracking workbook",
+  "datasetName": "Illness tracking",
+  "defaultRetention": "session",
+  "titleLine": true,
+  "everyTab": true,
+  "fields": [
+    {
+      "key": "dateNotified",
+      "label": "Date notified",
+      "type": "date",
+      "required": true,
+      "aliases": [
+        "date notified",
+        "date reported",
+        "notified on",
+        "date of notification"
+      ],
+      "help": "The day the nurse was told. Each entry is counted on this date."
+    },
+    {
+      "key": "diagnosis",
+      "label": "Diagnosis or symptoms",
+      "type": "text",
+      "required": true,
+      "aliases": [
+        "diagnosis/symptoms",
+        "diagnosis",
+        "symptoms",
+        "diagnosis or symptoms",
+        "diagnosis / symptoms"
+      ],
+      "help": "As written. The report sorts each entry into an illness group by keyword rules you can change."
+    },
+    {
+      "key": "grade",
+      "label": "Grade",
+      "type": "text",
+      "aliases": [
+        "grade",
+        "grade level",
+        "grade or staff",
+        "grade/staff"
+      ],
+      "help": "Optional. Adds the split between students and staff, the tables by grade and division, and clusters."
+    },
+    {
+      "key": "notification",
+      "label": "Notification email",
+      "type": "text",
+      "aliases": [
+        "notification email?",
+        "notification email",
+        "notification",
+        "notification sent",
+        "families notified"
+      ],
+      "help": "Optional. An entry counts as covered when this says yes."
+    }
+  ],
+  "settings": [
+    {
+      "key": "illnessRules",
+      "label": "Illness groups",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Not infectious",
+          "keywords": [
+            "noninfectious",
+            "non-infectious",
+            "not infectious",
+            "noncontagious",
+            "non-contagious",
+            "not contagious",
+            "injury",
+            "injured",
+            "allergy",
+            "allergies",
+            "allergic",
+            "asthma"
+          ]
+        },
+        {
+          "label": "COVID",
+          "keywords": [
+            "covid",
+            "coronavirus"
+          ]
+        },
+        {
+          "label": "Strep",
+          "keywords": [
+            "strep",
+            "scarlet fever"
+          ]
+        },
+        {
+          "label": "Stomach illness",
+          "keywords": [
+            "stomach",
+            "vomit",
+            "vomiting",
+            "vomited",
+            "throwing up",
+            "threw up",
+            "diarrhea",
+            "diarrhoea",
+            "nausea",
+            "nauseous",
+            "gastro",
+            "gastroenteritis",
+            "norovirus",
+            "gi bug",
+            "gi illness"
+          ]
+        },
+        {
+          "label": "Flu",
+          "keywords": [
+            "flu",
+            "influenza"
+          ]
+        },
+        {
+          "label": "Lice",
+          "keywords": [
+            "lice",
+            "nits"
+          ]
+        },
+        {
+          "label": "Skin",
+          "keywords": [
+            "impetigo",
+            "rash",
+            "rashes",
+            "ringworm",
+            "scabies",
+            "hand foot and mouth",
+            "hand foot mouth",
+            "hfmd",
+            "chickenpox",
+            "chicken pox",
+            "cold sore",
+            "cold sores"
+          ]
+        },
+        {
+          "label": "Cough and cold",
+          "keywords": [
+            "cough",
+            "coughing",
+            "cold",
+            "sore throat",
+            "congestion",
+            "congested",
+            "runny nose",
+            "bronchitis",
+            "pneumonia",
+            "rsv",
+            "croup"
+          ]
+        },
+        {
+          "label": "Fever",
+          "keywords": [
+            "fever",
+            "fevers",
+            "febrile",
+            "temperature",
+            "temp"
+          ]
+        }
+      ],
+      "help": "Tried top to bottom on the diagnosis or symptoms as written. A named illness comes before a symptom, so \"Fever (likely flu)\" is Flu, and Stomach illness comes before Flu so that \"stomach flu\" is not counted as flu. The rules do not understand \"negative\" or \"not\": \"Flu test negative\" is still Flu, so write what it turned out to be. Entries under \"Not infectious\", and entries no rule catches, never form a cluster."
+    },
+    {
+      "key": "gradeRules",
+      "label": "Grades",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Staff",
+          "keywords": [
+            "staff",
+            "teacher",
+            "faculty",
+            "employee",
+            "adult"
+          ]
+        },
+        {
+          "label": "Pre-K",
+          "keywords": [
+            "pre-k",
+            "prek",
+            "pk",
+            "pre-kindergarten",
+            "prekindergarten",
+            "preschool",
+            "pre-school",
+            "nursery"
+          ]
+        },
+        {
+          "label": "Junior Kindergarten",
+          "keywords": [
+            "jk",
+            "junior kindergarten",
+            "junior k",
+            "tk",
+            "transitional kindergarten"
+          ]
+        },
+        {
+          "label": "Kindergarten",
+          "keywords": [
+            "k",
+            "kindergarten",
+            "kinder",
+            "kg"
+          ]
+        },
+        {
+          "label": "Grade 1",
+          "keywords": [
+            "1",
+            "1st",
+            "first",
+            "g1",
+            "gr1"
+          ]
+        },
+        {
+          "label": "Grade 2",
+          "keywords": [
+            "2",
+            "2nd",
+            "second",
+            "g2",
+            "gr2"
+          ]
+        },
+        {
+          "label": "Grade 3",
+          "keywords": [
+            "3",
+            "3rd",
+            "third",
+            "g3",
+            "gr3"
+          ]
+        },
+        {
+          "label": "Grade 4",
+          "keywords": [
+            "4",
+            "4th",
+            "fourth",
+            "g4",
+            "gr4"
+          ]
+        },
+        {
+          "label": "Grade 5",
+          "keywords": [
+            "5",
+            "5th",
+            "fifth",
+            "g5",
+            "gr5"
+          ]
+        },
+        {
+          "label": "Grade 6",
+          "keywords": [
+            "6",
+            "6th",
+            "sixth",
+            "g6",
+            "gr6"
+          ]
+        },
+        {
+          "label": "Grade 7",
+          "keywords": [
+            "7",
+            "7th",
+            "seventh",
+            "g7",
+            "gr7"
+          ]
+        },
+        {
+          "label": "Grade 8",
+          "keywords": [
+            "8",
+            "8th",
+            "eighth",
+            "g8",
+            "gr8"
+          ]
+        },
+        {
+          "label": "Grade 9",
+          "keywords": [
+            "9",
+            "9th",
+            "ninth",
+            "g9",
+            "gr9",
+            "freshman",
+            "freshmen"
+          ]
+        },
+        {
+          "label": "Grade 10",
+          "keywords": [
+            "10",
+            "10th",
+            "tenth",
+            "g10",
+            "gr10",
+            "sophomore",
+            "sophomores"
+          ]
+        },
+        {
+          "label": "Grade 11",
+          "keywords": [
+            "11",
+            "11th",
+            "eleventh",
+            "g11",
+            "gr11",
+            "junior",
+            "juniors"
+          ]
+        },
+        {
+          "label": "Grade 12",
+          "keywords": [
+            "12",
+            "12th",
+            "twelfth",
+            "g12",
+            "gr12",
+            "senior",
+            "seniors"
+          ]
+        },
+        {
+          "label": "No grade given",
+          "keywords": [
+            "n/a",
+            "na",
+            "none",
+            "unknown",
+            "not stated",
+            "not given"
+          ]
+        }
+      ],
+      "help": "How a grade is written in the workbook. Staff comes first, so \"K staff\" is staff and not Kindergarten. An entry counts as staff when it lands under \"Staff\". A value no rule here knows is counted under \"Other\" and forms no cluster, so give it a grade of its own."
+    },
+    {
+      "key": "divisionRules",
+      "label": "Divisions",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Lower School",
+          "keywords": [
+            "ls",
+            "lower",
+            "elementary",
+            "primary",
+            "pre-k",
+            "pk",
+            "junior kindergarten",
+            "jk",
+            "kindergarten",
+            "k",
+            "grade 1",
+            "grade 2",
+            "grade 3",
+            "grade 4",
+            "grade 5"
+          ]
+        },
+        {
+          "label": "Middle School",
+          "keywords": [
+            "ms",
+            "middle",
+            "grade 6",
+            "grade 7",
+            "grade 8"
+          ]
+        },
+        {
+          "label": "Upper School",
+          "keywords": [
+            "us",
+            "upper",
+            "hs",
+            "high",
+            "grade 9",
+            "grade 10",
+            "grade 11",
+            "grade 12"
+          ]
+        },
+        {
+          "label": "No division given",
+          "keywords": [
+            "staff",
+            "no grade given"
+          ]
+        }
+      ],
+      "help": "Which grades belong to which division. Staff are counted in the division their entry names (\"MS Staff\"), and under \"No division given\" when it names none. Add your own names for programmes and buildings here: they are saved in this browser only."
+    },
+    {
+      "key": "notifiedRules",
+      "label": "What counts as notified",
+      "type": "keywordRules",
+      "default": [
+        {
+          "label": "Yes",
+          "keywords": [
+            "y",
+            "yes"
+          ]
+        },
+        {
+          "label": "No",
+          "keywords": [
+            "n",
+            "no",
+            "n/a",
+            "na",
+            "none",
+            "not"
+          ]
+        }
+      ],
+      "help": "An entry is covered by a notification when the notification column begins with a keyword under \"Yes\": \"Y\", or \"Yes-11/9 K families\". Anything that begins with neither list is \"Not stated\"."
+    },
+    {
+      "key": "clusterSize",
+      "label": "A cluster is at least this many entries",
+      "type": "number",
+      "default": 3,
+      "unit": "entries",
+      "help": "Of one illness group in one grade.",
+      "min": 2,
+      "whole": true
+    },
+    {
+      "key": "clusterDays",
+      "label": "Notified within this many days of each other",
+      "type": "number",
+      "default": 7,
+      "unit": "days",
+      "min": 1,
+      "whole": true
+    },
+    {
+      "key": "yearStartMonth",
+      "label": "Year starts in",
+      "type": "month",
+      "default": 7
+    }
+  ],
+  "derived": [
+    {
+      "kind": "keywordClass",
+      "key": "illness",
+      "label": "Illness",
+      "sources": [
+        "diagnosis"
+      ],
+      "rulesSetting": "illnessRules",
+      "fallback": "Other or not stated",
+      "match": "wholeWords"
+    },
+    {
+      "kind": "keywordClass",
+      "key": "gradeName",
+      "label": "Grade",
+      "sources": [
+        "grade"
+      ],
+      "rulesSetting": "gradeRules",
+      "fallback": "Other",
+      "match": "wholeWords",
+      "emptyWhenBlank": true,
+      "flagUnmatched": true
+    },
+    {
+      "kind": "valueMap",
+      "key": "role",
+      "label": "Student or staff",
+      "source": "gradeName",
+      "map": {
+        "Staff": "Staff"
+      },
+      "fallback": "Student"
+    },
+    {
+      "kind": "keywordClass",
+      "key": "division",
+      "label": "Division",
+      "sources": [
+        "grade",
+        "gradeName"
+      ],
+      "rulesSetting": "divisionRules",
+      "fallback": "Other",
+      "match": "wholeWords",
+      "emptyWhenBlank": true,
+      "flagUnmatched": true
+    },
+    {
+      "kind": "keywordClass",
+      "key": "notified",
+      "label": "Notified",
+      "sources": [
+        "notification"
+      ],
+      "rulesSetting": "notifiedRules",
+      "fallback": "Not stated",
+      "match": "firstWords"
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "count",
+      "key": "entries",
+      "label": "Entries",
+      "asks": [
+        "illnesses",
+        "illness",
+        "cases",
+        "sick",
+        "ill",
+        "unwell",
+        "reports"
+      ],
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "studentEntries",
+      "label": "Entries for students",
+      "asks": [
+        "students",
+        "student",
+        "pupils",
+        "children",
+        "student illnesses",
+        "student cases",
+        "students sick",
+        "students ill",
+        "students unwell"
+      ],
+      "where": {
+        "field": "role",
+        "op": "eq",
+        "value": "Student"
+      },
+      "needs": [
+        "grade"
+      ],
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "staffEntries",
+      "label": "Entries for staff",
+      "asks": [
+        "staff",
+        "teachers",
+        "employees",
+        "adults",
+        "staff illnesses",
+        "staff cases",
+        "teacher illnesses",
+        "teacher cases"
+      ],
+      "where": {
+        "field": "role",
+        "op": "eq",
+        "value": "Staff"
+      },
+      "needs": [
+        "grade"
+      ],
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "notifiedEntries",
+      "label": "Entries covered by a notification",
+      "asks": [
+        "notified",
+        "notifications",
+        "notification emails",
+        "emails",
+        "families told"
+      ],
+      "where": {
+        "field": "notified",
+        "op": "eq",
+        "value": "Yes"
+      },
+      "needs": [
+        "notification"
+      ]
+    },
+    {
+      "kind": "share",
+      "key": "notifiedShare",
+      "label": "Share of entries covered by a notification",
+      "asks": [
+        "share notified",
+        "percent notified",
+        "share of entries notified"
+      ],
+      "of": {
+        "field": "notified",
+        "op": "eq",
+        "value": "Yes"
+      },
+      "needs": [
+        "notification"
+      ],
+      "format": "percent"
+    },
+    {
+      "kind": "clusters",
+      "key": "clusters",
+      "label": "Clusters to watch",
+      "asks": [
+        "clusters",
+        "cluster",
+        "outbreaks",
+        "outbreak"
+      ],
+      "by": [
+        "illness",
+        "gradeName"
+      ],
+      "size": {
+        "setting": "clusterSize"
+      },
+      "days": {
+        "setting": "clusterDays"
+      },
+      "where": {
+        "all": [
+          {
+            "field": "illness",
+            "op": "notIn",
+            "value": [
+              "Other or not stated",
+              "Not infectious"
+            ]
+          },
+          {
+            "field": "gradeName",
+            "op": "notIn",
+            "value": [
+              "Staff",
+              "No grade given",
+              "Other"
+            ]
+          }
+        ]
+      },
+      "needs": [
+        "grade"
+      ],
+      "better": "down"
+    },
+    {
+      "kind": "count",
+      "key": "otherEntries",
+      "label": "Entries under Other or not stated",
+      "where": {
+        "field": "illness",
+        "op": "eq",
+        "value": "Other or not stated"
+      }
+    }
+  ],
+  "views": {
+    "monthly": {
+      "summary": "One month of illness entries week by week, with where they were and the clusters to watch.",
+      "dateField": "dateNotified",
+      "kicker": "Illness tracking report",
+      "title": "Illness Tracking: {period}",
+      "standfirst": [
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+        "The nurses logged {entries} illness entries in {period.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}."
+      ],
+      "notes": [
+        "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
+        "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a month is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Covered by a notification",
+              "detail": "{notifiedShare} of entries",
+              "needs": [
+                "notification"
+              ]
+            },
+            {
+              "metric": "clusters",
+              "label": "Clusters to watch",
+              "detail": "{setting.clusterSize} or more in one grade within {setting.clusterDays} days",
+              "needs": [
+                "grade"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by week, counted on the date the nurse was notified. Weeks start on Monday.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "each": "week"
+          }
+        },
+        {
+          "kind": "section",
+          "id": "clusterSection",
+          "title": "Clusters to watch",
+          "note": "{period}",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "clusters",
+          "id": "clusterList",
+          "caption": "Each run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other.",
+          "metric": "clusters",
+          "countLabel": "Entries",
+          "also": {
+            "label": "Covered by a notification",
+            "where": {
+              "field": "notified",
+              "op": "eq",
+              "value": "Yes"
+            },
+            "needs": [
+              "notification"
+            ]
+          },
+          "empty": "No run of {setting.clusterSize} or more entries of one illness in one grade within {setting.clusterDays} days.",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "byIllness",
+          "title": "What was going around",
+          "note": "Entries in {period.name}, by illness group"
+        },
+        {
+          "kind": "bars",
+          "id": "illnessBars",
+          "caption": "Entries by illness group, {period.name} against {previous.name}.",
+          "metric": "entries",
+          "by": "illness",
+          "compare": "previous",
+          "width": "half"
+        },
+        {
+          "kind": "table",
+          "id": "illnessTable",
+          "caption": "Entries in each illness group, and how many a notification covered.",
+          "by": "illness",
+          "rowLabel": "Illness group",
+          "width": "half",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.name}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.name}"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "where",
+          "title": "Where it was",
+          "note": "Entries in {period.name}, by grade and division",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "gradeTable",
+          "caption": "Entries in each grade, the largest first, and how many a notification covered.",
+          "by": "gradeName",
+          "rowLabel": "Grade",
+          "limit": 30,
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.name}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.name}"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "divisionTable",
+          "caption": "Entries in each division, staff included.",
+          "by": "division",
+          "rowLabel": "Division",
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students"
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "crossTable",
+          "id": "illnessByGrade",
+          "caption": "Entries by grade and illness group. The six largest illness groups have a column each.",
+          "metric": "entries",
+          "rows": "gradeName",
+          "rowLabel": "Grade",
+          "columns": "illness",
+          "maxColumns": 6,
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "illness",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Other or not stated"
+                ]
+              },
+              "text": "{group} was the largest illness group at {entries} entries, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+              "otherwise": "{group} was the largest illness group at {entries} entries."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "group": {
+                "by": "gradeName",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Staff",
+                  "No grade given",
+                  "Other"
+                ]
+              },
+              "text": "{group} had more entries than any other grade: {entries}."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "clusters",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Clusters to watch: {clusters}, with {clusters.rows} entries in all. Each is a run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other."
+            },
+            {
+              "needs": [
+                "notification"
+              ],
+              "when": {
+                "metric": "entries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{notifiedEntries} of the {entries} entries ({notifiedShare}) were covered by a notification email."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "staffEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{staffEntries} of the {entries} entries were for staff."
+            },
+            {
+              "when": {
+                "metric": "otherEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Entries with a diagnosis no rule recognised, or with none: {otherEntries}. They are counted under Other or not stated."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Next steps",
+          "prompt": "What happens next, and who does it: a notification to send, a classroom to clean, a cluster to keep an eye on this month."
+        }
+      ]
+    },
+    "quarterly": {
+      "summary": "One quarter of illness entries week by week, with where they were and the clusters to watch.",
+      "dateField": "dateNotified",
+      "kicker": "Illness tracking report",
+      "title": "Illness Tracking: {period}",
+      "standfirst": [
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+        "The nurses logged {entries} illness entries in {period.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}."
+      ],
+      "notes": [
+        "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
+        "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a quarter is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Covered by a notification",
+              "detail": "{notifiedShare} of entries",
+              "needs": [
+                "notification"
+              ]
+            },
+            {
+              "metric": "clusters",
+              "label": "Clusters to watch",
+              "detail": "{setting.clusterSize} or more in one grade within {setting.clusterDays} days",
+              "needs": [
+                "grade"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by week, counted on the date the nurse was notified. Weeks start on Monday.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "each": "week"
+          }
+        },
+        {
+          "kind": "section",
+          "id": "clusterSection",
+          "title": "Clusters to watch",
+          "note": "{period}",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "clusters",
+          "id": "clusterList",
+          "caption": "Each run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other.",
+          "metric": "clusters",
+          "countLabel": "Entries",
+          "also": {
+            "label": "Covered by a notification",
+            "where": {
+              "field": "notified",
+              "op": "eq",
+              "value": "Yes"
+            },
+            "needs": [
+              "notification"
+            ]
+          },
+          "empty": "No run of {setting.clusterSize} or more entries of one illness in one grade within {setting.clusterDays} days.",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "byIllness",
+          "title": "What was going around",
+          "note": "Entries in {period.name}, by illness group"
+        },
+        {
+          "kind": "bars",
+          "id": "illnessBars",
+          "caption": "Entries by illness group, {period.name} against {previous.name}.",
+          "metric": "entries",
+          "by": "illness",
+          "compare": "previous",
+          "width": "half"
+        },
+        {
+          "kind": "table",
+          "id": "illnessTable",
+          "caption": "Entries in each illness group, and how many a notification covered.",
+          "by": "illness",
+          "rowLabel": "Illness group",
+          "width": "half",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.name}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.name}"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "where",
+          "title": "Where it was",
+          "note": "Entries in {period.name}, by grade and division",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "gradeTable",
+          "caption": "Entries in each grade, the largest first, and how many a notification covered.",
+          "by": "gradeName",
+          "rowLabel": "Grade",
+          "limit": 30,
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "{period.name}"
+            },
+            {
+              "metric": "entries",
+              "at": "previous",
+              "label": "{previous.name}"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "divisionTable",
+          "caption": "Entries in each division, staff included.",
+          "by": "division",
+          "rowLabel": "Division",
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students"
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "crossTable",
+          "id": "illnessByGrade",
+          "caption": "Entries by grade and illness group. The six largest illness groups have a column each.",
+          "metric": "entries",
+          "rows": "gradeName",
+          "rowLabel": "Grade",
+          "columns": "illness",
+          "maxColumns": 6,
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "illness",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Other or not stated"
+                ]
+              },
+              "text": "{group} was the largest illness group at {entries} entries, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+              "otherwise": "{group} was the largest illness group at {entries} entries."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "group": {
+                "by": "gradeName",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Staff",
+                  "No grade given",
+                  "Other"
+                ]
+              },
+              "text": "{group} had more entries than any other grade: {entries}."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "clusters",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Clusters to watch: {clusters}, with {clusters.rows} entries in all. Each is a run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other."
+            },
+            {
+              "needs": [
+                "notification"
+              ],
+              "when": {
+                "metric": "entries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{notifiedEntries} of the {entries} entries ({notifiedShare}) were covered by a notification email."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "staffEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{staffEntries} of the {entries} entries were for staff."
+            },
+            {
+              "when": {
+                "metric": "otherEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Entries with a diagnosis no rule recognised, or with none: {otherEntries}. They are counted under Other or not stated."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Next steps",
+          "prompt": "What happens next, and who does it: a notification to send, a classroom to clean, a cluster to keep an eye on this quarter."
+        }
+      ]
+    },
+    "annual": {
+      "summary": "One year of illness entries month by month, with where they were and the clusters to watch. The year starts on 1 July.",
+      "dateField": "dateNotified",
+      "kicker": "Illness tracking report",
+      "title": "Illness Tracking: {period}",
+      "standfirst": [
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+        "The nurses logged {entries} illness entries in {period.name}. Clusters to watch: {clusters}.",
+        "The nurses logged {entries} illness entries in {period.name}."
+      ],
+      "notes": [
+        "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
+        "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a year is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+      ],
+      "blocks": [
+        {
+          "kind": "keyFigures",
+          "id": "headline",
+          "figures": [
+            {
+              "metric": "entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff",
+              "needs": [
+                "grade"
+              ]
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Covered by a notification",
+              "detail": "{notifiedShare} of entries",
+              "needs": [
+                "notification"
+              ]
+            },
+            {
+              "metric": "clusters",
+              "label": "Clusters to watch",
+              "detail": "{setting.clusterSize} or more in one grade within {setting.clusterDays} days",
+              "needs": [
+                "grade"
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "overTime",
+          "title": "Over time"
+        },
+        {
+          "kind": "columns",
+          "id": "trend",
+          "caption": "Entries by month.",
+          "series": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            }
+          ],
+          "range": {
+            "each": "month"
+          }
+        },
+        {
+          "kind": "section",
+          "id": "clusterSection",
+          "title": "Clusters to watch",
+          "note": "{period}",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "clusters",
+          "id": "clusterList",
+          "caption": "Each run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other.",
+          "metric": "clusters",
+          "countLabel": "Entries",
+          "also": {
+            "label": "Covered by a notification",
+            "where": {
+              "field": "notified",
+              "op": "eq",
+              "value": "Yes"
+            },
+            "needs": [
+              "notification"
+            ]
+          },
+          "empty": "No run of {setting.clusterSize} or more entries of one illness in one grade within {setting.clusterDays} days.",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "byIllness",
+          "title": "What was going around",
+          "note": "Entries in {period.name}, by illness group"
+        },
+        {
+          "kind": "bars",
+          "id": "illnessBars",
+          "caption": "Entries by illness group, {period.name}.",
+          "metric": "entries",
+          "by": "illness",
+          "width": "half"
+        },
+        {
+          "kind": "table",
+          "id": "illnessTable",
+          "caption": "Entries in each illness group, and how many a notification covered.",
+          "by": "illness",
+          "rowLabel": "Illness group",
+          "width": "half",
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "id": "where",
+          "title": "Where it was",
+          "note": "Entries in {period.name}, by grade and division",
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "gradeTable",
+          "caption": "Entries in each grade, the largest first, and how many a notification covered.",
+          "by": "gradeName",
+          "rowLabel": "Grade",
+          "limit": 30,
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "id": "divisionTable",
+          "caption": "Entries in each division, staff included.",
+          "by": "division",
+          "rowLabel": "Division",
+          "width": "half",
+          "needs": [
+            "grade"
+          ],
+          "columns": [
+            {
+              "metric": "entries",
+              "label": "Entries"
+            },
+            {
+              "metric": "studentEntries",
+              "label": "For students"
+            },
+            {
+              "metric": "staffEntries",
+              "label": "For staff"
+            },
+            {
+              "metric": "notifiedEntries",
+              "label": "Notified"
+            }
+          ]
+        },
+        {
+          "kind": "crossTable",
+          "id": "illnessByGrade",
+          "caption": "Entries by grade and illness group. The six largest illness groups have a column each.",
+          "metric": "entries",
+          "rows": "gradeName",
+          "rowLabel": "Grade",
+          "columns": "illness",
+          "maxColumns": 6,
+          "needs": [
+            "grade"
+          ]
+        },
+        {
+          "kind": "facts",
+          "id": "standsOut",
+          "title": "What stands out",
+          "items": [
+            {
+              "group": {
+                "by": "illness",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Other or not stated"
+                ]
+              },
+              "text": "{group} was the largest illness group at {entries} entries, {trend:entries|up from|down from|the same as} {entries@previous} in {previous.name}.",
+              "otherwise": "{group} was the largest illness group at {entries} entries."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "group": {
+                "by": "gradeName",
+                "metric": "entries",
+                "pick": "highest",
+                "exclude": [
+                  "Staff",
+                  "No grade given",
+                  "Other"
+                ]
+              },
+              "text": "{group} had more entries than any other grade: {entries}."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "clusters",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Clusters to watch: {clusters}, with {clusters.rows} entries in all. Each is a run of {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other."
+            },
+            {
+              "needs": [
+                "notification"
+              ],
+              "when": {
+                "metric": "entries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{notifiedEntries} of the {entries} entries ({notifiedShare}) were covered by a notification email."
+            },
+            {
+              "needs": [
+                "grade"
+              ],
+              "when": {
+                "metric": "staffEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "{staffEntries} of the {entries} entries were for staff."
+            },
+            {
+              "when": {
+                "metric": "otherEntries",
+                "op": "gt",
+                "value": 0
+              },
+              "text": "Entries with a diagnosis no rule recognised, or with none: {otherEntries}. They are counted under Other or not stated."
+            }
+          ]
+        },
+        {
+          "kind": "narrative",
+          "id": "nextSteps",
+          "title": "Next steps",
+          "prompt": "What happens next, and who does it: a notification to send, a classroom to clean, a cluster to keep an eye on this year."
+        }
+      ]
+    }
+  }
+}
