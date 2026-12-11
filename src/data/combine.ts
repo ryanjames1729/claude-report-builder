@@ -17,7 +17,7 @@ export interface TabsRead {
 
 /** A file as one report type reads it. */
 export interface FileAsRead extends LoadedFile {
-  /** Present when the first sheet in `sheets` is every fitting tab joined together. */
+  /** Present when the only sheet in `sheets` is every fitting tab joined together. */
   joined?: TabsRead;
 }
 
@@ -60,15 +60,19 @@ export function joinTabs(fields: TemplateField[], sheets: ParsedSheet[]): { shee
 
 /**
  * A file as this report type reads it. For most that is the file as it is. A report type that
- * expects a title line gets each sheet read under its title where it has one, and one that
- * reads every tab gets the joined rows as the first sheet, ahead of the tabs themselves.
+ * expects a title line gets each sheet read under its title where it has one. One that reads
+ * every tab gets the joined rows and nothing else: one sheet whose only columns are the report's
+ * own fields, whether the file has ten tabs or one, so a column the report has no field for (a
+ * name, a note) is not offered for matching and is not in the preview. Only where no tab has the
+ * required columns under names the report knows are the tabs themselves offered, so the user can
+ * match them by hand.
  */
 export function readFor(template: Template, file: LoadedFile): FileAsRead {
   if (!template.titleLine && !template.everyTab) return file;
   const sheets: ParsedSheet[] = file.sheets.map((sheet) =>
     template.titleLine && sheet.underTitle ? { name: sheet.name, ...sheet.underTitle } : sheet,
   );
-  const joined = template.everyTab && sheets.length > 1 ? joinTabs(template.fields, sheets) : undefined;
+  const joined = template.everyTab ? joinTabs(template.fields, sheets) : undefined;
   if (!joined) return { ...file, sheets, suggestedSheet: largestSheet(sheets) };
-  return { ...file, sheets: [joined.sheet, ...sheets], suggestedSheet: 0, joined: joined.tabs };
+  return { ...file, sheets: [joined.sheet], suggestedSheet: 0, joined: joined.tabs };
 }

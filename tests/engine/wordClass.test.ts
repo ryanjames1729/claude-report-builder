@@ -133,6 +133,38 @@ const raw = {
   views: { monthly: { summary: 'm', dateField: 'date', blocks: [] } },
 };
 
+describe('rules that match the first words only', () => {
+  const rules: KeywordRule[] = [
+    { label: 'Yes', keywords: ['y', 'yes'] },
+    { label: 'No', keywords: ['n', 'no', 'n/a', 'not'] },
+  ];
+  const notified = (written: string) => classifyByWords([written], rules, 'Not stated', true);
+
+  it('go by how the text begins, whatever follows', () => {
+    expect(notified('Y')).toBe('Yes');
+    expect(notified('Yes-11/9 K families ')).toBe('Yes');
+    expect(notified('Yes - not all families')).toBe('Yes');
+    expect(notified('yes (no names)')).toBe('Yes');
+    expect(notified('Yes, n/a for staff')).toBe('Yes');
+    expect(notified('  No ')).toBe('No');
+    expect(notified('N/A')).toBe('No');
+    expect(notified('Not sent yet, yes on Monday')).toBe('No');
+  });
+
+  it('give the fallback when the text begins with no keyword, or is empty', () => {
+    expect(notified('Sent, yes')).toBe('Not stated');
+    expect(notified('Yep')).toBe('Not stated');
+    expect(notified('')).toBe('Not stated');
+  });
+
+  it('match a keyword of several words only at the start', () => {
+    const many: KeywordRule[] = [{ label: 'Hit', keywords: ['not yet'] }];
+    expect(classifyByWords(['Not yet sent'], many, 'none', true)).toBe('Hit');
+    expect(classifyByWords(['Sent? Not yet'], many, 'none', true)).toBe('none');
+    expect(classifyByWords(['Not'], many, 'none', true)).toBe('none');
+  });
+});
+
 describe('a template with whole-word rules', () => {
   const t = template(raw);
   const written = ['K', 'Kestrel 4th', 'K12', 'k12', 'Room 12', null, 'MS Staff', '1st', '  '];
@@ -147,7 +179,7 @@ describe('a template with whole-word rules', () => {
 
   it('says which written values no rule matched, most common first, and not the empty ones', () => {
     const engine = createEngine({ template: t, viewKey: 'monthly', data });
-    expect(unmatchedValues(engine)).toEqual([{ label: 'Grade as written', setting: 'grades', rows: 3, values: ['K12', 'Room 12'] }]);
+    expect(unmatchedValues(engine)).toEqual([{ label: 'Grade as written', setting: 'grades', rules: 'Grades', rows: 3, values: ['K12', 'Room 12'] }]);
   });
 
   it('stops saying so once a rule is added for them', () => {

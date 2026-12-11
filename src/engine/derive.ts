@@ -39,16 +39,20 @@ export function wordsIn(value: string): string[] {
  * The label of the first rule with a keyword found as whole words. "k" is found in "K" and in
  * "K-staff", and not in "Key" or "staff". A keyword of several words ("pre-k", "grade 4") is
  * found where those words stand in a row. Each text is searched on its own, so a keyword never
- * starts in one and ends in the next. Rules are tried top to bottom and case is ignored.
+ * starts in one and ends in the next. Rules are tried top to bottom and case is ignored. With
+ * `firstOnly`, a keyword counts only where a text begins with it: "yes" is found in "Yes - not
+ * all families" and not in "No, yes for staff".
  */
-export function classifyByWords(texts: string[], rules: KeywordRule[], fallback: string): string {
+export function classifyByWords(texts: string[], rules: KeywordRule[], fallback: string, firstOnly = false): string {
   const haystacks = texts.map(wordsIn).filter((words) => words.length > 0);
   for (const rule of rules) {
     for (const keyword of rule.keywords) {
       const needle = wordsIn(keyword);
       if (needle.length === 0) continue;
       for (const words of haystacks) {
-        for (let at = 0; at + needle.length <= words.length; at++) {
+        // With `firstOnly`, the keyword counts only as the first words of the text.
+        const last = firstOnly ? 0 : words.length - needle.length;
+        for (let at = 0; at <= last && at + needle.length <= words.length; at++) {
           if (needle.every((word, i) => words[at + i] === word)) return rule.label;
         }
       }
@@ -65,7 +69,7 @@ function derive(d: Derived, row: Row, settings: Settings, asOf: number): Value {
       if (d.emptyWhenBlank && haystack.trim() === '') return null;
       const fallback = d.fallbackSetting ? String(settings[d.fallbackSetting] ?? d.fallback) : d.fallback;
       const rules = (settings[d.rulesSetting] as KeywordRule[]) ?? [];
-      return d.match === 'wholeWords' ? classifyByWords(texts, rules, fallback) : classifyByKeywords(haystack, rules, fallback);
+      return d.match === 'anywhere' ? classifyByKeywords(haystack, rules, fallback) : classifyByWords(texts, rules, fallback, d.match === 'firstWords');
     }
     case 'duration': {
       const from = row[d.from];

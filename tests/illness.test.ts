@@ -60,9 +60,17 @@ const DIVISION_OF: Record<string, string> = {
   'Grade 12': 'Upper School',
   Other: 'Other',
 };
-// Staff are not in a division, except that the report's rules read the "MS" in "MS Staff" first
-// and so put that entry in the Middle School. That is how the rules are written, so it is followed here.
-const DIVISION_OF_WRITTEN: Record<string, string> = { 'MS Staff': 'Middle School' };
+/**
+ * Staff are counted in the division their entry names, and in none when it names none. A person
+ * reading "K-staff" or "LS Staff" would put it in the Lower School, and plain "Staff" nowhere.
+ */
+const STAFF_DIVISION_OF: Record<string, string> = {
+  'K-staff': 'Lower School',
+  'LS Staff': 'Lower School',
+  'MS Staff': 'Middle School',
+  'US Staff': 'Upper School',
+  Staff: 'No division given',
+};
 
 /** Each diagnosis as written, and the illness group it belongs to. */
 const ILLNESS_OF: Record<string, string> = {
@@ -79,7 +87,7 @@ const ILLNESS_OF: Record<string, string> = {
   COVID: 'COVID',
   'Covid positive': 'COVID',
   'Head lice': 'Lice',
-  'lice ': 'Lice',
+  lice: 'Lice',
   Vomiting: 'Stomach illness',
   'Vomiting and diarrhea': 'Stomach illness',
   'Stomach bug': 'Stomach illness',
@@ -96,8 +104,8 @@ const ILLNESS_OF: Record<string, string> = {
   'Pink eye': 'Other or not stated',
 };
 
-/** A notification counts as yes when it starts with Y; N, No, N/A and an empty cell do not. */
-const isYes = (written: string) => /^y/i.test(written.trim());
+/** A notification counts as yes when it starts with Y or Yes; N, No, N/A and an empty cell do not. */
+const isYes = (written: string) => /^(y|yes)\b/i.test(written.trim());
 
 // ---- Reading the workbook, one tab at a time ----
 
@@ -150,7 +158,8 @@ const lookup = (table: Record<string, string>, key: string, what: string) => {
 };
 const gradeOf = (entry: Entry) => lookup(GRADE_OF, entry.grade, 'grade');
 const illnessOf = (entry: Entry) => lookup(ILLNESS_OF, entry.diagnosis, 'diagnosis');
-const divisionOf = (entry: Entry) => DIVISION_OF_WRITTEN[entry.grade] ?? (gradeOf(entry) === 'Staff' ? 'No division given' : lookup(DIVISION_OF, gradeOf(entry), 'grade'));
+const divisionOf = (entry: Entry) =>
+  gradeOf(entry) === 'Staff' ? lookup(STAFF_DIVISION_OF, entry.grade, 'staff grade') : lookup(DIVISION_OF, gradeOf(entry), 'grade');
 
 /** What the engine gives for a breakdown, as plain counts by name. */
 function engineCounts(engine: Engine, metric: string, period: ReturnType<Engine['period']>, field: string) {
@@ -161,12 +170,20 @@ function engineCounts(engine: Engine, metric: string, period: ReturnType<Engine[
 
 let tabs: Map<string, Entry[]>;
 let engine: Engine;
-let november: Entry[];
+
+/** The months the workbook has entries for, and a day inside each for asking the engine. */
+const MONTHS: [name: string, inside: number][] = [
+  ['August', Date.UTC(2026, 7, 20)],
+  ['September', Date.UTC(2026, 8, 15)],
+  ['October', Date.UTC(2026, 9, 15)],
+  ['November', Date.UTC(2026, 10, 15)],
+  ['December', Date.UTC(2026, 11, 5)],
+];
+const entriesOf = (month: string) => tabs.get(month) ?? [];
 
 beforeAll(async () => {
   tabs = await readTabs();
   engine = await illnessEngine();
-  november = tabs.get('November') ?? [];
 });
 
 describe('Illness Tracking against a hand count of the workbook', () => {
@@ -180,39 +197,41 @@ describe('Illness Tracking against a hand count of the workbook', () => {
     expect(engine.rows.length).toBe(61);
   });
 
-  it('counts entries, students and staff for November', () => {
-    const november2026 = engine.period(Date.UTC(2026, 10, 15));
-    const staff = november.filter((entry) => gradeOf(entry) === 'Staff').length;
-    const students = november.length - staff;
-    expect(engine.value('entries', november2026).value).toBe(november.length);
-    expect(engine.value('studentEntries', november2026).value).toBe(students);
-    expect(engine.value('staffEntries', november2026).value).toBe(staff);
-    expect(november.length).toBe(24);
-    expect(staff).toBe(2);
+  // Every month is counted, not only the busiest: each has wording the others lack.
+  describe.each(MONTHS)('%s', (month, inside) => {
+    it('counts entries, students and staff', () => {
+      const period = engine.period(inside);
+      const entries = entriesOf(month);
+      const staff = entries.filter((entry) => gradeOf(entry) === 'Staff').length;
+      expect(engine.value('entries', period).value).toBe(entries.length);
+      expect(engine.value('studentEntries', period).value).toBe(entries.length - staff);
+      expect(engine.value('staffEntries', period).value).toBe(staff);
+    });
+
+    it('counts each illness group, with no group more or less', () => {
+      expect(engineCounts(engine, 'entries', engine.period(inside), 'illness')).toEqual(tally(entriesOf(month), illnessOf));
+    });
+
+    it('counts each grade and each division', () => {
+      const period = engine.period(inside);
+      expect(engineCounts(engine, 'entries', period, 'gradeName')).toEqual(tally(entriesOf(month), gradeOf));
+      expect(engineCounts(engine, 'entries', period, 'division')).toEqual(tally(entriesOf(month), divisionOf));
+    });
+
+    it('counts the entries covered by a notification, and their share', () => {
+      const period = engine.period(inside);
+      const entries = entriesOf(month);
+      const covered = entries.filter((entry) => isYes(entry.notification)).length;
+      expect(engine.value('notifiedEntries', period).value).toBe(covered);
+      expect(engine.value('notifiedShare', period).value).toBeCloseTo(covered / entries.length, 10);
+    });
   });
 
-  it('counts each illness group, with no group more or less', () => {
-    const november2026 = engine.period(Date.UTC(2026, 10, 15));
-    expect(engineCounts(engine, 'entries', november2026, 'illness')).toEqual(tally(november, illnessOf));
-  });
-
-  it('counts each grade and each division', () => {
-    const november2026 = engine.period(Date.UTC(2026, 10, 15));
-    expect(engineCounts(engine, 'entries', november2026, 'gradeName')).toEqual(tally(november, gradeOf));
-    expect(engineCounts(engine, 'entries', november2026, 'division')).toEqual(tally(november, divisionOf));
-  });
-
-  it('counts the entries covered by a notification, and their share', () => {
-    const november2026 = engine.period(Date.UTC(2026, 10, 15));
-    const covered = november.filter((entry) => isYes(entry.notification)).length;
-    expect(engine.value('notifiedEntries', november2026).value).toBe(covered);
-    expect(engine.value('notifiedShare', november2026).value).toBeCloseTo(covered / november.length, 10);
-    expect(covered).toBe(4);
-  });
-
-  it('compares November with October, whose entries are counted from October\'s own tab', () => {
-    const october = engine.period(Date.UTC(2026, 9, 15));
-    expect(engine.value('entries', october).value).toBe(tabs.get('October')?.length);
+  it('gives November the figures the sample is built to show', () => {
+    const november = entriesOf('November');
+    expect(november.filter((entry) => gradeOf(entry) === 'Staff')).toHaveLength(2);
+    expect(november.filter((entry) => isYes(entry.notification))).toHaveLength(4);
+    expect(tally(november, divisionOf)).toEqual({ 'Lower School': 15, 'Middle School': 5, 'Upper School': 2, 'No division given': 1, Other: 1 });
   });
 
   it('has one cluster in November: flu in Grade 2, four entries', () => {

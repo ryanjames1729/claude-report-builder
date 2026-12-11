@@ -80,8 +80,8 @@ test('acceptance check 18: the nurses’ workbook loads as it is kept', async ({
   await expect(page.getByTestId('tabs-read')).toHaveText(
     'Read 5 tabs as one set of rows: August, September, October, November and December. Left out: January has no rows yet.',
   );
-  const sheets = page.getByLabel('This workbook has 6 sheets. Which one holds the data?');
-  await expect(sheets.locator('option:checked')).toHaveText('All tabs together (61 rows)');
+  // The joined rows are all there is to choose: a tab as it is would bring its name and notes columns.
+  await expect(page.getByLabel(/Which one holds the data/)).toHaveCount(0);
 
   // "Diagnosis" on the first tab and "Diagnosis/Symptoms" on the rest are one column, with nothing to fix.
   await expect(page.getByTestId('match-summary')).toHaveText('2 of 2 required columns matched');
@@ -101,11 +101,62 @@ test('acceptance check 18: the nurses’ workbook loads as it is kept', async ({
   ]);
   expect(await page.locator('body').innerText()).not.toMatch(PERSONAL);
 
-  // One month's tab on its own still has nowhere to put the name or the notes.
-  await sheets.selectOption({ label: 'November (24 rows)' });
-  await expect(page.getByTestId('file-summary')).toContainText('24 rows · 7 columns');
+  // The rows shown as read hold the four columns and nothing else.
+  await page.getByText('Show the first 8 rows as read').click();
+  const preview = page.getByRole('region', { name: 'First rows of your file' });
+  await expect(preview.locator('thead th')).toHaveText(['Date notified', 'Diagnosis or symptoms', 'Grade', 'Notification email']);
+  await expect(preview.locator('tbody tr')).toHaveCount(8);
+  expect(await page.locator('body').innerText()).not.toMatch(PERSONAL);
+});
+
+/** A made-up log of two entries as a CSV, with a name and a note on each row. */
+const csv = (headings: string) => ({
+  name: 'made-up-log.csv',
+  mimeType: 'text/csv',
+  buffer: Buffer.from(
+    `Made-up Illness Log\n${headings}\n2026-11-02,K,Example Person 91,Fever,No,Made-up note: one\n2026-11-03,2nd,Example Person 92,Head lice,Y,Made-up note: two\n`,
+  ),
+});
+
+test('a file of one sheet is read the same way: no name or notes column is offered or shown', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Illness Tracking/ }).click();
+  await page.getByRole('button', { name: 'Continue with Illness Tracking, monthly' }).click();
+  await page.getByLabel('Choose a CSV or Excel file').setInputFiles(csv('Date Notified,Grade,Student,Diagnosis,Notification Email?,Notes'));
+
+  // Six columns in the file, four in what the report reads. One sheet, so nothing is said about tabs.
+  await expect(page.getByTestId('file-summary')).toContainText('2 rows · 4 columns');
+  await expect(page.getByTestId('tabs-read')).toHaveCount(0);
   await expect(page.getByTestId('match-summary')).toHaveText('2 of 2 required columns matched');
-  await expect(page.getByLabel(/^Column for /)).toHaveCount(4);
+  await expect(page.getByLabel('Column for Diagnosis or symptoms', { exact: true }).locator('option')).toHaveText([
+    'Choose a column',
+    'Date notified',
+    'Diagnosis or symptoms',
+    'Grade',
+    'Notification email',
+  ]);
+  await page.getByText('Show the first 2 rows as read').click();
+  await expect(page.getByRole('region', { name: 'First rows of your file' }).locator('thead th')).toHaveCount(4);
+  expect(await page.locator('body').innerText()).not.toMatch(PERSONAL);
+});
+
+test('a file whose headings the report does not know is matched by hand, and shows only what was matched', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Illness Tracking/ }).click();
+  await page.getByRole('button', { name: 'Continue with Illness Tracking, monthly' }).click();
+  await page.getByLabel('Choose a CSV or Excel file').setInputFiles(csv('When,Class,Student,Dx,Told families,Notes'));
+
+  // Nothing is matched, so no row is shown: any of these columns could be the name.
+  await expect(page.getByTestId('match-summary')).toHaveText('2 required columns still need a match');
+  await expect(page.getByText(/Show the first \d+ rows as read/)).toHaveCount(0);
+  expect(await page.locator('body').innerText()).not.toMatch(PERSONAL);
+
+  // Matched by hand, the rows shown hold the matched columns only.
+  await page.getByLabel('Column for Date notified', { exact: true }).selectOption({ label: 'When' });
+  await page.getByLabel('Column for Diagnosis or symptoms', { exact: true }).selectOption({ label: 'Dx' });
+  await expect(page.getByTestId('match-summary')).toHaveText('2 of 2 required columns matched');
+  await page.getByText('Show the first 2 rows as read').click();
+  await expect(page.getByRole('region', { name: 'First rows of your file' }).locator('thead th')).toHaveText(['When', 'Dx']);
   expect(await page.locator('body').innerText()).not.toMatch(PERSONAL);
 });
 
@@ -203,6 +254,16 @@ test('acceptance check 20: clusters are found, and only clusters', async ({ page
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('none-clusterList')).toHaveText('No run of 5 or more entries of one illness in one grade within 10 days.');
   await expect(value(page, 'clusters')).toHaveText('0');
+
+  // A number the rule cannot use becomes the nearest it can, and the page says the rule that was applied.
+  await openRules(page);
+  await page.getByLabel('A cluster is at least this many entries', { exact: true }).fill('1');
+  await page.getByLabel('Notified within this many days of each other', { exact: true }).fill('0');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(list).toContainText('Each run of 2 or more entries of one illness in one grade, notified within 1 days of each other.');
+  await openRules(page);
+  await expect(page.getByLabel('A cluster is at least this many entries', { exact: true })).toHaveValue('2');
+  await expect(page.getByLabel('Notified within this many days of each other', { exact: true })).toHaveValue('1');
 });
 
 test('acceptance check 21: the rules can be changed', async ({ page }) => {
@@ -222,16 +283,36 @@ test('acceptance check 21: the rules can be changed', async ({ page }) => {
   // The total has not moved: the entries changed group, nothing more.
   await expect(value(page, 'entries')).toHaveText('24');
 
-  // "Bridge class" is a grade value no rule knows. It is named beside the report, and counted under Other.
+  // "Bridge class" is a grade value no rule knows. It is named beside the report once for each list of
+  // rules that does not know it, and counted under Other in both tables.
   const notice = page.getByTestId('unmatched-note');
-  await expect(notice).toHaveText('2 rows have a value under “Grade” that no rule matches: “Bridge class”. Say where they belong under Change targets and rules.');
+  await expect(notice).toHaveText([
+    '2 rows have a value under “Grade” that no rule in “Grades” matches: “Bridge class”. Add it there under Change targets and rules.',
+    '2 rows have a value under “Grade” that no rule in “Divisions” matches: “Bridge class”. Add it there under Change targets and rules.',
+  ]);
   await expect(divisions.getByRole('row', { name: /^Other 1 / })).toHaveCount(1);
   await expect(divisions.getByRole('row', { name: /^Lower School 15 / })).toHaveCount(1);
+
+  // Given a division, the Other count falls and the notice about divisions goes.
   await openRules(page);
   await addKeyword(page, 'divisionRules', 'Lower School', 'bridge class');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(divisions.getByRole('row', { name: /^Lower School 16 / })).toHaveCount(1);
   await expect(divisions.getByRole('row', { name: /^Other / })).toHaveCount(0);
+  await expect(notice).toHaveText([/no rule in “Grades” matches: “Bridge class”/]);
+
+  // Given a grade of its own, it has its own row, and nothing is left to say.
+  const grades = block(page, 'gradeTable');
+  await expect(grades.getByRole('row', { name: /^Other 1 / })).toHaveCount(1);
+  await openRules(page);
+  const gradeRules = page.locator('[data-setting="gradeRules"]');
+  await gradeRules.getByRole('button', { name: 'Add a topic at the top' }).click();
+  await gradeRules.getByLabel('Topic 1 name').fill('Bridge class');
+  await gradeRules.getByLabel('Keywords for Bridge class').fill('bridge class');
+  await gradeRules.getByLabel('Keywords for Bridge class').press('Enter');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(grades.getByRole('row', { name: /^Bridge class 1 / })).toHaveCount(1);
+  await expect(grades.getByRole('row', { name: /^Other / })).toHaveCount(0);
   await expect(notice).toHaveCount(0);
 });
 
@@ -278,3 +359,23 @@ test('acceptance check 22: nothing personal leaves the file, and nothing is kept
   expect(kept).not.toMatch(FROM_THE_FILE);
   expect(kept).not.toMatch(/illness/i);
 });
+
+test('kept on the computer by choice, the data and its backup still hold no name and no note', async ({ page }) => {
+  await addWorkbook(page);
+  await page.getByRole('button', { name: /^Keep on this computer/ }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByTestId('saved-summary')).toBeVisible();
+
+  // The rows are in the browser now: the four columns the report reads, and nothing else from the file.
+  const kept = await everythingStored(page);
+  expect(kept).toContain('Tummy ache');
+  expect(kept).not.toMatch(PERSONAL);
+
+  await page.getByRole('button', { name: /Your data/ }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download a backup' }).click();
+  const backup = readFileSync(await (await downloading).path(), 'utf8');
+  expect(JSON.parse(backup).datasets[0].rows).toHaveLength(61);
+  expect(backup).not.toMatch(PERSONAL);
+});
+

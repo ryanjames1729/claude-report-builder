@@ -43,6 +43,10 @@ export const settingSchema = z.object({
   type: z.enum(['number', 'text', 'boolean', 'month', 'choice', 'list', 'keywordRules', 'amounts']),
   default: z.unknown(),
   unit: z.string().optional(),
+  /** For a number: the least it can be. A smaller number typed in becomes this. */
+  min: z.number().optional(),
+  /** For a number: whole numbers only. One typed with a decimal is rounded. */
+  whole: z.boolean().default(false),
   options: z.array(z.string()).optional(),
   help: z.string().optional(),
 });
@@ -96,9 +100,10 @@ export const derivedSchema = z.discriminatedUnion('kind', [
      * How a keyword is looked for. `anywhere` finds it inside a longer word ("print" in
      * "printer"), which keeps rules for sentences short. `wholeWords` counts it only as a word
      * of its own, or as words in a row for a keyword of several: right for a short code such as
-     * a grade, where "k" must not be found in "staff".
+     * a grade, where "k" must not be found in "staff". `firstWords` counts it only where the
+     * text begins with it: a yes-or-no column, where "Yes - not all families" is a yes.
      */
-    match: z.enum(['anywhere', 'wholeWords']).default('anywhere'),
+    match: z.enum(['anywhere', 'wholeWords', 'firstWords']).default('anywhere'),
     /**
      * Say on the Review step how many rows have something written that no rule matched. For a
      * field where that means a value the rules have not met yet, not a catch-all that is

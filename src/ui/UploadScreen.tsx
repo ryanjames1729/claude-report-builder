@@ -96,9 +96,21 @@ export function UploadScreen({
   const [saved, setSaved] = useState<SaveResult & { fileName: string }>();
 
   const sheet = loaded?.sheets[sheetIndex];
-  // The joined tabs are always the first sheet in the list.
-  const tabs = useMemo(() => (loaded?.joined && sheetIndex === 0 ? describeTabs(loaded.joined) : undefined), [loaded, sheetIndex]);
+  // Which tabs were read as one set of rows. Not worth saying for a file that is one tab or one CSV.
+  const tabs = useMemo(
+    () => (loaded?.joined && loaded.joined.used.length + loaded.joined.leftOut.length > 1 ? describeTabs(loaded.joined) : undefined),
+    [loaded],
+  );
   const empty = sheet !== undefined && sheet.rows.length === 0;
+  // What the preview shows. A report type that reads only its own columns from a workbook shows
+  // only the columns matched so far when its tabs had to be offered as they are: the rest may
+  // hold a name or a note that the report has no field for.
+  const peek = useMemo(() => {
+    if (!sheet || !template.everyTab || loaded?.joined) return sheet;
+    const kept = [...new Set(Object.values(mapping).filter((column): column is number => column !== null && column < sheet.columns.length))].sort((x, y) => x - y);
+    if (kept.length === 0) return undefined;
+    return { ...sheet, columns: kept.map((column) => sheet.columns[column]), rows: sheet.rows.map((row) => kept.map((column) => row[column] ?? null)) };
+  }, [sheet, template, loaded, mapping]);
   const existing = useMemo(
     () => data.datasets.filter((meta) => meta.templateId === template.id),
     [data.datasets, template.id],
@@ -275,7 +287,7 @@ export function UploadScreen({
 
           {loaded && loaded.sheets.length > 1 && (
             <label className="field" htmlFor={sheetSelectId}>
-              This workbook has {loaded.sheets.length - (loaded.joined ? 1 : 0)} sheets. Which one holds the data?
+              This workbook has {loaded.sheets.length} sheets. Which one holds the data?
               <select id={sheetSelectId} value={sheetIndex} onChange={(event) => onSheet(Number(event.target.value))}>
                 {loaded.sheets.map((s, index) => (
                   <option key={s.name} value={index}>
@@ -304,10 +316,10 @@ export function UploadScreen({
             </div>
           )}
 
-          {sheet && !empty && (
+          {peek && !empty && (
             <details className="peek">
-              <summary>Show the first {Math.min(PREVIEW_ROWS, sheet.rows.length)} rows as read</summary>
-              <Preview sheet={sheet} />
+              <summary>Show the first {Math.min(PREVIEW_ROWS, peek.rows.length)} rows as read</summary>
+              <Preview sheet={peek} />
             </details>
           )}
         </section>

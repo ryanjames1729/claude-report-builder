@@ -6,6 +6,8 @@ export interface Unmatched {
   label: string;
   /** The setting that holds its rules. */
   setting: string;
+  /** What that list of rules is called under Targets and rules, such as "Divisions". */
+  rules: string;
   /** Rows, across all the data, with something written that no rule matched. */
   rows: number;
   /** What those rows have written, each once, most common first. */
@@ -39,7 +41,8 @@ export function unmatchedValues(engine: Engine): Unmatched[] {
       const source = d.sources[0];
       const label =
         engine.template.fields.find((f) => f.key === source)?.label ?? engine.template.derived.find((other) => other.key === source)?.label ?? d.label;
-      found.push({ label, setting: d.rulesSetting, rows, values });
+      const rules = engine.template.settings.find((setting) => setting.key === d.rulesSetting)?.label ?? d.label;
+      found.push({ label, setting: d.rulesSetting, rules, rows, values });
     }
   }
   return found;

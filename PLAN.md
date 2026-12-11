@@ -514,6 +514,36 @@ The two things the template format cannot say yet. Built and tested on small mad
 
 One reviewer subagent on opus with fresh context, given must-have 8 and acceptance checks 18 to 22 of `SCOPE.md` and the diff from M20 to M22 only. It reports bugs, missed acceptance checks and scope creep, and looks hardest at two things: whether a name or a note can reach the page, the export or browser storage by any path, and whether any other report type now reads its file differently.
 
+## M23: Fixes from the review of Illness Tracking
+
+- [x] Done
+
+The review found one high-severity fault, four medium ones and five small ones. It found no change to how any other report type reads its file, matches its rules or computes its figures.
+
+**Fixed:**
+
+- **A name or a note could still be matched and shown on the data step.** Choosing one month's tab in place of "All tabs together", or loading a workbook of one tab or a CSV, offered every column of the file for matching and showed them in the preview. A report type that reads every tab now gets the joined rows and nothing else, for ten tabs, one tab or a CSV: the tabs themselves are no longer a choice. Only when no tab has the required columns under a name the report knows are the tabs offered, to be matched by hand, and then the preview shows only the columns matched so far, and nothing until one is.
+- **The illness rules misfiled common wording.** "Stomach flu" and "push fluids" were Flu, and "cold sore" a cold. The illness rules now match whole words, a named illness still comes before a symptom, and Stomach illness is tried before Flu. Strep is tried before both. The help beside the rules says what they cannot do: "negative" and "not" are not understood.
+- **Notified went by the wrong word.** "Yes - not all families" counted as not notified because "no" and "not" were tried first anywhere in the cell. The template format has a third way to match, `firstWords`: a keyword counts only where the text begins with it. That is the scope's own rule, "starts with Y or Yes", and it can still be changed.
+- **Clusters formed where there is no grade.** Three flu entries among staff of three divisions, or under "Other" or "No grade given", were listed as a cluster. Those three never form one now, as the scope says "in one grade". So that this does not hide a real one, a grade value no grade rule knows is named in a notice of its own until it has a grade.
+- **The notice now names the list of rules to add to.** There is one for "Grades" and one for "Divisions". Giving a value a division clears the second and moves the count (acceptance check 21); giving it a grade clears the first.
+- **Odd numbers in the cluster rule.** A size of 0 or 1, or 0 days, was read as 2 and 1 while the page printed what was typed. A number setting can now have a least value and be whole numbers only, and the box takes the number the rule can use.
+- **A summary tab could be read as entries.** The report no longer takes a column called only "Date" or "Illness".
+- **The hand count covered one month and copied a quirk.** It now counts every month, and has a table of its own for where staff are counted: in the division their entry names, and in none when it names none.
+
+**Looked at and left:**
+
+- A steady trickle (one entry every three days) is one long cluster, because runs that share an entry are joined. That is as M21 settled it; the list shows the first and last date.
+- Staff counted in the division their entry names. The scope did not ask for it; the workbook records it, so it is kept and now stated in the guide.
+- An unrecognised grade is quoted in the notice beside the report. It is not on the page or in an export.
+- Pink eye and similar have no starting group. The scope's list of groups is kept; it is in `LATER.md`.
+- `scripts/make-month-tabs-fixture.py` needs Python and openpyxl. It writes one test fixture that does not change.
+- "Kestrel" and "Bridge class" in tests and the sample are made up. Neither is in the attached workbook.
+
+**Files:** `src/data/combine.ts`, `src/ui/UploadScreen.tsx`, `src/engine/derive.ts`, `src/engine/unmatched.ts`, `src/report/ReportView.tsx`, `src/ui/SettingsPanel.tsx`, `src/templates/schema.ts`, `templates/illness-tracking.json`, `tests/illness-rules.test.ts` (new), `tests/illness.test.ts`, `tests/combine.test.ts`, `tests/engine/wordClass.test.ts`, `tests/e2e/illness.spec.ts`, `README.md`.
+
+**Verified by:** `tests/illness-rules.test.ts`: wording a nurse might type against the group it must land in, the limits stated, what counts as notified, staff and divisions, and where clusters do and do not form. `tests/illness.test.ts` counts every month by hand. `tests/e2e/illness.spec.ts` (8 tests): the preview opened and holding four columns; a CSV with a name and a notes column read as four columns; a file matched by hand showing only what was matched; the two notices and each going; numbers the rule cannot use; and data kept by choice, with its backup, holding no name and no note. The attached workbook was loaded once more and not copied. Full suites with the real exports.
+
 ---
 
 ## After M9: Phase 4 review

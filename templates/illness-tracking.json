@@ -19,7 +19,7 @@
         "date notified",
         "date reported",
         "notified on",
-        "date"
+        "date of notification"
       ],
       "help": "The day the nurse was told. Each entry is counted on this date."
     },
@@ -33,7 +33,7 @@
         "diagnosis",
         "symptoms",
         "diagnosis or symptoms",
-        "illness"
+        "diagnosis / symptoms"
       ],
       "help": "As written. The report sorts each entry into an illness group by keyword rules you can change."
     },
@@ -74,12 +74,14 @@
           "keywords": [
             "noninfectious",
             "non-infectious",
-            "non infectious",
             "not infectious",
-            "not contagious",
+            "noncontagious",
             "non-contagious",
+            "not contagious",
             "injury",
+            "injured",
             "allergy",
+            "allergies",
             "allergic",
             "asthma"
           ]
@@ -92,13 +94,6 @@
           ]
         },
         {
-          "label": "Flu",
-          "keywords": [
-            "flu",
-            "influenza"
-          ]
-        },
-        {
           "label": "Strep",
           "keywords": [
             "strep",
@@ -108,15 +103,28 @@
         {
           "label": "Stomach illness",
           "keywords": [
+            "stomach",
             "vomit",
+            "vomiting",
+            "vomited",
+            "throwing up",
+            "threw up",
             "diarrhea",
             "diarrhoea",
-            "stomach",
-            "gastro",
-            "norovirus",
             "nausea",
-            "throwing up",
-            "threw up"
+            "nauseous",
+            "gastro",
+            "gastroenteritis",
+            "norovirus",
+            "gi bug",
+            "gi illness"
+          ]
+        },
+        {
+          "label": "Flu",
+          "keywords": [
+            "flu",
+            "influenza"
           ]
         },
         {
@@ -131,21 +139,27 @@
           "keywords": [
             "impetigo",
             "rash",
+            "rashes",
             "ringworm",
             "scabies",
-            "hand, foot",
-            "hand foot",
+            "hand foot and mouth",
+            "hand foot mouth",
+            "hfmd",
             "chickenpox",
-            "chicken pox"
+            "chicken pox",
+            "cold sore",
+            "cold sores"
           ]
         },
         {
           "label": "Cough and cold",
           "keywords": [
             "cough",
+            "coughing",
             "cold",
             "sore throat",
             "congestion",
+            "congested",
             "runny nose",
             "bronchitis",
             "pneumonia",
@@ -157,12 +171,14 @@
           "label": "Fever",
           "keywords": [
             "fever",
+            "fevers",
+            "febrile",
             "temperature",
-            "febrile"
+            "temp"
           ]
         }
       ],
-      "help": "Tried top to bottom on the diagnosis or symptoms as written, so Flu comes before Fever and \"Fever (likely flu)\" is Flu. Entries under \"Not infectious\", and entries no rule catches, never form a cluster."
+      "help": "Tried top to bottom on the diagnosis or symptoms as written. A named illness comes before a symptom, so \"Fever (likely flu)\" is Flu, and Stomach illness comes before Flu so that \"stomach flu\" is not counted as flu. The rules do not understand \"negative\" or \"not\": \"Flu test negative\" is still Flu, so write what it turned out to be. Entries under \"Not infectious\", and entries no rule catches, never form a cluster."
     },
     {
       "key": "gradeRules",
@@ -351,7 +367,7 @@
           ]
         }
       ],
-      "help": "How a grade is written in the workbook. Staff comes first, so \"K staff\" is staff and not Kindergarten. An entry counts as staff when it lands under \"Staff\"."
+      "help": "How a grade is written in the workbook. Staff comes first, so \"K staff\" is staff and not Kindergarten. An entry counts as staff when it lands under \"Staff\". A value no rule here knows is counted under \"Other\" and forms no cluster, so give it a grade of its own."
     },
     {
       "key": "divisionRules",
@@ -409,7 +425,7 @@
           ]
         }
       ],
-      "help": "Which grades belong to which division. Add your own names for programmes and buildings here: they are saved in this browser only."
+      "help": "Which grades belong to which division. Staff are counted in the division their entry names (\"MS Staff\"), and under \"No division given\" when it names none. Add your own names for programmes and buildings here: they are saved in this browser only."
     },
     {
       "key": "notifiedRules",
@@ -417,25 +433,25 @@
       "type": "keywordRules",
       "default": [
         {
-          "label": "No",
-          "keywords": [
-            "n",
-            "no",
-            "not",
-            "none",
-            "n/a",
-            "na"
-          ]
-        },
-        {
           "label": "Yes",
           "keywords": [
             "y",
             "yes"
           ]
+        },
+        {
+          "label": "No",
+          "keywords": [
+            "n",
+            "no",
+            "n/a",
+            "na",
+            "none",
+            "not"
+          ]
         }
       ],
-      "help": "Tried top to bottom on the notification column. An entry is covered when it lands under \"Yes\"."
+      "help": "An entry is covered by a notification when the notification column begins with a keyword under \"Yes\": \"Y\", or \"Yes-11/9 K families\". Anything that begins with neither list is \"Not stated\"."
     },
     {
       "key": "clusterSize",
@@ -443,14 +459,18 @@
       "type": "number",
       "default": 3,
       "unit": "entries",
-      "help": "Of one illness group in one grade."
+      "help": "Of one illness group in one grade.",
+      "min": 2,
+      "whole": true
     },
     {
       "key": "clusterDays",
       "label": "Notified within this many days of each other",
       "type": "number",
       "default": 7,
-      "unit": "days"
+      "unit": "days",
+      "min": 1,
+      "whole": true
     },
     {
       "key": "yearStartMonth",
@@ -468,7 +488,8 @@
         "diagnosis"
       ],
       "rulesSetting": "illnessRules",
-      "fallback": "Other or not stated"
+      "fallback": "Other or not stated",
+      "match": "wholeWords"
     },
     {
       "kind": "keywordClass",
@@ -480,7 +501,8 @@
       "rulesSetting": "gradeRules",
       "fallback": "Other",
       "match": "wholeWords",
-      "emptyWhenBlank": true
+      "emptyWhenBlank": true,
+      "flagUnmatched": true
     },
     {
       "kind": "valueMap",
@@ -515,7 +537,7 @@
       ],
       "rulesSetting": "notifiedRules",
       "fallback": "Not stated",
-      "match": "wholeWords"
+      "match": "firstWords"
     }
   ],
   "metrics": [
@@ -643,11 +665,24 @@
         "setting": "clusterDays"
       },
       "where": {
-        "field": "illness",
-        "op": "notIn",
-        "value": [
-          "Other or not stated",
-          "Not infectious"
+        "all": [
+          {
+            "field": "illness",
+            "op": "notIn",
+            "value": [
+              "Other or not stated",
+              "Not infectious"
+            ]
+          },
+          {
+            "field": "gradeName",
+            "op": "notIn",
+            "value": [
+              "Staff",
+              "No grade given",
+              "Other"
+            ]
+          }
         ]
       },
       "needs": [
@@ -681,8 +716,8 @@
       "notes": [
         "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
         "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
-        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one. A cluster that runs across the end of a month is listed in both.",
-        "An entry is covered by a notification when the notification column says yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a month is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
       ],
       "blocks": [
         {
@@ -988,8 +1023,8 @@
       "notes": [
         "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
         "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
-        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one. A cluster that runs across the end of a quarter is listed in both.",
-        "An entry is covered by a notification when the notification column says yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a quarter is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
       ],
       "blocks": [
         {
@@ -1295,8 +1330,8 @@
       "notes": [
         "Data through {asOf}, {rowCount} entries in all. An entry is one row of the tracking workbook: one report of illness for one person, counted on the date the nurse was notified. Someone who is ill twice is two entries, so entries are not a count of different people.",
         "Illness groups come from keyword rules on the diagnosis or symptoms as written, and Other or not stated is whatever no rule caught. Grades and divisions come from rules on the grade as written, and an entry is for staff when its grade says so. All of these rules can be changed under Targets and rules.",
-        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one. A cluster that runs across the end of a year is listed in both.",
-        "An entry is covered by a notification when the notification column says yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
+        "A cluster is {setting.clusterSize} or more entries of one illness in one grade, notified within {setting.clusterDays} days of each other. It is a prompt to look, not a finding of an outbreak. Entries under Other or not stated and Not infectious never form one, and nor do entries for staff or entries whose grade is missing or not recognised. A cluster that runs across the end of a year is listed in both.",
+        "An entry is covered by a notification when the notification column begins with yes. This counts entries, not emails: one email to a grade's families can cover many entries. Names and notes in the workbook are not read."
       ],
       "blocks": [
         {

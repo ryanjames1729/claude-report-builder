@@ -264,9 +264,9 @@ export function ReportView({ template, view, datasetId, datasetName, data, start
               )}
               {unmatched.map((u) => (
                 <span key={u.setting} className="small asked-note" role="status" data-testid="unmatched-note">
-                  {plural(u.rows, 'row has', 'rows have')} a value under “{u.label}” that no rule matches:{' '}
+                  {plural(u.rows, 'row has', 'rows have')} a value under “{u.label}” that no rule in “{u.rules}” matches:{' '}
                   {listOf([...u.values.slice(0, UNMATCHED_SHOWN).map((value) => `“${value}”`), ...(u.values.length > UNMATCHED_SHOWN ? [`${u.values.length - UNMATCHED_SHOWN} more`] : [])])}
-                  . Say where {u.rows === 1 ? 'it belongs' : 'they belong'} under Change targets and rules.
+                  . Add {u.values.length === 1 ? 'it' : 'them'} there under Change targets and rules.
                 </span>
               ))}
             </section>

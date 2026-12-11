@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALL_TABS, joinTabs, readFor } from '../src/data/combine';
 import { applyMapping, autoMatch, missingRequired } from '../src/data/mapping';
-import { largestSheet, parseXlsx, type LoadedFile, type ParsedSheet } from '../src/data/parse';
+import { largestSheet, parseCsvText, parseXlsx, type LoadedFile, type ParsedSheet } from '../src/data/parse';
 import { validateTemplate, type Template } from '../src/templates/schema';
 import { describeTabs } from '../src/ui/format';
 
@@ -89,9 +89,9 @@ describe('joining the tabs of a workbook', () => {
         { name: 'Spare', why: 'noRows' },
       ],
     });
-    // The joined rows come first and are what opens; the tabs themselves follow.
+    // The joined rows are all that is offered: a tab as it is would bring its name and notes columns with it.
     expect(read.suggestedSheet).toBe(0);
-    expect(read.sheets.map((s) => s.name)).toEqual([ALL_TABS, 'August', 'September', 'October', 'Phone list', 'Spare']);
+    expect(read.sheets.map((s) => s.name)).toEqual([ALL_TABS]);
 
     const joined = read.sheets[0];
     // One column for each field found, under the field's own name. No name, no notes, no onset.
@@ -135,18 +135,34 @@ describe('joining the tabs of a workbook', () => {
     expect(joinTabs(fields, [sheet('One', ['Room', 'Extension'], [['Clinic', 101]]), sheet('Two', [], [])])).toBeUndefined();
   });
 
-  it('offers no joined sheet when no tab fits, or when the file has one sheet', async () => {
+  it('offers the tabs as they are only when none has the columns, so they can be matched by hand', async () => {
     const t = template();
     const file = await workbook();
     const other: LoadedFile = { ...file, sheets: file.sheets.filter((s) => s.name === 'Phone list' || s.name === 'Spare') };
     expect(readFor(t, other).joined).toBeUndefined();
     expect(readFor(t, other).sheets.map((s) => s.name)).toEqual(['Phone list', 'Spare']);
+  });
 
-    const one: LoadedFile = { ...file, sheets: [file.sheets[1]] };
-    const read = readFor(t, one);
-    expect(read.joined).toBeUndefined();
+  it('reads a workbook of one tab the same way: the report\'s own columns and nothing else', async () => {
+    const t = template();
+    const file = await workbook();
+    const read = readFor(t, { ...file, sheets: [file.sheets[1]] });
+    expect(read.joined).toEqual({ used: [{ name: 'September', rows: 4 }], leftOut: [] });
     expect(read.sheets).toHaveLength(1);
+    expect(read.sheets[0].columns).toEqual(['Date', 'Category', 'Grade', 'Notification email']);
     expect(read.sheets[0].rows).toHaveLength(4);
+    expect(JSON.stringify(read.sheets)).not.toMatch(/Example Person|made-up note|Student|Notes/);
+  });
+
+  it('reads a CSV of the same list the same way', () => {
+    const t = template();
+    const csv = parseCsvText('Made-up Illness Log\nDate Notified,Grade,Student,Diagnosis,Notes\n2031-08-26,K,Example Person One,fever,made-up note one\n2031-08-27,2nd,Example Person Two,lice,\n');
+    const file: LoadedFile = { fileName: 'log.csv', kind: 'csv', sheets: [{ name: 'log.csv', ...csv }], suggestedSheet: 0, elapsedMs: 0 };
+    const read = readFor(t, file);
+    expect(read.sheets).toHaveLength(1);
+    expect(read.sheets[0].columns).toEqual(['Date', 'Category', 'Grade']);
+    expect(read.sheets[0].rows).toHaveLength(2);
+    expect(JSON.stringify(read.sheets)).not.toMatch(/Example Person|made-up note|Student|Notes/);
   });
 
   it('still joins when only one tab has rows so far, as at the start of a year', async () => {
